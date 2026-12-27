@@ -6,16 +6,18 @@ import fs from "node:fs";
 import { isProxy } from "node:util/types";
 
 export const POST_OPT_GIR_VALIDATOR_WASM_PIN = Object.freeze({
-  bytes: 1333,
-  sha256: "97bdfac63d58c806f014bb2fea8d789e690e2bfb561c8556a1397e1527bad866",
+  bytes: 1562,
+  sha256: "285537beff8f4b04036b21188f3479d7b322b58cc8ba85a6728eadfa9ab47552",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/post_opt_gir_validator.fungi": "578280e418fbcce594eab474c630edfe47c694b93993af0f4943413c7d133b17",
-  "wasm/post_opt_gir_validator.wat": "5cbd8be40495932d7608d29565b07d6b716c255c68ec86b29aeb87cd8b9ea042",
+  "src/post_opt_gir_validator.fungi": "5f8b8b8a8b5313d48c0100e09efd986fec0b64127956f219d918897e4bcfe511",
+  "wasm/post_opt_gir_validator.wat": "480cbc2d18391e3ce19218957f4eb46fbea26da9239f5b2934c752aaca5e1909",
   "wasm/post_opt_gir_validator.wasm": POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256,
 });
+
+export const SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA = "galerina.slide-vok.gir-v2-handoff.v1";
 
 export const INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA = "galerina.k3.interval-certificate.v2.bound";
 
@@ -157,6 +159,7 @@ export function loadPostOptGirValidatorPolicy() {
     "pogvIntervalCertBindingK3",
     "pogvSecurityInvariantV2K3",
     "pogvFullBlockLoweringGateK3",
+    "pogvSlideVokAdmissionGateK3",
   ];
   for (let i = 0; i < required.length; i++) {
     if (typeof exp[required[i]] !== "function") {
@@ -178,6 +181,7 @@ export function loadPostOptGirValidatorPolicy() {
     pogvIntervalCertBindingK3: exp.pogvIntervalCertBindingK3,
     pogvSecurityInvariantV2K3: exp.pogvSecurityInvariantV2K3,
     pogvFullBlockLoweringGateK3: exp.pogvFullBlockLoweringGateK3,
+    pogvSlideVokAdmissionGateK3: exp.pogvSlideVokAdmissionGateK3,
   });
 }
 
@@ -2123,5 +2127,279 @@ export function verifyReleasedBackendGirV2(unit, releasedGirV2, backendTarget, f
       verdict: -1,
       diagnostics: Object.freeze([makeDiagnostic("FUNGI-OPT-004", "Backend release refused: emitted program verification failed.", file)]),
     });
+  }
+}
+
+// --- Slice 93: WASM-independent SLIDE/VOK GIR v2 guard-verified admission gate ---
+// Connects verified GIR v2 CFG guard placement, all-exit secret erasure, and full block-level
+// lowering to the SLIDE/VOK handoff path without releasing authority or mutating SLIDE.
+
+const FORBIDDEN_SLIDE_AUTHORITY_KEYS = Object.create(null);
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.lease = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.vokLease = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.vokDecision = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.decision = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.grant = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.receipt = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.admission = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.admissionToken = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.capabilityToken = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.executor = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.dispatch = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.allow = true;
+FORBIDDEN_SLIDE_AUTHORITY_KEYS.authority = true;
+
+const SLIDE_VOK_FRESHNESS_KEYS = Object.freeze([
+  "freshSlideAdmission",
+  "freshVokDecision",
+  "freshVokLease",
+  "linkedTerminalReceipt",
+]);
+
+function hasForbiddenSlideAuthorityField(value, depth) {
+  if (depth > 8 || value === null || typeof value !== "object") return false;
+  if (isProxy(value)) return true;
+  const keys = Reflect.ownKeys(value);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (typeof k === "string" && FORBIDDEN_SLIDE_AUTHORITY_KEYS[k] === true) return true;
+    const desc = Object.getOwnPropertyDescriptor(value, k);
+    if (!desc || !("value" in desc)) return true;
+    if (hasForbiddenSlideAuthorityField(desc.value, depth + 1)) return true;
+  }
+  return false;
+}
+
+function validateVokFreshnessFlagsK3(record) {
+  if (!isPlainRecord(record)) return -1;
+  if (hasForbiddenSlideAuthorityField(record, 0)) return -1;
+  let verdict = 1;
+  for (let i = 0; i < SLIDE_VOK_FRESHNESS_KEYS.length; i++) {
+    const k = SLIDE_VOK_FRESHNESS_KEYS[i];
+    const v = record[k];
+    if (v === undefined) {
+      if (verdict !== -1) verdict = 0;
+    } else if (v !== true) {
+      return -1;
+    }
+  }
+  return verdict;
+}
+
+function computeSlideVokHandoffDigest(fields) {
+  const parts = [
+    SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA,
+    fields.backendTarget,
+    fields.girV2Digest,
+    fields.unitDigest,
+    fields.slideRequestDigest,
+    "authorityReleased=false",
+    "admissionAuthority=false",
+  ];
+  let framed = "";
+  for (let i = 0; i < parts.length; i++) {
+    const p = String(parts[i]);
+    framed += String(p.length) + ":" + p + "|";
+  }
+  return "sha256:" + sha256Hex(framed);
+}
+
+export function evaluateSlideVokGirV2Admission(input = {}) {
+  const diagnostics = [];
+  let file = "input.fungi";
+  const policy = loadPostOptGirValidatorPolicy();
+  const buildResult = (verdict, gates, releasedUnit = null, handoff = null) => Object.freeze({
+    ok: verdict === 1,
+    admit: verdict === 1,
+    verdict,
+    exit: policy.pogvExitK3(verdict),
+    backendTarget: "slide",
+    authorityReleased: false,
+    admissionAuthority: false,
+    verifiedUnit: verdict === 1 ? releasedUnit : null,
+    handoff: verdict === 1 ? handoff : null,
+    gates: Object.freeze(gates),
+    diagnostics: Object.freeze(diagnostics),
+  });
+
+  try {
+    if (!isPlainRecord(input)) {
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: input must be a plain record.", file));
+      return buildResult(-1, { boundGirV2K3: -1, fullBlockLoweringK3: -1, cfgPlacementK3: -1, vokFreshnessK3: -1, authorityWithheldK3: -1 });
+    }
+    if (typeof input.file === "string" && input.file.length > 0) file = input.file;
+
+    const {
+      girV2,
+      verifiedUnit,
+      postOptRewrite,
+      expectedGirV2Hash,
+      slideRequest,
+      vokFreshness,
+      reverifyGirV2,
+      requestOptions,
+    } = input;
+
+    const freshAuthK3 = input.cachedAuthorization ? -1 : checkFreshBackendAuthorizationK3(input, requestOptions, postOptRewrite, slideRequest, vokFreshness);
+    let authorityWithheldK3 = 1;
+    if (
+      input.authorityReleased === true ||
+      input.admissionAuthority === true ||
+      input.requireVerifiedUnit === false ||
+      (isPlainRecord(requestOptions) && requestOptions.requireVerifiedUnit === false) ||
+      freshAuthK3 !== 1
+    ) {
+      authorityWithheldK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: cached authorization or pre-claimed authority is forbidden.", file));
+    }
+    if (slideRequest !== undefined && hasForbiddenSlideAuthorityField(slideRequest, 0)) {
+      authorityWithheldK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: forbidden authority field present in slideRequest.", file));
+    }
+    if (vokFreshness !== undefined && hasForbiddenSlideAuthorityField(vokFreshness, 0)) {
+      authorityWithheldK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: forbidden authority field present in vokFreshness.", file));
+    }
+
+    const declaredHashes = [];
+    if (expectedGirV2Hash !== undefined && expectedGirV2Hash !== "") declaredHashes.push(expectedGirV2Hash);
+    if (isPlainRecord(slideRequest) && typeof slideRequest.artifactDigest === "string" && slideRequest.artifactDigest.length > 0) {
+      declaredHashes.push(slideRequest.artifactDigest);
+    }
+
+    const bound = admitBoundBackendGirV2({
+      canonicalGirV2: girV2,
+      postOptRewrite,
+      verifiedUnit,
+      backendTarget: "slide",
+      declaredHashes,
+      allowFreshIdentity: false,
+      reverifyGirV2,
+      requestOptions: isPlainRecord(requestOptions) ? requestOptions : input,
+      file,
+    });
+    if (!bound.ok) {
+      for (let i = 0; i < bound.diagnostics.length; i++) diagnostics.push(bound.diagnostics[i]);
+    }
+
+    let boundGirV2K3 = bound.verdict;
+    let releasedUnit = null;
+    if (bound.ok && bound.verifiedUnit) {
+      const relCheck = verifyReleasedBackendGirV2(bound.verifiedUnit, bound.girV2, "slide", file);
+      if (!relCheck.ok) {
+        boundGirV2K3 = relCheck.verdict === -1 ? -1 : 0;
+        for (let i = 0; i < relCheck.diagnostics.length; i++) diagnostics.push(relCheck.diagnostics[i]);
+      } else {
+        releasedUnit = bound.verifiedUnit;
+      }
+    }
+
+    let fullBlockLoweringK3 = 0;
+    let cfgPlacementK3 = 0;
+    const targetGirV2 = bound.ok && bound.girV2 ? bound.girV2 : (isPlainRecord(girV2) ? girV2 : null);
+    if (targetGirV2 !== null && validateGirV2BasicK3(targetGirV2) === 1) {
+      const fbl = checkFullBlockLowering(girV2, targetGirV2, diagnostics, file);
+      fullBlockLoweringK3 = policy.pogvFullBlockLoweringGateK3(
+        fbl.hasBlocksK3,
+        fbl.loweringCompleteK3,
+        fbl.guardsMaterializedK3,
+      );
+      const cfg = checkCfgGuardPlacement(girV2, targetGirV2, diagnostics, file);
+      cfgPlacementK3 = policy.pogvCfgGuardPlacementK3(
+        cfg.scrubAllExitsK3,
+        cfg.fuelDominatesK3,
+        cfg.thermalDominatesK3,
+        cfg.ctNoSecretBranchK3,
+        cfg.noDeadRelocationK3,
+      );
+    } else if (girV2 !== undefined && girV2 !== null) {
+      fullBlockLoweringK3 = -1;
+      cfgPlacementK3 = -1;
+    }
+
+    let vokFreshnessK3 = 0;
+    let slideRequestDigest = "none";
+    if (slideRequest !== undefined) {
+      if (
+        !isPlainRecord(slideRequest) ||
+        slideRequest.schema !== "galerina.tri-pipe.slide-admission-request.v1" ||
+        slideRequest.kind !== "SLIDE_ADMISSION_REQUEST" ||
+        slideRequest.status !== "REQUESTED_NOT_ADMITTED" ||
+        slideRequest.authorityReleased !== false ||
+        slideRequest.admissionAuthority !== false ||
+        !isValidSha256Prefixed(slideRequest.requestDigest) ||
+        !isValidSha256Prefixed(slideRequest.artifactDigest)
+      ) {
+        vokFreshnessK3 = -1;
+        if (isPlainRecord(slideRequest) && (slideRequest.authorityReleased !== false || slideRequest.admissionAuthority !== false)) {
+          authorityWithheldK3 = -1;
+        }
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: malformed or authorizing slideRequest.", file));
+      } else {
+        const reqFreshK3 = validateVokFreshnessFlagsK3(slideRequest.requires);
+        if (reqFreshK3 !== 1) {
+          vokFreshnessK3 = reqFreshK3;
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.requires must demand fresh SLIDE admission, VOK decision, VOK lease, and linked terminal receipt.", file));
+        } else if (bound.ok && slideRequest.artifactDigest !== bound.afterHash) {
+          vokFreshnessK3 = -1;
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.artifactDigest does not match verified GIR v2 digest.", file));
+        } else {
+          vokFreshnessK3 = 1;
+          slideRequestDigest = slideRequest.requestDigest;
+        }
+      }
+    } else if (vokFreshness !== undefined) {
+      vokFreshnessK3 = validateVokFreshnessFlagsK3(vokFreshness);
+      if (vokFreshnessK3 !== 1) {
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld/refused: explicit fresh SLIDE/VOK lease requirements are incomplete or false.", file));
+      }
+    } else {
+      vokFreshnessK3 = 0;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld: slideRequest or vokFreshness declaration is required.", file));
+    }
+
+    const verdict = policy.pogvSlideVokAdmissionGateK3(
+      boundGirV2K3,
+      fullBlockLoweringK3,
+      cfgPlacementK3,
+      vokFreshnessK3,
+      authorityWithheldK3,
+    );
+
+    let handoff = null;
+    if (verdict === 1 && releasedUnit) {
+      const handoffDigest = computeSlideVokHandoffDigest({
+        backendTarget: "slide",
+        girV2Digest: releasedUnit.afterHash,
+        unitDigest: releasedUnit.unitDigest,
+        slideRequestDigest,
+      });
+      handoff = Object.freeze({
+        schema: SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA,
+        backendTarget: "slide",
+        girV2Digest: releasedUnit.afterHash,
+        unitDigest: releasedUnit.unitDigest,
+        slideRequestDigest,
+        handoffDigest,
+        requires: Object.freeze({
+          freshSlideAdmission: true,
+          freshVokDecision: true,
+          freshVokLease: true,
+          linkedTerminalReceipt: true,
+        }),
+        authorityReleased: false,
+        admissionAuthority: false,
+      });
+    }
+
+    return buildResult(
+      verdict,
+      { boundGirV2K3, fullBlockLoweringK3, cfgPlacementK3, vokFreshnessK3, authorityWithheldK3 },
+      releasedUnit,
+      handoff,
+    );
+  } catch {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: unexpected verification error.", file));
+    return buildResult(-1, { boundGirV2K3: -1, fullBlockLoweringK3: -1, cfgPlacementK3: -1, vokFreshnessK3: -1, authorityWithheldK3: -1 });
   }
 }

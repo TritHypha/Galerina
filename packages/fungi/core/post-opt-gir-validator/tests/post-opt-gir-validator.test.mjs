@@ -25,7 +25,18 @@ import {
   verifyBoundIntervalCertificateV2,
   checkCfgGuardPlacement,
   checkFullBlockLowering,
+  SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA,
+  evaluateSlideVokGirV2Admission,
 } from "../host/index.mjs";
+import {
+  evaluateSlideVokGirV2Admission as evaluateSlideVokFromCoreCompiler,
+} from "../../core-compiler/host/index.mjs";
+import {
+  prepareSlideAdmissionRequest,
+} from "../../tri-pipe/host/slide-admission-request.mjs";
+import {
+  COMPUTE_TRANSFER_SCHEMA,
+} from "../../tri-pipe/host/tri-pipe.mjs";
 import {
   DEFAULT_GIR_V2_BUDGET_ENVELOPE,
   validateGirV2ProgramInvariantsK3,
@@ -107,8 +118,9 @@ test("1. Zero-import WASM build is byte-identical and matches pinned manifest", 
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].bytes, POST_OPT_GIR_VALIDATOR_WASM_PIN.bytes);
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].sha256, POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256);
   const pol = loadPostOptGirValidatorPolicy();
-  assert.equal(Object.keys(pol).length, 14);
+  assert.equal(Object.keys(pol).length, 15);
   assert.equal(typeof pol.pogvFullBlockLoweringGateK3, "function");
+  assert.equal(typeof pol.pogvSlideVokAdmissionGateK3, "function");
   assert.equal(typeof pol.pogvBoundBackendGateK3, "function");
   assert.equal(typeof pol.pogvCfgGuardPlacementK3, "function");
   assert.equal(typeof pol.pogvIntervalCertBindingK3, "function");
@@ -656,7 +668,7 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.equal(hygiene.setMapCount, 0);
 });
 
-test("8. Security mutation kills: 26/26 critical host & policy mutants go RED (0 survivors)", async () => {
+test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0 survivors)", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-pogv-mut-"));
   try {
     const tmpPkg = path.join(tmpDir, "post-opt-gir-validator");
@@ -1018,6 +1030,79 @@ test("8. Security mutation kills: 26/26 critical host & policy mutants go RED (0
           return mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }]).ok === false;
         },
       },
+      {
+        name: "M27: weaken Slice 93 SLIDE/VOK allowFreshIdentity from false to true",
+        needle: '      allowFreshIdentity: false,',
+        replace: '      allowFreshIdentity: true,',
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          const res = mod.evaluateSlideVokGirV2Admission({
+            girV2: g,
+            vokFreshness: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
+          });
+          return res.ok === false && res.verdict === 0;
+        },
+      },
+      {
+        name: "M28: bypass Slice 93 forbidden authority field refusal in vokFreshness",
+        needle: '    if (vokFreshness !== undefined && hasForbiddenSlideAuthorityField(vokFreshness, 0)) {',
+        replace: "    if (false) {",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          const slideUnit = mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "slide" }).verifiedUnit;
+          const res = mod.evaluateSlideVokGirV2Admission({
+            girV2: g,
+            verifiedUnit: slideUnit,
+            vokFreshness: {
+              freshSlideAdmission: true,
+              freshVokDecision: true,
+              freshVokLease: true,
+              linkedTerminalReceipt: true,
+              vokLease: "forged-lease",
+            },
+          });
+          return res.ok === false && res.gates.authorityWithheldK3 === -1;
+        },
+      },
+      {
+        name: "M29: bypass Slice 93 slideRequest.artifactDigest binding check",
+        needle: "        } else if (bound.ok && slideRequest.artifactDigest !== bound.afterHash) {",
+        replace: "        } else if (false) {",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          const slideUnit = mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "slide" }).verifiedUnit;
+          const badReq = {
+            kind: "SLIDE_ADMISSION_REQUEST",
+            schema: "galerina.tri-pipe.slide-admission-request.v1",
+            status: "REQUESTED_NOT_ADMITTED",
+            artifactDigest: "sha256:" + "f".repeat(64),
+            requestDigest: "sha256:" + "e".repeat(64),
+            requires: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
+            authorityReleased: false,
+            admissionAuthority: false,
+          };
+          const res = mod.evaluateSlideVokGirV2Admission({
+            girV2: g,
+            verifiedUnit: slideUnit,
+            slideRequest: badReq,
+          });
+          return res.ok === false && res.gates.vokFreshnessK3 === -1;
+        },
+      },
+      {
+        name: "M30: bypass Slice 93 missing vokFreshness/slideRequest withhold gate",
+        needle: "      vokFreshnessK3 = 0;",
+        replace: "      vokFreshnessK3 = 1;",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          const slideUnit = mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "slide" }).verifiedUnit;
+          const res = mod.evaluateSlideVokGirV2Admission({
+            girV2: g,
+            verifiedUnit: slideUnit,
+          });
+          return res.ok === false && res.verdict === 0;
+        },
+      },
     ];
 
     let killed = 0;
@@ -1033,7 +1118,7 @@ test("8. Security mutation kills: 26/26 critical host & policy mutants go RED (0
       killed += 1;
       fs.writeFileSync(hostPath, originalHost, "utf8");
     }
-    assert.equal(killed, 26);
+    assert.equal(killed, 30);
     assert.ok(validRes.ok);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1610,4 +1695,199 @@ test("16. Slice 92 lowering tracks loop-carried taint, postfix secret types, and
   const nestedResult = validate(nested);
   assert.equal(nestedResult.ok, false);
   assert.equal(nestedResult.verifiedUnit, null);
+});
+
+test("17. Slice 93 refactored K3 flows (0 FUNGI-EXIT-CHAIN) and pogvSlideVokAdmissionGateK3 boundary grid", () => {
+  const pol = loadPostOptGirValidatorPolicy();
+  const tokens = [-2147483648, -2, -1, 0, 1, 2, 2147483647];
+  const expectedAnd = (a, b) => {
+    if (a < -1 || a > 1 || b < -1 || b > 1) return -1;
+    if (a === -1 || b === -1) return -1;
+    if (a === 0 || b === 0) return 0;
+    return 1;
+  };
+  for (const a of tokens) {
+    for (const b of tokens) {
+      assert.equal(pol.pogvAndK3(a, b), expectedAnd(a, b));
+    }
+  }
+  for (const wc of [-2, -1, 0, 1, 3]) {
+    for (const resDiff of [-1, 0, 1, 2]) {
+      for (const kv of [-1, 0, 1]) {
+        for (const dt of [-1, 0, 1]) {
+          for (const sp of [-1, 0, 1]) {
+            for (const om of [-1, 0, 1]) {
+              const expected = wc < 0 || resDiff !== 0
+                ? -1
+                : wc === 0
+                  ? expectedAnd(kv, om)
+                  : expectedAnd(expectedAnd(kv, dt), expectedAnd(sp, om));
+              assert.equal(pol.pogvWitnessSoundnessK3(wc, kv, dt, sp, resDiff, om), expected);
+            }
+          }
+        }
+      }
+    }
+  }
+  for (const uf of tokens) {
+    for (const okVal of [-1, 0, 1]) {
+      const expected = uf === -1 ? okVal : (uf === 0 || uf === 1) ? expectedAnd(okVal, 0) : -1;
+      assert.equal(pol.pogvIntervalCertBindingK3(okVal, 1, 1, 1, 1, uf), expected);
+    }
+  }
+  // Full 5-gate K3 cartesian grid on pogvSlideVokAdmissionGateK3 (3^5 = 243 + out-of-range probes)
+  let allowCount = 0;
+  for (const g1 of [-1, 0, 1]) {
+    for (const g2 of [-1, 0, 1]) {
+      for (const g3 of [-1, 0, 1]) {
+        for (const g4 of [-1, 0, 1]) {
+          for (const g5 of [-1, 0, 1]) {
+            const out = pol.pogvSlideVokAdmissionGateK3(g1, g2, g3, g4, g5);
+            const exp = expectedAnd(expectedAnd(expectedAnd(g1, g2), expectedAnd(g3, g4)), g5);
+            assert.equal(out, exp);
+            if (out === 1) allowCount += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.equal(allowCount, 1);
+  for (const bad of [-2147483648, -2, 2, 2147483647]) {
+    assert.equal(pol.pogvSlideVokAdmissionGateK3(bad, 1, 1, 1, 1), -1);
+    assert.equal(pol.pogvSlideVokAdmissionGateK3(1, bad, 1, 1, 1), -1);
+    assert.equal(pol.pogvSlideVokAdmissionGateK3(1, 1, bad, 1, 1), -1);
+    assert.equal(pol.pogvSlideVokAdmissionGateK3(1, 1, 1, bad, 1), -1);
+    assert.equal(pol.pogvSlideVokAdmissionGateK3(1, 1, 1, 1, bad), -1);
+  }
+});
+
+test("18. Slice 93 SLIDE/VOK GIR v2 guard-verified admission gate connects CFG guards without releasing authority", async () => {
+  const src = [
+    "@version 1",
+    "",
+    "pure flow slideSecretFlow(x: Int, flag: Int) -> Int",
+    "contract {",
+    '  intent { "Secret-bearing flow for WASM-independent SLIDE/VOK GIR v2 admission." }',
+    "  effects {}",
+    "}",
+    "{",
+    "  let s: protected Int = x",
+    "  if flag == 1 {",
+    "    return 1",
+    "  } else {",
+    "    return 0",
+    "  }",
+    "}",
+  ].join("\n");
+  const pipeOut = await runCompilerPipeline(src, { file: "s93_slide.fungi", target: "gir" });
+  assert.equal(pipeOut.ok, true);
+  const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const slideMint = validatePostOptGirV2Rewrite(girV2, girV2, [{ kind: "identity" }], { backendTarget: "slide" });
+  assert.equal(slideMint.ok, true);
+
+  const routeDigest = "sha256:" + "1".repeat(64);
+  const proposal = {
+    kind: "PROPOSAL",
+    candidateRouteDigest: routeDigest,
+    transfer: {
+      schema: COMPUTE_TRANSFER_SCHEMA,
+      owner: "galerina.tri-pipe",
+      kind: "route-proposal",
+      digest: routeDigest,
+    },
+    requires: {
+      freshSlideAdmission: true,
+      freshVokDecision: true,
+      freshVokLease: true,
+      linkedTerminalReceipt: true,
+    },
+    authorityReleased: false,
+    admissionAuthority: false,
+  };
+  const slideRequest = prepareSlideAdmissionRequest(proposal, slideMint.afterHash);
+  assert.equal(slideRequest.kind, "SLIDE_ADMISSION_REQUEST");
+
+  // 18a. Valid bound slide VerifiedUnit + matching tri-pipe slideRequest admits non-authorizing handoff
+  const okRes = evaluateSlideVokFromCoreCompiler({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    slideRequest,
+    file: "s93_slide.fungi",
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.admit, true);
+  assert.equal(okRes.verdict, 1);
+  assert.equal(okRes.exit, 1);
+  assert.equal(okRes.authorityReleased, false);
+  assert.equal(okRes.admissionAuthority, false);
+  assert.equal(okRes.handoff.schema, SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA);
+  assert.equal(okRes.handoff.girV2Digest, slideMint.afterHash);
+  assert.equal(okRes.handoff.slideRequestDigest, slideRequest.requestDigest);
+  assert.equal(okRes.handoff.authorityReleased, false);
+  assert.equal(okRes.handoff.admissionAuthority, false);
+
+  // 18b. Wrong backend target units are refused (-1 DENY)
+  for (const wrongTarget of ["wasm-standalone", "cranelift-aot", "gir"]) {
+    const wrongUnit = validatePostOptGirV2Rewrite(girV2, girV2, [{ kind: "identity" }], { backendTarget: wrongTarget }).verifiedUnit;
+    const r = evaluateSlideVokGirV2Admission({ girV2, verifiedUnit: wrongUnit, slideRequest });
+    assert.equal(r.ok, false);
+    assert.equal(r.verdict, -1);
+    assert.equal(r.handoff, null);
+  }
+
+  // 18c. Missing VerifiedUnit withholds (0 UNKNOWN); requireVerifiedUnit:false / cachedAuthorization refuse (-1 DENY)
+  const noUnit = evaluateSlideVokGirV2Admission({ girV2, slideRequest });
+  assert.equal(noUnit.ok, false);
+  assert.equal(noUnit.verdict, 0);
+  assert.equal(noUnit.exit, -1);
+  const bypass = evaluateSlideVokGirV2Admission({ girV2, verifiedUnit: slideMint.verifiedUnit, slideRequest, requireVerifiedUnit: false });
+  assert.equal(bypass.ok, false);
+  assert.equal(bypass.verdict, -1);
+  const cached = evaluateSlideVokGirV2Admission({ girV2, verifiedUnit: slideMint.verifiedUnit, slideRequest, cachedAuthorization: true });
+  assert.equal(cached.ok, false);
+  assert.equal(cached.verdict, -1);
+
+  // 18d. Legacy summary-only flow without blocks and stripped exit scrub are refused (-1 DENY)
+  const legacyNoBlocks = deepClone(girV2);
+  delete legacyNoBlocks.flows[0].blocks;
+  const legacyRes = evaluateSlideVokGirV2Admission({ girV2: legacyNoBlocks, verifiedUnit: slideMint.verifiedUnit, slideRequest });
+  assert.equal(legacyRes.ok, false);
+  assert.equal(legacyRes.verdict, -1);
+  assert.ok(legacyRes.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+
+  const strippedScrub = deepClone(girV2);
+  for (const blk of strippedScrub.flows[0].blocks) {
+    blk.ops = blk.ops.filter(op => op.opcode !== "gir.scrub");
+  }
+  const scrubRes = evaluateSlideVokGirV2Admission({ girV2: strippedScrub, verifiedUnit: slideMint.verifiedUnit, slideRequest });
+  assert.equal(scrubRes.ok, false);
+  assert.equal(scrubRes.verdict, -1);
+  assert.ok(scrubRes.diagnostics.some(d => d.code === "FUNGI-OPT-005" || d.code === "FUNGI-OPT-007"));
+
+  // 18e. Mismatched artifactDigest, pre-claimed authority, injected vokLease, or missing vokFreshness refused/withheld
+  const wrongDigestReq = prepareSlideAdmissionRequest(proposal, "sha256:" + "9".repeat(64));
+  const mismatchRes = evaluateSlideVokGirV2Admission({ girV2, verifiedUnit: slideMint.verifiedUnit, slideRequest: wrongDigestReq });
+  assert.equal(mismatchRes.ok, false);
+  assert.equal(mismatchRes.verdict, -1);
+
+  const authClaimed = evaluateSlideVokGirV2Admission({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    slideRequest: { ...slideRequest, authorityReleased: true },
+  });
+  assert.equal(authClaimed.ok, false);
+  assert.equal(authClaimed.verdict, -1);
+
+  const injectedLease = evaluateSlideVokGirV2Admission({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    vokFreshness: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true, vokLease: "forged" },
+  });
+  assert.equal(injectedLease.ok, false);
+  assert.equal(injectedLease.verdict, -1);
+
+  const missingFresh = evaluateSlideVokGirV2Admission({ girV2, verifiedUnit: slideMint.verifiedUnit });
+  assert.equal(missingFresh.ok, false);
+  assert.equal(missingFresh.verdict, 0);
+  assert.equal(missingFresh.exit, -1);
 });

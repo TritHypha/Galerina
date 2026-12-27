@@ -13,6 +13,8 @@ import {
   checkPostOptGirV2 as checkPostOptGirV2Core,
   admitBoundBackendGirV2 as admitBoundBackendGirV2Core,
   verifyReleasedBackendGirV2,
+  SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA,
+  evaluateSlideVokGirV2Admission as evaluateSlideVokGirV2AdmissionCore,
 } from "../../post-opt-gir-validator/host/index.mjs";
 import { assertNoModuleAccessInGir, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations as copyTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
@@ -501,7 +503,15 @@ export {
   VERIFIED_UNIT_SCHEMA,
   verifyBackendGirV2Unit,
   verifyReleasedBackendGirV2,
+  SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA,
 };
+
+export function evaluateSlideVokGirV2Admission(options = {}) {
+  return evaluateSlideVokGirV2AdmissionCore({
+    ...options,
+    reverifyGirV2: options?.reverifyGirV2 ?? validateGirV2ProgramInvariantsK3,
+  });
+}
 
 export function admitBoundBackendGirV2(options = {}) {
   return admitBoundBackendGirV2Core({

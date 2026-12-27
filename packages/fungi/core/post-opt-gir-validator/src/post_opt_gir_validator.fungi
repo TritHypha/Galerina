@@ -20,28 +20,42 @@ contract {
   }
 }
 
+pure flow pogvAndWithZeroK3(right: Int) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction when left operand is 0 (UNKNOWN)." }
+  effects {}
+}
+{
+  match right {
+      0 => return 0
+      1 => return 0
+      _ => return -1
+  }
+}
+
+pure flow pogvAndWithOneK3(right: Int) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction when left operand is +1 (ALLOW)." }
+  effects {}
+}
+{
+  match right {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}
+
 pure flow pogvAndK3(left: Int, right: Int) -> Int
 contract {
   intent { "Strict Kleene K3 conjunction over the closed verdict set {-1, 0, +1}." }
   effects {}
 }
 {
-  if left < -1 { return -1 } else {
-    if left > 1 { return -1 } else {
-      if right < -1 { return -1 } else {
-        if right > 1 { return -1 } else {
-          if left == -1 { return -1 } else {
-            if right == -1 { return -1 } else {
-              if left == 0 { return 0 } else {
-                if right == 0 { return 0 } else {
-                  return 1
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+  match left {
+      0 => return pogvAndWithZeroK3(right)
+      1 => return pogvAndWithOneK3(right)
+      _ => return -1
   }
 }
 
@@ -108,6 +122,41 @@ contract {
 
 /// Single-pass witness soundness: closed kind, disjoint targets, homogeneous pass,
 /// zero residual unwitnessed differences, and monotonic ownership narrowing.
+pure flow pogvZeroRequiredK3(value: Int) -> Int
+contract {
+  intent { "Return +1 only when an unwitnessed count is exactly 0; otherwise refuse with -1." }
+  effects {}
+}
+{
+  match value {
+      0 => return 1
+      _ => return -1
+  }
+}
+
+pure flow pogvWitnessSoundnessNonNegK3(
+  witnessCount: Int,
+  kindValidK3: Int,
+  disjointTargetsK3: Int,
+  singlePassHomogeneousK3: Int,
+  ownershipMonotoneK3: Int
+) -> Int
+contract {
+  intent { "Combine witness soundness verdicts for a non-negative witness count with zero residual diffs." }
+  effects {}
+}
+{
+  let zeroCase: Int = pogvAndK3(kindValidK3, ownershipMonotoneK3)
+  let a: Int = pogvAndK3(kindValidK3, disjointTargetsK3)
+  let b: Int = pogvAndK3(singlePassHomogeneousK3, ownershipMonotoneK3)
+  let posCase: Int = pogvAndK3(a, b)
+  if witnessCount == 0 {
+    return zeroCase
+  } else {
+    return posCase
+  }
+}
+
 pure flow pogvWitnessSoundnessK3(
   witnessCount: Int,
   kindValidK3: Int,
@@ -121,18 +170,19 @@ contract {
   effects {}
 }
 {
-  if witnessCount < 0 { return -1 } else {
-    if residualUnwitnessedDiffs < 0 { return -1 } else {
-      if residualUnwitnessedDiffs > 0 { return -1 } else {
-        if witnessCount == 0 {
-          return pogvAndK3(kindValidK3, ownershipMonotoneK3)
-        } else {
-          let a: Int = pogvAndK3(kindValidK3, disjointTargetsK3)
-          let b: Int = pogvAndK3(singlePassHomogeneousK3, ownershipMonotoneK3)
-          return pogvAndK3(a, b)
-        }
-      }
-    }
+  let residualOk: Int = pogvZeroRequiredK3(residualUnwitnessedDiffs)
+  let bodyVerdict: Int = pogvWitnessSoundnessNonNegK3(
+    witnessCount,
+    kindValidK3,
+    disjointTargetsK3,
+    singlePassHomogeneousK3,
+    ownershipMonotoneK3
+  )
+  let nonNegVerdict: Int = pogvAndK3(residualOk, bodyVerdict)
+  if witnessCount < 0 {
+    return -1
+  } else {
+    return nonNegVerdict
   }
 }
 
@@ -247,6 +297,19 @@ contract {
 /// Slice 91: Program- and operation-bound advisory interval certificate K3 gate.
 /// unprovedFlagK3: -1 means proof obligation closed; 0 or +1 withholds (returns 0, retain runtime checks);
 /// any other value returns -1 DENY.
+pure flow pogvIntervalUnprovedNonNegK3(abc: Int, unprovedFlagK3: Int) -> Int
+contract {
+  intent { "Withhold on unprovedFlagK3 in {0, 1} and refuse any out-of-range flag with -1." }
+  effects {}
+}
+{
+  match unprovedFlagK3 {
+      0 => return pogvAndK3(abc, 0)
+      1 => return pogvAndK3(abc, 0)
+      _ => return -1
+  }
+}
+
 pure flow pogvIntervalCertBindingK3(
   schemaValidK3: Int,
   programDigestMatchK3: Int,
@@ -264,12 +327,10 @@ contract {
   let b: Int = pogvAndK3(opBindingMatchK3, widthMatchK3)
   let ab: Int = pogvAndK3(a, b)
   let abc: Int = pogvAndK3(ab, boundsRecheckK3)
-  if unprovedFlagK3 == -1 { return abc } else {
-    if unprovedFlagK3 == 0 { return pogvAndK3(abc, 0) } else {
-      if unprovedFlagK3 == 1 { return pogvAndK3(abc, 0) } else {
-        return -1
-      }
-    }
+  if unprovedFlagK3 == -1 {
+    return abc
+  } else {
+    return pogvIntervalUnprovedNonNegK3(abc, unprovedFlagK3)
   }
 }
 
@@ -314,4 +375,23 @@ contract {
 {
   let a: Int = pogvAndK3(hasBlocksK3, loweringCompleteK3)
   return pogvAndK3(a, guardsMaterializedK3)
+}
+
+/// Slice 93: Fail-closed SLIDE/VOK GIR v2 admission gate (WASM-independent).
+pure flow pogvSlideVokAdmissionGateK3(
+  boundGirV2K3: Int,
+  fullBlockLoweringK3: Int,
+  cfgPlacementK3: Int,
+  vokFreshnessK3: Int,
+  authorityWithheldK3: Int
+) -> Int
+contract {
+  intent { "Fail-closed K3 admission gate connecting verified GIR v2 CFG security guards to the SLIDE/VOK handoff path without releasing authority." }
+  effects {}
+}
+{
+  let a: Int = pogvAndK3(boundGirV2K3, fullBlockLoweringK3)
+  let b: Int = pogvAndK3(cfgPlacementK3, vokFreshnessK3)
+  let ab: Int = pogvAndK3(a, b)
+  return pogvAndK3(ab, authorityWithheldK3)
 }

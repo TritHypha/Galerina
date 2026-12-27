@@ -605,6 +605,8 @@ export {
   checkPostOptGirV2,
   admitBoundBackendGirV2,
   verifyReleasedBackendGirV2,
+  SLIDE_VOK_GIR_V2_HANDOFF_SCHEMA,
+  evaluateSlideVokGirV2Admission,
 } from "./gir-v2.mjs";
 
 // Slice V2-2 — FUNGI-INT-OVF-002 v2, Hygienic Locals, BitOps32/Slice.equals & Structured Loop Continue (WASM-backed)

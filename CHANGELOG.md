@@ -5,6 +5,19 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 93 strict `FUNGI-EXIT-CHAIN` closure and WASM-independent SLIDE/VOK GIR v2 guard-verified admission gate (`@galerina/post-opt-gir-validator`, `@galerina/core-compiler`).**
+  Refactored `pogvAndK3`, `pogvWitnessSoundnessK3`, and `pogvIntervalCertBindingK3` in
+  `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi` to eliminate all 12 pre-existing
+  `FUNGI-EXIT-CHAIN` diagnostics without weakening the checker or altering K3 semantics (`galerina.mjs check
+  --strict-types --strict-governance` now exits `0` with `0` errors and `0` governance warnings across 20 flows),
+  and added `pogvSlideVokAdmissionGateK3` (`post_opt_gir_validator.wasm` 1,562 B, 0 imports, SHA-256
+  `285537beff8f4b04036b21188f3479d7b322b58cc8ba85a6728eadfa9ab47552`, byte-identical across 2 builds). Added
+  `evaluateSlideVokGirV2Admission` (`FUNGI-OPT-008`, `galerina.slide-vok.gir-v2-handoff.v1`, re-exported from
+  `core-compiler/host`) connecting mandatory bound `"slide"` `VerifiedUnit` verification, full block-level CFG
+  lowering, all-exit secret scrub and entry/loop fuel & thermal dominance checks, and fresh `@galerina/tri-pipe`
+  SLIDE/VOK admission request binding while strictly refusing cached authorization, `requireVerifiedUnit: false`,
+  wrong-backend units, mismatched `artifactDigest`, and forbidden authority fields (`authorityReleased: false`,
+  `admissionAuthority: false`; read-only with respect to SLIDE).
 - **Added Slice 92 full block-level CFG lowering in GIR v2 and fail-closed refusal of legacy summary-only programs (`@galerina/core-compiler`, `@galerina/post-opt-gir-validator`, `@galerina/native-aot-backend-fungi`).**
   Extended `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi` to 14 pure K3 flows
   (`post_opt_gir_validator.wasm` 1,333 B, 0 imports, SHA-256
