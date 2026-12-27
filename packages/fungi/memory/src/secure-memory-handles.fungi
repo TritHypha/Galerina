@@ -1,0 +1,308 @@
+@version 1
+
+/// Phase 3 Memory (Slice 99): Backend-Independent Secure Memory Handle K3 Policy.
+/// Reuses K3 lattice discipline (+1 ALLOW, 0 UNKNOWN withhold, -1 DENY exit immediately),
+/// RD-3579 per-use caller grant + effect authority separation, M03 non-wrapping 64-bit
+/// monotonic handle identity, and M05 verified memory erasure on free.
+///
+/// Handle states:
+///   0 = UNALLOCATED
+///   1 = LIVE
+///   2 = FREED_SCRUBBED
+///   3 = QUARANTINED
+///
+/// Permission mask bits (aligned with compiler_v2_memory_link_policy.fungi):
+///   1 = READ, 2 = WRITE, 4 = FREE, 8 = SCRUB_ON_FREE (valid range: 1..15)
+///
+/// Backend kinds (backend-independent contract; WASM is replaceable):
+///   1 = WASM_HYBRID
+///   2 = RUST_OWNER_NATIVE
+///   3 = SLIDE_VOK_BRIDGE
+///
+/// Zero WASM imports. Zero cached authorization. Private owner handle table required.
+
+pure flow smhK3DomainOk(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a legal internal K3 trit (-1, 0, or +1); return 0 otherwise." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow smhIsBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is 0 or 1; return 0 otherwise." }
+  effects {}
+}
+{
+  match v {
+    0 => return 1
+    1 => return 1
+    _ => return 0
+  }
+}
+
+pure flow smhK3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 conjunction: out-of-domain returns 0 (UNKNOWN); DENY (-1) dominates UNKNOWN (0) dominates ALLOW (+1)." }
+  effects {}
+}
+{
+  if smhK3DomainOk(a) != 1 { return 0 }
+  if smhK3DomainOk(b) != 1 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow smhRequirePositiveExit(verdict: Int) -> Int
+contract {
+  intent { "Normalize a K3 verdict at an exit boundary: +1 proceed, 0 withhold, all else -1 deny." }
+  effects {}
+}
+{
+  match verdict {
+    1 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+pure flow smhHandleCounter64GateK3(
+  hi: Int,
+  lo: Int,
+  exhaustedFlag: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Admit issuance of a non-wrapping 64-bit monotonic handle iff counter limbs are non-negative, non-zero, and not exhausted." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(exhaustedFlag) != 1 { return 0 }
+  if exhaustedFlag == 1 { return -1 }
+  if hi < 0 { return -1 }
+  if lo < 0 { return -1 }
+  if hi > 0 { return 1 }
+  if lo > 0 { return 1 }
+  return -1
+}
+
+pure flow smhPermMaskValidK3(permMask: Int, evidence: Int) -> Int
+contract {
+  intent { "Validate permission bitmask is within 1..15 (READ|WRITE|FREE|SCRUB_ON_FREE)." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if permMask < 1 { return -1 }
+  if permMask > 15 { return -1 }
+  return 1
+}
+
+pure flow smhGrantCheckK3(
+  callerMatchesOwner: Int,
+  grantPresent: Int,
+  grantFresh: Int,
+  grantRevoked: Int,
+  permBitSatisfied: Int,
+  effectAuth: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "RD-3579 per-use caller grant check with zero cached authorization. Revoked, foreign, missing, or unpermitted grants deny (-1); stale or missing evidence withholds (0)." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(grantRevoked) != 1 { return 0 }
+  if grantRevoked == 1 { return -1 }
+  if smhIsBinaryFlag(callerMatchesOwner) != 1 { return 0 }
+  if callerMatchesOwner == 0 { return -1 }
+  if smhIsBinaryFlag(grantPresent) != 1 { return 0 }
+  if grantPresent == 0 { return -1 }
+  if smhIsBinaryFlag(permBitSatisfied) != 1 { return 0 }
+  if permBitSatisfied == 0 { return -1 }
+  if smhK3DomainOk(effectAuth) != 1 { return 0 }
+  if effectAuth == -1 { return -1 }
+  if smhIsBinaryFlag(grantFresh) != 1 { return 0 }
+  if grantFresh == 0 { return 0 }
+  if effectAuth == 0 { return 0 }
+  return 1
+}
+
+pure flow smhBoundsCheckK3(
+  offset: Int,
+  reqLen: Int,
+  allocLen: Int,
+  overflowFlag: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Overflow-safe bounds check for every handle read/write: requires reqLen >= 1, offset >= 0, allocLen >= reqLen, and offset <= allocLen - reqLen." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(overflowFlag) != 1 { return 0 }
+  if overflowFlag == 1 { return -1 }
+  if allocLen < 1 { return -1 }
+  if reqLen < 1 { return -1 }
+  if offset < 0 { return -1 }
+  if reqLen > allocLen { return -1 }
+  let maxOffset = allocLen - reqLen
+  if offset > maxOffset { return -1 }
+  return 1
+}
+
+pure flow smhHandleStateGateK3(
+  slotPresent: Int,
+  slotState: Int,
+  handleIdMatches: Int,
+  ownerEpochMatches: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Refuse unknown, forged, stale/cross-epoch, freed, or quarantined handles; admit only LIVE (1) handles matching owner epoch and handle id." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(slotPresent) != 1 { return 0 }
+  if slotPresent == 0 { return -1 }
+  if smhIsBinaryFlag(handleIdMatches) != 1 { return 0 }
+  if handleIdMatches == 0 { return -1 }
+  if smhIsBinaryFlag(ownerEpochMatches) != 1 { return 0 }
+  if ownerEpochMatches == 0 { return -1 }
+  match slotState {
+    1 => return 1
+    0 => return -1
+    2 => return -1
+    3 => return -1
+    _ => return 0
+  }
+}
+
+pure flow smhFreeEraseGateK3(
+  slotState: Int,
+  wipeCompleted: Int,
+  readBackAllZero: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "M05 verified memory erasure on free: refuse double-free or non-live slots, and require both wipe completion and all-zero read-back verification." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(wipeCompleted) != 1 { return 0 }
+  if smhIsBinaryFlag(readBackAllZero) != 1 { return 0 }
+  if slotState != 1 { return -1 }
+  if wipeCompleted != 1 { return -1 }
+  if readBackAllZero != 1 { return -1 }
+  return 1
+}
+
+pure flow smhBackendAdapterGateK3(
+  backendKind: Int,
+  handleTablePrivate: Int,
+  policyVerified: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Backend-independent owner gate across WASM_HYBRID (1), RUST_OWNER_NATIVE (2), and SLIDE_VOK_BRIDGE (3); requires private handle table and verified policy." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(handleTablePrivate) != 1 { return 0 }
+  if handleTablePrivate != 1 { return -1 }
+  if smhIsBinaryFlag(policyVerified) != 1 { return 0 }
+  if policyVerified != 1 { return -1 }
+  match backendKind {
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    _ => return -1
+  }
+}
+
+pure flow smhAllocAdmissionK3(
+  counterGate: Int,
+  grantGate: Int,
+  backendGate: Int,
+  requestedBytes: Int,
+  maxAllocBytes: Int,
+  liveSlots: Int,
+  maxSlots: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Single-owner allocation admission composing non-wrapping 64-bit counter gate, caller grant, backend privacy gate, and byte/slot ceilings." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  let g1 = smhK3And(counterGate, grantGate)
+  let g2 = smhK3And(g1, backendGate)
+  if g2 != 1 { return g2 }
+  if maxAllocBytes < 1 { return 0 }
+  if maxSlots < 1 { return 0 }
+  if liveSlots < 0 { return -1 }
+  if requestedBytes < 1 { return -1 }
+  if requestedBytes > maxAllocBytes { return -1 }
+  if liveSlots >= maxSlots { return -1 }
+  return 1
+}
+
+pure flow smhUseAdmissionK3(
+  stateGate: Int,
+  grantGate: Int,
+  boundsGate: Int,
+  backendGate: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Per-use handle read/write admission composing liveness/freshness, caller grant, checked bounds, and backend privacy gate." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  let g1 = smhK3And(stateGate, grantGate)
+  let g2 = smhK3And(g1, boundsGate)
+  return smhK3And(g2, backendGate)
+}
+
+pure flow smhFreeAdmissionK3(
+  stateGate: Int,
+  grantGate: Int,
+  eraseGate: Int,
+  backendGate: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Handle free admission composing liveness/freshness, per-use FREE grant, verified memory erasure, and backend privacy gate." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  let g1 = smhK3And(stateGate, grantGate)
+  let g2 = smhK3And(g1, eraseGate)
+  return smhK3And(g2, backendGate)
+}
