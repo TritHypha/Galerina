@@ -223,3 +223,79 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 91: CFG-level security guard placement gate (all-exit secret scrub post-dominance,
+/// fuel & thermal dominance, constant-time no-secret-branch, no dead-block/cross-flow relocation).
+pure flow pogvCfgGuardPlacementK3(
+  scrubAllExitsK3: Int,
+  fuelDominatesK3: Int,
+  thermalDominatesK3: Int,
+  ctNoSecretBranchK3: Int,
+  noDeadRelocationK3: Int
+) -> Int
+contract {
+  intent { "Verify CFG-level guard placement: all-exit secret scrub post-dominance, fuel/thermal dominance, no secret-dependent branch, and no dead-block relocation." }
+  effects {}
+}
+{
+  let a: Int = pogvAndK3(scrubAllExitsK3, fuelDominatesK3)
+  let b: Int = pogvAndK3(thermalDominatesK3, ctNoSecretBranchK3)
+  let ab: Int = pogvAndK3(a, b)
+  return pogvAndK3(ab, noDeadRelocationK3)
+}
+
+/// Slice 91: Program- and operation-bound advisory interval certificate K3 gate.
+/// unprovedFlagK3: -1 means proof obligation closed; 0 or +1 withholds (returns 0, retain runtime checks);
+/// any other value returns -1 DENY.
+pure flow pogvIntervalCertBindingK3(
+  schemaValidK3: Int,
+  programDigestMatchK3: Int,
+  opBindingMatchK3: Int,
+  widthMatchK3: Int,
+  boundsRecheckK3: Int,
+  unprovedFlagK3: Int
+) -> Int
+contract {
+  intent { "Verify advisory interval certificate binding to exact program digest, flow/operation identity, bit-width, and local arithmetic re-check." }
+  effects {}
+}
+{
+  let a: Int = pogvAndK3(schemaValidK3, programDigestMatchK3)
+  let b: Int = pogvAndK3(opBindingMatchK3, widthMatchK3)
+  let ab: Int = pogvAndK3(a, b)
+  let abc: Int = pogvAndK3(ab, boundsRecheckK3)
+  if unprovedFlagK3 == -1 { return abc } else {
+    if unprovedFlagK3 == 0 { return pogvAndK3(abc, 0) } else {
+      if unprovedFlagK3 == 1 { return pogvAndK3(abc, 0) } else {
+        return -1
+      }
+    }
+  }
+}
+
+/// Slice 91: Combined V2-3 security-invariant gate joining per-flow guard preservation,
+/// budget monotonicity, CFG-level guard placement, and bound interval certificates.
+pure flow pogvSecurityInvariantV2K3(
+  scrubPreservedK3: Int,
+  fuelPreservedK3: Int,
+  thermalPreservedK3: Int,
+  ctPreservedK3: Int,
+  budgetMonotoneK3: Int,
+  cfgPlacementK3: Int,
+  intervalCertK3: Int
+) -> Int
+contract {
+  intent { "Enforce preservation, budget monotonicity, CFG guard placement, and bound interval certificate verification under K3." }
+  effects {}
+}
+{
+  let base: Int = pogvSecurityInvariantPreservationK3(
+    scrubPreservedK3,
+    fuelPreservedK3,
+    thermalPreservedK3,
+    ctPreservedK3,
+    budgetMonotoneK3
+  )
+  let slice91: Int = pogvAndK3(cfgPlacementK3, intervalCertK3)
+  return pogvAndK3(base, slice91)
+}

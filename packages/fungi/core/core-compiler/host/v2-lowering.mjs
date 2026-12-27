@@ -9,6 +9,11 @@
 // finally-guarded WASM linear-memory zero-scrubbing.
 import crypto from "node:crypto";
 import { v2LoweringPolicy, withStagedUtf16, withStagedPairBytes, b } from "./_k3.mjs";
+export {
+  INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA,
+  computeBoundIntervalCertificateV2Digest,
+  verifyBoundIntervalCertificateV2,
+} from "../../post-opt-gir-validator/host/index.mjs";
 
 export const INTERVAL_CERTIFICATE_V2_SCHEMA = "galerina.k3.interval-certificate.v2";
 export const I32_MIN_BIG = -2147483648n;

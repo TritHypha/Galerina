@@ -6,16 +6,18 @@ import fs from "node:fs";
 import { isProxy } from "node:util/types";
 
 export const POST_OPT_GIR_VALIDATOR_WASM_PIN = Object.freeze({
-  bytes: 1028,
-  sha256: "ecec0b09187d09ea5d5d53c6848a527a34d3fb2e54c946b03f7f2b6a02de796e",
+  bytes: 1276,
+  sha256: "c8d974a557faba940ac6e7231750c795b973ed8655a01b744e8b47e996bf1a8c",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/post_opt_gir_validator.fungi": "436c7b8dccbed83cbf5af4c809e9df740830c5de2d6a02d01041b08950fe2fac",
-  "wasm/post_opt_gir_validator.wat": "94fd251b3cfca0673c2cd1bb9b409508d54de19262ed0b65ae85fd14017b5b98",
+  "src/post_opt_gir_validator.fungi": "546136fa34938b0230db1662efe03831d0e0263d9d07a99bee14a8bb1d0a19a2",
+  "wasm/post_opt_gir_validator.wat": "0e451e675cb8809ca609d7be3575d866093ef419dcda0a52ad678976a670d525",
   "wasm/post_opt_gir_validator.wasm": POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256,
 });
+
+export const INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA = "galerina.k3.interval-certificate.v2.bound";
 
 export const VERIFIED_UNIT_SCHEMA = "galerina.gir-v2.verified-unit.v1";
 
@@ -151,6 +153,9 @@ export function loadPostOptGirValidatorPolicy() {
     "pogvVerifiedUnitMintK3",
     "pogvBackendAdmissionGateK3",
     "pogvBoundBackendGateK3",
+    "pogvCfgGuardPlacementK3",
+    "pogvIntervalCertBindingK3",
+    "pogvSecurityInvariantV2K3",
   ];
   for (let i = 0; i < required.length; i++) {
     if (typeof exp[required[i]] !== "function") {
@@ -168,6 +173,9 @@ export function loadPostOptGirValidatorPolicy() {
     pogvVerifiedUnitMintK3: exp.pogvVerifiedUnitMintK3,
     pogvBackendAdmissionGateK3: exp.pogvBackendAdmissionGateK3,
     pogvBoundBackendGateK3: exp.pogvBoundBackendGateK3,
+    pogvCfgGuardPlacementK3: exp.pogvCfgGuardPlacementK3,
+    pogvIntervalCertBindingK3: exp.pogvIntervalCertBindingK3,
+    pogvSecurityInvariantV2K3: exp.pogvSecurityInvariantV2K3,
   });
 }
 
@@ -502,6 +510,740 @@ function checkSecurityInvariants(before, after, diagnostics, file) {
   return { scrubPreservedK3, fuelPreservedK3, thermalPreservedK3, ctPreservedK3, budgetMonotoneK3 };
 }
 
+// --- Slice 91: Per-flow & CFG-level guard placement verifier (0 regexes, 0 Set/Map) ---
+
+function countFlowSecurityGuards(flow) {
+  let scrub = 0;
+  let fuel = 0;
+  let thermal = 0;
+  let ct = 0;
+  if (!flow || typeof flow !== "object") return { scrub, fuel, thermal, ct };
+  if (Array.isArray(flow.v2Nodes)) {
+    for (let i = 0; i < flow.v2Nodes.length; i++) {
+      const n = flow.v2Nodes[i];
+      if (!n || typeof n !== "object") continue;
+      const fam = typeof n.family === "string" ? n.family.toLowerCase() : "";
+      const op = typeof n.opcode === "string" ? n.opcode.toLowerCase() : "";
+      const grd = typeof n.guard === "string" ? n.guard.toLowerCase() : "";
+      if (op.includes("scrub") || op.includes("zeroize") || op.includes("region_free") || n.hasScrubOnAllExits === 1 || n.hasScrubOnAllExits === true) scrub += 1;
+      if (op.includes("fuel") || grd === "fuel") fuel += 1;
+      if (op.includes("thermal") || op.includes("temp") || grd === "thermal") thermal += 1;
+      if (fam === "ct_pq" || op.includes("ct_") || op.includes("const_time")) ct += 1;
+    }
+  }
+  const g = flow.securityGuards;
+  if (g && typeof g === "object") {
+    if (typeof g.scrub === "number" && Number.isInteger(g.scrub) && g.scrub >= 0) scrub += g.scrub;
+    else if (g.scrub === true) scrub += 1;
+    if (typeof g.fuel === "number" && Number.isInteger(g.fuel) && g.fuel >= 0) fuel += g.fuel;
+    else if (g.fuel === true) fuel += 1;
+    if (typeof g.thermal === "number" && Number.isInteger(g.thermal) && g.thermal >= 0) thermal += g.thermal;
+    else if (g.thermal === true) thermal += 1;
+    if (typeof g.constantTime === "number" && Number.isInteger(g.constantTime) && g.constantTime >= 0) ct += g.constantTime;
+    else if (g.constantTime === true) ct += 1;
+  }
+  if (flow.scrubOnExit === true) scrub += 1;
+  return { scrub, fuel, thermal, ct };
+}
+
+function classifyBlockOp(op) {
+  let opName = "";
+  let fam = "";
+  let guard = "";
+  let slot = "";
+  let taint = "";
+  if (typeof op === "string") {
+    opName = op.toLowerCase();
+  } else if (op && typeof op === "object") {
+    if (typeof op.opcode === "string") opName = op.opcode.toLowerCase();
+    else if (typeof op.op === "string") opName = op.op.toLowerCase();
+    else if (typeof op.kind === "string") opName = op.kind.toLowerCase();
+    if (typeof op.family === "string") fam = op.family.toLowerCase();
+    if (typeof op.guard === "string") guard = op.guard.toLowerCase();
+    if (typeof op.secretSlot === "string") slot = op.secretSlot;
+    else if (typeof op.slot === "string") slot = op.slot;
+    else if (typeof op.target === "string") slot = op.target;
+    if (typeof op.taint === "string") taint = op.taint.toLowerCase();
+  }
+  const isScrub = opName.includes("scrub") || opName.includes("zeroize") || opName.includes("region_free");
+  const isFuel = opName.includes("fuel") || guard === "fuel";
+  const isThermal = opName.includes("thermal") || opName.includes("temp") || guard === "thermal";
+  const isCt = fam === "ct_pq" || opName.includes("ct_") || opName.includes("const_time");
+  const isSecretAlloc =
+    opName.includes("secret_alloc") ||
+    opName.includes("secret_buf") ||
+    opName.includes("secretbuf") ||
+    opName.includes("secret_copy") ||
+    opName.includes("secret_load") ||
+    taint === "secret";
+  return { isScrub, isFuel, isThermal, isCt, isSecretAlloc, slot };
+}
+
+function getBlockSuccessors(block) {
+  const term = block && typeof block === "object" ? block.terminator : null;
+  if (!term || typeof term !== "object") return [];
+  const kind = typeof term.kind === "string" ? term.kind.toLowerCase() : "";
+  const out = [];
+  const pushTarget = (t) => {
+    if (t !== undefined && t !== null) out.push(String(t));
+  };
+  if (kind === "jump" || kind === "goto" || kind === "br") {
+    pushTarget(term.target);
+  } else if (kind === "branch" || kind === "cond_br" || kind === "if") {
+    pushTarget(term.thenTarget !== undefined ? term.thenTarget : term.trueTarget);
+    pushTarget(term.elseTarget !== undefined ? term.elseTarget : term.falseTarget);
+  } else if (kind === "match" || kind === "switch") {
+    if (Array.isArray(term.targets)) {
+      for (let i = 0; i < term.targets.length; i++) pushTarget(term.targets[i]);
+    }
+    if (Array.isArray(term.arms)) {
+      for (let i = 0; i < term.arms.length; i++) {
+        if (term.arms[i] && typeof term.arms[i] === "object") pushTarget(term.arms[i].target);
+      }
+    }
+    pushTarget(term.defaultTarget);
+  }
+  return out;
+}
+
+function isConditionalTerminator(term) {
+  if (!term || typeof term !== "object" || typeof term.kind !== "string") return false;
+  const k = term.kind.toLowerCase();
+  return k === "branch" || k === "cond_br" || k === "if" || k === "match" || k === "switch";
+}
+
+function isExitTerminator(term, succs) {
+  if (!term || typeof term !== "object") return succs.length === 0;
+  const k = typeof term.kind === "string" ? term.kind.toLowerCase() : "";
+  if (
+    k === "return" ||
+    k === "exit" ||
+    k === "trap" ||
+    k === "deny" ||
+    k === "withhold" ||
+    k === "abort" ||
+    k === "budget_stop" ||
+    k === "thermal_stop"
+  ) {
+    return true;
+  }
+  return succs.length === 0;
+}
+
+function analyzeFlowCfg(flow) {
+  const blocks = Array.isArray(flow?.blocks) ? flow.blocks : [];
+  const byId = Object.create(null);
+  const order = [];
+  const indexById = Object.create(null);
+  const succsById = Object.create(null);
+  const predsById = Object.create(null);
+  const opsById = Object.create(null);
+  const flagsById = Object.create(null);
+  const exits = [];
+
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (!b || typeof b !== "object") continue;
+    const id = String(b.id !== undefined ? b.id : i);
+    byId[id] = b;
+    indexById[id] = order.length;
+    order.push(id);
+    predsById[id] = [];
+  }
+
+  for (let i = 0; i < order.length; i++) {
+    const id = order[i];
+    const b = byId[id];
+    const rawSuccs = getBlockSuccessors(b);
+    const validSuccs = [];
+    for (let s = 0; s < rawSuccs.length; s++) {
+      if (byId[rawSuccs[s]]) {
+        validSuccs.push(rawSuccs[s]);
+        predsById[rawSuccs[s]].push(id);
+      }
+    }
+    succsById[id] = validSuccs;
+    if (isExitTerminator(b.terminator, validSuccs)) exits.push(id);
+
+    const ops = Array.isArray(b.ops) ? b.ops : [];
+    const parsedOps = [];
+    let hasScrub = false;
+    let hasFuel = false;
+    let hasThermal = false;
+    let hasCt = false;
+    let hasSecretAlloc = false;
+    for (let j = 0; j < ops.length; j++) {
+      const c = classifyBlockOp(ops[j]);
+      parsedOps.push(c);
+      if (c.isScrub) hasScrub = true;
+      if (c.isFuel) hasFuel = true;
+      if (c.isThermal) hasThermal = true;
+      if (c.isCt) hasCt = true;
+      if (c.isSecretAlloc) hasSecretAlloc = true;
+    }
+    opsById[id] = parsedOps;
+    flagsById[id] = { hasScrub, hasFuel, hasThermal, hasCt, hasSecretAlloc };
+  }
+
+  const reachable = Object.create(null);
+  if (order.length > 0) {
+    const entryId = flow.entryBlockId !== undefined && byId[String(flow.entryBlockId)] ? String(flow.entryBlockId) : order[0];
+    const queue = [entryId];
+    reachable[entryId] = true;
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++];
+      const succs = succsById[cur] || [];
+      for (let i = 0; i < succs.length; i++) {
+        const nxt = succs[i];
+        if (!reachable[nxt]) {
+          reachable[nxt] = true;
+          queue.push(nxt);
+        }
+      }
+    }
+  }
+
+  return { order, indexById, byId, succsById, predsById, opsById, flagsById, exits, reachable };
+}
+
+function checkMustGuardAllExitsAndLoops(cfg, guardKey) {
+  if (cfg.order.length === 0) return true;
+  const entryId = cfg.order[0];
+  const mustIn = Object.create(null);
+  const mustOut = Object.create(null);
+
+  for (let i = 0; i < cfg.order.length; i++) {
+    const id = cfg.order[i];
+    if (!cfg.reachable[id]) continue;
+    mustIn[id] = id === entryId ? false : true;
+    mustOut[id] = id === entryId ? Boolean(cfg.flagsById[id][guardKey]) : true;
+  }
+
+  let changed = true;
+  let guardIter = 0;
+  while (changed && guardIter < cfg.order.length * 4 + 8) {
+    changed = false;
+    guardIter += 1;
+    for (let i = 0; i < cfg.order.length; i++) {
+      const id = cfg.order[i];
+      if (!cfg.reachable[id]) continue;
+      let nextIn = false;
+      if (id !== entryId) {
+        const preds = cfg.predsById[id];
+        let hasReachablePred = false;
+        nextIn = true;
+        for (let p = 0; p < preds.length; p++) {
+          if (!cfg.reachable[preds[p]]) continue;
+          hasReachablePred = true;
+          if (!mustOut[preds[p]]) {
+            nextIn = false;
+            break;
+          }
+        }
+        if (!hasReachablePred) nextIn = false;
+      }
+      const nextOut = nextIn || Boolean(cfg.flagsById[id][guardKey]);
+      if (nextIn !== mustIn[id] || nextOut !== mustOut[id]) {
+        mustIn[id] = nextIn;
+        mustOut[id] = nextOut;
+        changed = true;
+      }
+    }
+  }
+
+  for (let i = 0; i < cfg.exits.length; i++) {
+    const eid = cfg.exits[i];
+    if (cfg.reachable[eid] && !mustOut[eid]) return false;
+  }
+
+  for (let i = 0; i < cfg.order.length; i++) {
+    const u = cfg.order[i];
+    if (!cfg.reachable[u]) continue;
+    const succs = cfg.succsById[u];
+    for (let s = 0; s < succs.length; s++) {
+      const h = succs[s];
+      if (!cfg.reachable[h]) continue;
+      if (cfg.indexById[h] <= cfg.indexById[u]) {
+        if (cfg.flagsById[h][guardKey]) continue;
+        const seen = Object.create(null);
+        const q = [];
+        const hSuccs = cfg.succsById[h];
+        for (let k = 0; k < hSuccs.length; k++) {
+          const nxt = hSuccs[k];
+          if (nxt === h) return false;
+          if (cfg.reachable[nxt] && !cfg.flagsById[nxt][guardKey] && !seen[nxt]) {
+            seen[nxt] = true;
+            q.push(nxt);
+          }
+        }
+        let qh = 0;
+        while (qh < q.length) {
+          const cur = q[qh++];
+          const cs = cfg.succsById[cur];
+          for (let k = 0; k < cs.length; k++) {
+            const nxt = cs[k];
+            if (nxt === h) return false;
+            if (cfg.reachable[nxt] && !cfg.flagsById[nxt][guardKey] && !seen[nxt]) {
+              seen[nxt] = true;
+              q.push(nxt);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return true;
+}
+
+function checkNamedSecretSlotsScrubbed(cfg) {
+  const allSlots = Object.create(null);
+  let hasNamed = false;
+  for (let i = 0; i < cfg.order.length; i++) {
+    const id = cfg.order[i];
+    if (!cfg.reachable[id]) continue;
+    const ops = cfg.opsById[id];
+    for (let j = 0; j < ops.length; j++) {
+      if (ops[j].isSecretAlloc && ops[j].slot.length > 0) {
+        allSlots[ops[j].slot] = true;
+        hasNamed = true;
+      }
+    }
+  }
+  if (!hasNamed) return true;
+
+  const slotNames = Object.keys(allSlots);
+  for (let s = 0; s < slotNames.length; s++) {
+    const slot = slotNames[s];
+    const liveIn = Object.create(null);
+    const liveOut = Object.create(null);
+    for (let i = 0; i < cfg.order.length; i++) {
+      const id = cfg.order[i];
+      liveIn[id] = false;
+      liveOut[id] = false;
+    }
+
+    let changed = true;
+    let iter = 0;
+    while (changed && iter < cfg.order.length * 4 + 8) {
+      changed = false;
+      iter += 1;
+      for (let i = 0; i < cfg.order.length; i++) {
+        const id = cfg.order[i];
+        if (!cfg.reachable[id]) continue;
+        let nextIn = false;
+        const preds = cfg.predsById[id];
+        for (let p = 0; p < preds.length; p++) {
+          if (cfg.reachable[preds[p]] && liveOut[preds[p]]) {
+            nextIn = true;
+            break;
+          }
+        }
+        let live = nextIn;
+        const ops = cfg.opsById[id];
+        for (let j = 0; j < ops.length; j++) {
+          const op = ops[j];
+          if (op.isSecretAlloc && op.slot === slot) {
+            live = true;
+          } else if (op.isScrub && (op.slot === "" || op.slot === slot)) {
+            live = false;
+          }
+        }
+        if (nextIn !== liveIn[id] || live !== liveOut[id]) {
+          liveIn[id] = nextIn;
+          liveOut[id] = live;
+          changed = true;
+        }
+      }
+    }
+
+    for (let i = 0; i < cfg.exits.length; i++) {
+      const eid = cfg.exits[i];
+      if (cfg.reachable[eid] && liveOut[eid]) return false;
+    }
+  }
+  return true;
+}
+
+export function checkCfgGuardPlacement(before, after, diagnostics = [], file = "input.fungi") {
+  let scrubAllExitsK3 = 1;
+  let fuelDominatesK3 = 1;
+  let thermalDominatesK3 = 1;
+  let ctNoSecretBranchK3 = 1;
+  let noDeadRelocationK3 = 1;
+
+  const beforeFlows = Array.isArray(before?.flows) ? before.flows : [];
+  const afterFlows = Array.isArray(after?.flows) ? after.flows : [];
+
+  if (beforeFlows.length === afterFlows.length) {
+    for (let i = 0; i < beforeFlows.length; i++) {
+      const fb = beforeFlows[i];
+      const fa = afterFlows[i];
+      const gb = countFlowSecurityGuards(fb);
+      const ga = countFlowSecurityGuards(fa);
+      if (ga.scrub < gb.scrub || ga.fuel < gb.fuel || ga.thermal < gb.thermal || ga.ct < gb.ct) {
+        const modB = countSecurityGuards(before);
+        const modA = countSecurityGuards(after);
+        if (modA.scrub >= modB.scrub && modA.fuel >= modB.fuel && modA.thermal >= modB.thermal && modA.ct >= modB.ct) {
+          noDeadRelocationK3 = -1;
+          diagnostics.push(
+            makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 smuggled security guard out of flow " + String(fb?.name || i) + " into another flow.", file),
+          );
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < afterFlows.length; i++) {
+    const fa = afterFlows[i];
+    const fb = beforeFlows[i];
+    const flowName = String(fa?.name || i);
+    const cfgA = analyzeFlowCfg(fa);
+    const cfgB = fb ? analyzeFlowCfg(fb) : null;
+
+    let anyBlockScrubA = false;
+    let anyBlockFuelA = false;
+    let anyBlockThermalA = false;
+    let anyBlockSecretA = fa?.hasSecrets === true;
+    let anyDeadGuardA = false;
+    let anyReachableScrubA = false;
+    let anyReachableFuelA = false;
+    let anyReachableThermalA = false;
+    let anyReachableCtA = false;
+
+    for (let b = 0; b < cfgA.order.length; b++) {
+      const id = cfgA.order[b];
+      const fl = cfgA.flagsById[id];
+      const reach = Boolean(cfgA.reachable[id]);
+      if (fl.hasScrub) {
+        anyBlockScrubA = true;
+        if (reach) anyReachableScrubA = true;
+        else anyDeadGuardA = true;
+      }
+      if (fl.hasFuel) {
+        anyBlockFuelA = true;
+        if (reach) anyReachableFuelA = true;
+        else anyDeadGuardA = true;
+      }
+      if (fl.hasThermal) {
+        anyBlockThermalA = true;
+        if (reach) anyReachableThermalA = true;
+        else anyDeadGuardA = true;
+      }
+      if (fl.hasCt) {
+        if (reach) anyReachableCtA = true;
+        else anyDeadGuardA = true;
+      }
+      if (reach && fl.hasSecretAlloc) anyBlockSecretA = true;
+
+      if (reach) {
+        const term = cfgA.byId[id]?.terminator;
+        if (isConditionalTerminator(term)) {
+          if (term.secretCondition === true || term.secretBranch === true || term.condTaint === "secret" || term.condTaint === 1) {
+            ctNoSecretBranchK3 = -1;
+            diagnostics.push(
+              makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 contains secret-dependent branch in reachable block " + id + " of flow " + flowName + ".", file),
+            );
+          } else if (term.condTaint === "unknown" || term.condTaint === 0) {
+            if (ctNoSecretBranchK3 === 1) ctNoSecretBranchK3 = 0;
+            diagnostics.push(
+              makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 branch condition taint is UNKNOWN in block " + id + " of flow " + flowName + ".", file),
+            );
+          }
+        }
+      }
+    }
+
+    let anyBeforeReachableScrub = false;
+    let anyBeforeReachableFuel = false;
+    let anyBeforeReachableThermal = false;
+    let anyBeforeReachableCt = false;
+    if (cfgB) {
+      for (let b = 0; b < cfgB.order.length; b++) {
+        const id = cfgB.order[b];
+        if (!cfgB.reachable[id]) continue;
+        const fl = cfgB.flagsById[id];
+        if (fl.hasScrub) anyBeforeReachableScrub = true;
+        if (fl.hasFuel) anyBeforeReachableFuel = true;
+        if (fl.hasThermal) anyBeforeReachableThermal = true;
+        if (fl.hasCt) anyBeforeReachableCt = true;
+      }
+    }
+
+    if (
+      anyDeadGuardA &&
+      ((!anyReachableScrubA && anyBeforeReachableScrub) ||
+        (!anyReachableFuelA && anyBeforeReachableFuel) ||
+        (!anyReachableThermalA && anyBeforeReachableThermal) ||
+        (!anyReachableCtA && anyBeforeReachableCt) ||
+        (!anyReachableScrubA && anyBlockScrubA) ||
+        (!anyReachableFuelA && anyBlockFuelA) ||
+        (!anyReachableThermalA && anyBlockThermalA))
+    ) {
+      noDeadRelocationK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 relocated security guard into an unreachable/dead block in flow " + flowName + ".", file),
+      );
+    }
+
+    if (cfgA.order.length > 0 && (anyBlockSecretA || anyBlockScrubA || anyBeforeReachableScrub)) {
+      const unnamedOk = checkMustGuardAllExitsAndLoops(cfgA, "hasScrub");
+      const namedOk = checkNamedSecretSlotsScrubbed(cfgA);
+      if (!unnamedOk || !namedOk) {
+        scrubAllExitsK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 failed all-exit secret scrub post-dominance in flow " + flowName + ".", file),
+        );
+      }
+    }
+
+    if (cfgA.order.length > 0 && (anyBlockFuelA || anyBeforeReachableFuel || fa?.requireFuelDominance === true)) {
+      if (!checkMustGuardAllExitsAndLoops(cfgA, "hasFuel")) {
+        fuelDominatesK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 failed fuel guard dominance across reachable exits/loops in flow " + flowName + ".", file),
+        );
+      }
+    }
+
+    if (cfgA.order.length > 0 && (anyBlockThermalA || anyBeforeReachableThermal || fa?.requireThermalDominance === true)) {
+      if (!checkMustGuardAllExitsAndLoops(cfgA, "hasThermal")) {
+        thermalDominatesK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-005", "Post-opt GIR v2 failed thermal guard dominance across reachable exits/loops in flow " + flowName + ".", file),
+        );
+      }
+    }
+  }
+
+  return { scrubAllExitsK3, fuelDominatesK3, thermalDominatesK3, ctNoSecretBranchK3, noDeadRelocationK3 };
+}
+
+// --- Slice 91: Program- and operation-bound Interval Certificate v2 verifier ---
+
+const BOUND_CERT_V2_KEYS = Object.freeze([
+  "schema",
+  "programDigest",
+  "flowName",
+  "opId",
+  "bitWidth",
+  "signed",
+  "obligation",
+  "lo",
+  "hi",
+  "boundLo",
+  "boundHi",
+  "claimed",
+  "digest",
+]);
+
+function toBigIntStrictLocal(v) {
+  if (typeof v === "bigint") return v;
+  if (typeof v === "number" && Number.isSafeInteger(v)) return BigInt(v);
+  if (typeof v === "string" && v.length > 0 && v.length <= 32) {
+    let idx = 0;
+    if (v.charCodeAt(0) === 45) idx = 1;
+    if (idx === v.length) return undefined;
+    for (let i = idx; i < v.length; i++) {
+      const c = v.charCodeAt(i);
+      if (c < 48 || c > 57) return undefined;
+    }
+    try {
+      return BigInt(v);
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+function getWidthRangeBigInt(bitWidth, signed) {
+  if (bitWidth === 32 && signed === true) return { min: -2147483648n, max: 2147483647n };
+  if (bitWidth === 32 && signed === false) return { min: 0n, max: 4294967295n };
+  if (bitWidth === 64 && signed === true) return { min: -9223372036854775808n, max: 9223372036854775807n };
+  if (bitWidth === 64 && signed === false) return { min: 0n, max: 18446744073709551615n };
+  return null;
+}
+
+function hasExactBoundCertKeys(obj) {
+  if (!isPlainRecord(obj)) return false;
+  const ownKeys = Object.keys(obj);
+  if (ownKeys.length !== BOUND_CERT_V2_KEYS.length) return false;
+  const seen = Object.create(null);
+  for (let i = 0; i < ownKeys.length; i++) seen[ownKeys[i]] = true;
+  for (let i = 0; i < BOUND_CERT_V2_KEYS.length; i++) {
+    if (!seen[BOUND_CERT_V2_KEYS[i]]) return false;
+  }
+  return true;
+}
+
+export function computeBoundIntervalCertificateV2Digest(cert) {
+  const fields = [
+    String(cert?.schema ?? ""),
+    String(cert?.programDigest ?? ""),
+    String(cert?.flowName ?? ""),
+    String(cert?.opId ?? ""),
+    String(cert?.bitWidth ?? ""),
+    String(cert?.signed ?? ""),
+    String(cert?.obligation ?? ""),
+    String(cert?.lo ?? ""),
+    String(cert?.hi ?? ""),
+    String(cert?.boundLo ?? ""),
+    String(cert?.boundHi ?? ""),
+    String(cert?.claimed ?? ""),
+  ];
+  const h = crypto.createHash("sha256");
+  h.update("galerina.k3.interval-certificate.v2.bound\0", "utf8");
+  for (let i = 0; i < fields.length; i++) {
+    const buf = Buffer.from(fields[i], "utf8");
+    h.update(String(buf.length) + ":", "utf8");
+    h.update(buf);
+    h.update("\0", "utf8");
+  }
+  return "sha256:" + h.digest("hex");
+}
+
+export function verifyBoundIntervalCertificateV2(cert, expectedContext = {}, options = {}) {
+  const policy = loadPostOptGirValidatorPolicy();
+  const unprovedFlagK3 = options?.unprovedFlag === undefined ? -1 : options.unprovedFlag;
+
+  if (cert === undefined || cert === null) {
+    const verdict = policy.pogvIntervalCertBindingK3(0, 0, 0, 0, 0, unprovedFlagK3);
+    return Object.freeze({
+      verdict,
+      ok: false,
+      retainRuntimeCheck: true,
+      schemaValid: false,
+      programBound: false,
+      opBound: false,
+      widthValid: false,
+      boundsValid: false,
+    });
+  }
+
+  if (!hasExactBoundCertKeys(cert)) {
+    const verdict = policy.pogvIntervalCertBindingK3(-1, -1, -1, -1, -1, unprovedFlagK3);
+    return Object.freeze({
+      verdict,
+      ok: false,
+      retainRuntimeCheck: true,
+      schemaValid: false,
+      programBound: false,
+      opBound: false,
+      widthValid: false,
+      boundsValid: false,
+    });
+  }
+
+  const expectedDigest = computeBoundIntervalCertificateV2Digest(cert);
+  const schemaOk = cert.schema === INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA;
+  const obligationOk = typeof cert.obligation === "string" && cert.obligation.length > 0;
+  const digestOk = typeof cert.digest === "string" && cert.digest === expectedDigest;
+  const claimedOk = cert.claimed === 1;
+  const schemaValid = schemaOk && obligationOk && digestOk && claimedOk;
+  const schemaValidK3 = schemaValid ? 1 : -1;
+
+  const expectedProgramDigest = expectedContext?.programDigest;
+  let programDigestMatchK3 = -1;
+  if (!isValidSha256Prefixed(expectedProgramDigest)) {
+    programDigestMatchK3 = 0;
+  } else if (cert.programDigest === expectedProgramDigest) {
+    programDigestMatchK3 = 1;
+  } else {
+    programDigestMatchK3 = options?.treatStaleProgramAsUnknown === true ? 0 : -1;
+  }
+
+  const flowOk =
+    typeof cert.flowName === "string" &&
+    cert.flowName.length > 0 &&
+    (expectedContext?.flowName === undefined || cert.flowName === expectedContext.flowName);
+  const opOk =
+    typeof cert.opId === "string" &&
+    cert.opId.length > 0 &&
+    (expectedContext?.opId === undefined || cert.opId === expectedContext.opId);
+  const opBindingMatchK3 = flowOk && opOk ? 1 : -1;
+
+  const range = getWidthRangeBigInt(cert.bitWidth, cert.signed);
+  const expectedWidthOk = expectedContext?.bitWidth === undefined || cert.bitWidth === expectedContext.bitWidth;
+  const expectedSignedOk = expectedContext?.signed === undefined || cert.signed === expectedContext.signed;
+  const widthValid = range !== null && expectedWidthOk && expectedSignedOk;
+  const widthMatchK3 = widthValid ? 1 : -1;
+
+  const lo = toBigIntStrictLocal(cert.lo);
+  const hi = toBigIntStrictLocal(cert.hi);
+  const boundLo = toBigIntStrictLocal(cert.boundLo);
+  const boundHi = toBigIntStrictLocal(cert.boundHi);
+
+  let boundsRecheckK3 = 0;
+  if (options?.skipRecheck !== true) {
+    if (range !== null && lo !== undefined && hi !== undefined && boundLo !== undefined && boundHi !== undefined) {
+      const holds = lo <= hi && lo >= boundLo && hi <= boundHi && lo >= range.min && hi <= range.max;
+      boundsRecheckK3 = holds ? 1 : -1;
+    } else {
+      boundsRecheckK3 = -1;
+    }
+  }
+
+  const verdict = policy.pogvIntervalCertBindingK3(
+    schemaValidK3,
+    programDigestMatchK3,
+    opBindingMatchK3,
+    widthMatchK3,
+    boundsRecheckK3,
+    unprovedFlagK3,
+  );
+
+  return Object.freeze({
+    verdict,
+    ok: verdict === 1,
+    retainRuntimeCheck: verdict !== 1,
+    schemaValid,
+    programBound: programDigestMatchK3 === 1,
+    opBound: opBindingMatchK3 === 1,
+    widthValid,
+    boundsValid: boundsRecheckK3 === 1,
+    expectedDigest,
+  });
+}
+
+function checkAttachedIntervalCertificates(policy, afterGirV2, afterHash, diagnostics, file) {
+  let intervalCertK3 = 1;
+  const checkList = (certs, flowName) => {
+    if (certs === undefined) return;
+    if (!Array.isArray(certs)) {
+      intervalCertK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-006", "Post-opt GIR v2 intervalCertificates field must be an array.", file));
+      return;
+    }
+    for (let i = 0; i < certs.length; i++) {
+      const cert = certs[i];
+      const ctx = { programDigest: afterHash };
+      if (flowName !== undefined) ctx.flowName = flowName;
+      const res = verifyBoundIntervalCertificateV2(cert, ctx);
+      intervalCertK3 = policy.pogvAndK3(intervalCertK3, res.verdict);
+      if (res.verdict !== 1) {
+        diagnostics.push(
+          makeDiagnostic(
+            "FUNGI-OPT-006",
+            "Post-opt GIR v2 bound interval certificate failed verification (verdict " + String(res.verdict) + ") for " + String(flowName || "module") + "[" + i + "].",
+            file,
+          ),
+        );
+      }
+    }
+  };
+
+  checkList(afterGirV2?.intervalCertificates, undefined);
+  if (Array.isArray(afterGirV2?.flows)) {
+    for (let i = 0; i < afterGirV2.flows.length; i++) {
+      const f = afterGirV2.flows[i];
+      checkList(f?.intervalCertificates, f?.name);
+    }
+  }
+  return intervalCertK3;
+}
+
 // --- Witness soundness & ownership monotonicity ---
 
 function checkOwnershipMonotonicity(before, after, diagnostics, file) {
@@ -765,12 +1507,23 @@ export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, 
     );
 
     const sec = checkSecurityInvariants(beforeGirV2, afterGirV2, diagnostics, file);
-    securityK3 = policy.pogvSecurityInvariantPreservationK3(
+    const cfgP = checkCfgGuardPlacement(beforeGirV2, afterGirV2, diagnostics, file);
+    const cfgPlacementK3 = policy.pogvCfgGuardPlacementK3(
+      cfgP.scrubAllExitsK3,
+      cfgP.fuelDominatesK3,
+      cfgP.thermalDominatesK3,
+      cfgP.ctNoSecretBranchK3,
+      cfgP.noDeadRelocationK3,
+    );
+    const intervalCertK3 = checkAttachedIntervalCertificates(policy, afterGirV2, afterHash, diagnostics, file);
+    securityK3 = policy.pogvSecurityInvariantV2K3(
       sec.scrubPreservedK3,
       sec.fuelPreservedK3,
       sec.thermalPreservedK3,
       sec.ctPreservedK3,
       sec.budgetMonotoneK3,
+      cfgPlacementK3,
+      intervalCertK3,
     );
 
     const wit = checkWitnessSoundness(policy, beforeGirV2, afterGirV2, beforeHash, afterHash, witnesses, diagnostics, file);

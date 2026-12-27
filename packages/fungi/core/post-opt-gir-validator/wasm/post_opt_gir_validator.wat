@@ -308,4 +308,58 @@
   )
   (export "pogvBoundBackendGateK3" (func $pogvBoundBackendGateK3))
 
+  ;; pure flow: pogvCfgGuardPlacementK3
+  (func $pogvCfgGuardPlacementK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    (local $ab i32)
+    (local.set $a (call $pogvAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $b (call $pogvAndK3 (local.get $p2) (local.get $p3)))
+    (local.set $ab (call $pogvAndK3 (local.get $a) (local.get $b)))
+    (call $pogvAndK3 (local.get $ab) (local.get $p4))
+  )
+  (export "pogvCfgGuardPlacementK3" (func $pogvCfgGuardPlacementK3))
+
+  ;; pure flow: pogvIntervalCertBindingK3
+  (func $pogvIntervalCertBindingK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    (local $ab i32)
+    (local $abc i32)
+    (local.set $a (call $pogvAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $b (call $pogvAndK3 (local.get $p2) (local.get $p3)))
+    (local.set $ab (call $pogvAndK3 (local.get $a) (local.get $b)))
+    (local.set $abc (call $pogvAndK3 (local.get $ab) (local.get $p4)))
+    (if (i32.eq (local.get $p5) (i32.const -1))
+      (then
+        (return (local.get $abc))
+      )
+      (else
+        (if (i32.eq (local.get $p5) (i32.const 0))
+          (then
+            (return (call $pogvAndK3 (local.get $abc) (i32.const 0)))
+          )
+          (else
+            (return (if (result i32) (i32.eq (local.get $p5) (i32.const 1))
+              (then (call $pogvAndK3 (local.get $abc) (i32.const 0)))
+              (else (i32.const -1))
+            ))
+          )
+        )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "pogvIntervalCertBindingK3" (func $pogvIntervalCertBindingK3))
+
+  ;; pure flow: pogvSecurityInvariantV2K3
+  (func $pogvSecurityInvariantV2K3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (result i32)
+    (local $base i32)
+    (local $slice91 i32)
+    (local.set $base (call $pogvSecurityInvariantPreservationK3 (local.get $p0) (local.get $p1) (local.get $p2) (local.get $p3) (local.get $p4)))
+    (local.set $slice91 (call $pogvAndK3 (local.get $p5) (local.get $p6)))
+    (call $pogvAndK3 (local.get $base) (local.get $slice91))
+  )
+  (export "pogvSecurityInvariantV2K3" (func $pogvSecurityInvariantV2K3))
+
 )

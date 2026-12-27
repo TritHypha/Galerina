@@ -20,6 +20,10 @@ import {
   checkPostOptGirV2,
   admitBoundBackendGirV2,
   verifyReleasedBackendGirV2,
+  INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA,
+  computeBoundIntervalCertificateV2Digest,
+  verifyBoundIntervalCertificateV2,
+  checkCfgGuardPlacement,
 } from "../host/index.mjs";
 import {
   DEFAULT_GIR_V2_BUDGET_ENVELOPE,
@@ -96,8 +100,11 @@ test("1. Zero-import WASM build is byte-identical and matches pinned manifest", 
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].bytes, POST_OPT_GIR_VALIDATOR_WASM_PIN.bytes);
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].sha256, POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256);
   const pol = loadPostOptGirValidatorPolicy();
-  assert.equal(Object.keys(pol).length, 10);
+  assert.equal(Object.keys(pol).length, 13);
   assert.equal(typeof pol.pogvBoundBackendGateK3, "function");
+  assert.equal(typeof pol.pogvCfgGuardPlacementK3, "function");
+  assert.equal(typeof pol.pogvIntervalCertBindingK3, "function");
+  assert.equal(typeof pol.pogvSecurityInvariantV2K3, "function");
 });
 
 test("2. Adversarial K3 boundary grid across all WASM policy gates has 0 out-of-grid allows", () => {
@@ -623,7 +630,7 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.equal(hygiene.setMapCount, 0);
 });
 
-test("8. Security mutation kills: 14/14 critical host & policy mutants go RED (0 survivors)", async () => {
+test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0 survivors)", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-pogv-mut-"));
   try {
     const tmpPkg = path.join(tmpDir, "post-opt-gir-validator");
@@ -783,6 +790,163 @@ test("8. Security mutation kills: 14/14 critical host & policy mutants go RED (0
           return mod.verifyReleasedBackendGirV2(minted.verifiedUnit, altered, "gir").ok === false;
         },
       },
+      {
+        name: "M15: allow cross-flow security guard smuggling",
+        needle: "if (modA.scrub >= modB.scrub && modA.fuel >= modB.fuel && modA.thermal >= modB.thermal && modA.ct >= modB.ct) {",
+        replace: "if (false) {",
+        probe: async (mod) => {
+          const after = deepClone(before);
+          after.flows[0].securityGuards.scrub = 0;
+          after.flows[1].securityGuards = { scrub: 1 };
+          return mod.validatePostOptGirV2Rewrite(before, after, [
+            { kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "s0" },
+            { kind: "branch_narrowing", flow: "helperPure", block: 0, site: "s1" },
+          ]).ok === false;
+        },
+      },
+      {
+        name: "M16: skip CFG all-exit secret scrub post-dominance check",
+        needle: "if (!unnamedOk || !namedOk) {",
+        replace: "if (false) {",
+        probe: async (mod) => {
+          const b = deepClone(before);
+          b.flows[0].hasSecrets = true;
+          b.flows[0].blocks = [
+            { id: 0, ops: [{ opcode: "secret_alloc", slot: "k0" }], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+            { id: 1, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "return" } },
+            { id: 2, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "deny" } },
+          ];
+          const a = deepClone(b);
+          a.flows[0].blocks[2].ops = [];
+          return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 2, site: "s2" }]).ok === false;
+        },
+      },
+      {
+        name: "M17: skip CFG fuel dominance check",
+        needle: 'if (!checkMustGuardAllExitsAndLoops(cfgA, "hasFuel")) {',
+        replace: "if (false) {",
+        probe: async (mod) => {
+          const b = deepClone(before);
+          b.flows[0].blocks = [
+            { id: 0, ops: ["gir.fuel_check"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+            { id: 1, ops: ["add_i32"], terminator: { kind: "return" } },
+            { id: 2, ops: ["sub_i32"], terminator: { kind: "return" } },
+          ];
+          const a = deepClone(b);
+          a.flows[0].blocks[0].ops = [];
+          a.flows[0].blocks[1].ops = ["gir.fuel_check", "add_i32"];
+          return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "f0" }]).ok === false;
+        },
+      },
+      {
+        name: "M18: skip CFG thermal dominance check",
+        needle: 'if (!checkMustGuardAllExitsAndLoops(cfgA, "hasThermal")) {',
+        replace: "if (false) {",
+        probe: async (mod) => {
+          const b = deepClone(before);
+          b.flows[0].blocks = [
+            { id: 0, ops: ["gir.thermal_check"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+            { id: 1, ops: ["add_i32"], terminator: { kind: "return" } },
+            { id: 2, ops: ["sub_i32"], terminator: { kind: "return" } },
+          ];
+          const a = deepClone(b);
+          a.flows[0].blocks[0].ops = [];
+          a.flows[0].blocks[1].ops = ["gir.thermal_check", "add_i32"];
+          return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "th0" }]).ok === false;
+        },
+      },
+      {
+        name: "M19: skip CFG constant-time secret-branch refusal",
+        needle: 'if (term.secretCondition === true || term.secretBranch === true || term.condTaint === "secret" || term.condTaint === 1) {',
+        replace: "if (false) {",
+        probe: async (mod) => {
+          const b = deepClone(before);
+          b.flows[0].blocks = [
+            { id: 0, ops: ["add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, secretCondition: true } },
+            { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+            { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+          ];
+          return mod.validatePostOptGirV2Rewrite(b, b, [{ kind: "identity" }]).ok === false;
+        },
+      },
+      {
+        name: "M20: skip CFG dead-block guard relocation check",
+        needle: "anyDeadGuardA &&",
+        replace: "false &&",
+        probe: async (mod) => {
+          const b = deepClone(before);
+          b.flows[0].blocks = [
+            { id: 0, ops: ["gir.ct_select"], terminator: { kind: "jump", target: 1 } },
+            { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+            { id: 2, ops: [], terminator: { kind: "return" } },
+          ];
+          const a = deepClone(b);
+          a.flows[0].blocks[0].ops = [];
+          a.flows[0].blocks[2].ops = ["gir.ct_select"];
+          return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "d0" }]).ok === false;
+        },
+      },
+      {
+        name: "M21: bypass bound interval certificate programDigest binding check",
+        needle: "else if (cert.programDigest === expectedProgramDigest) {",
+        replace: "else if (true) {",
+        probe: async (mod) => {
+          const cert = {
+            schema: mod.INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA,
+            programDigest: "sha256:" + "1".repeat(64),
+            flowName: "computeSafe",
+            opId: "b0:op1",
+            bitWidth: 32,
+            signed: true,
+            obligation: "no_i32_overflow",
+            lo: 0,
+            hi: 100,
+            boundLo: -1000,
+            boundHi: 1000,
+            claimed: 1,
+            digest: "",
+          };
+          cert.digest = mod.computeBoundIntervalCertificateV2Digest(cert);
+          return mod.verifyBoundIntervalCertificateV2(cert, {
+            programDigest: "sha256:" + "2".repeat(64),
+            flowName: "computeSafe",
+            opId: "b0:op1",
+            bitWidth: 32,
+            signed: true,
+          }).ok === false;
+        },
+      },
+      {
+        name: "M22: bypass bound interval certificate arithmetic bounds recheck",
+        needle: "const holds = lo <= hi && lo >= boundLo && hi <= boundHi && lo >= range.min && hi <= range.max;",
+        replace: "const holds = true;",
+        probe: async (mod) => {
+          const prog = "sha256:" + "a".repeat(64);
+          const cert = {
+            schema: mod.INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA,
+            programDigest: prog,
+            flowName: "computeSafe",
+            opId: "b0:op1",
+            bitWidth: 32,
+            signed: true,
+            obligation: "no_i32_overflow",
+            lo: 0,
+            hi: 2147483648,
+            boundLo: 0,
+            boundHi: 2147483648,
+            claimed: 1,
+            digest: "",
+          };
+          cert.digest = mod.computeBoundIntervalCertificateV2Digest(cert);
+          return mod.verifyBoundIntervalCertificateV2(cert, {
+            programDigest: prog,
+            flowName: "computeSafe",
+            opId: "b0:op1",
+            bitWidth: 32,
+            signed: true,
+          }).ok === false;
+        },
+      },
     ];
 
     let killed = 0;
@@ -798,9 +962,192 @@ test("8. Security mutation kills: 14/14 critical host & policy mutants go RED (0
       killed += 1;
       fs.writeFileSync(hostPath, originalHost, "utf8");
     }
-    assert.equal(killed, 14);
+    assert.equal(killed, 22);
     assert.ok(validRes.ok);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("9. Slice 91 adversarial K3 boundary grid on CFG placement & bound interval certificate WASM gates", () => {
+  const pol = loadPostOptGirValidatorPolicy();
+  const tokens = [-2147483648, -2, -1, 0, 1, 2, 2147483647];
+  const closed = [-1, 0, 1];
+
+  for (const a of tokens) {
+    for (const b of tokens) {
+      const cfg = pol.pogvCfgGuardPlacementK3(a, b, 1, 1, 1);
+      assert.ok(closed.includes(cfg));
+      assert.equal(cfg === 1, a === 1 && b === 1);
+
+      const cert = pol.pogvIntervalCertBindingK3(a, 1, 1, 1, 1, b);
+      assert.ok(closed.includes(cert));
+      assert.equal(cert === 1, a === 1 && b === -1);
+      if (a === 1 && (b === 0 || b === 1)) assert.equal(cert, 0);
+      if (a === -1 && (b === 0 || b === 1)) assert.equal(cert, -1);
+
+      const sec2 = pol.pogvSecurityInvariantV2K3(1, 1, 1, 1, 1, a, b);
+      assert.ok(closed.includes(sec2));
+      assert.equal(sec2 === 1, a === 1 && b === 1);
+    }
+  }
+});
+
+test("10. Slice 91 CFG placement verifier enforces all-exit secret scrub, fuel/thermal dominance, CT secret-branch refusal, and dead/cross-flow checks (FUNGI-OPT-005)", () => {
+  // 10a. All-exit secret scrub post-dominance across +1 return, 0 withhold, -1 deny, budget_stop
+  const secretCfg = makeBaseGirV2();
+  secretCfg.flows[0].hasSecrets = true;
+  secretCfg.flows[0].blocks = [
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", { opcode: "secret_alloc", slot: "k0" }], terminator: { kind: "match", targets: [1, 2, 3], defaultTarget: 4 } },
+    { id: 1, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "return" } },
+    { id: 2, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "withhold" } },
+    { id: 3, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "deny" } },
+    { id: 4, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "budget_stop" } },
+  ];
+  const validSecret = validatePostOptGirV2Rewrite(secretCfg, secretCfg, [{ kind: "identity" }]);
+  assert.equal(validSecret.ok, true);
+  assert.equal(validSecret.verdict, 1);
+
+  // Drop scrub on withhold exit while adding duplicate scrub on return exit (aggregate count unchanged!)
+  const missingOneExit = deepClone(secretCfg);
+  missingOneExit.flows[0].blocks[1].ops.push({ opcode: "gir.scrub", slot: "k0" });
+  missingOneExit.flows[0].blocks[2].ops = [];
+  const resMissingExit = validatePostOptGirV2Rewrite(secretCfg, missingOneExit, [{ kind: "branch_narrowing", flow: "computeSafe", block: 2, site: "e2" }]);
+  assert.equal(resMissingExit.ok, false);
+  assert.equal(resMissingExit.verdict, -1);
+  assert.ok(resMissingExit.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+
+  // Re-allocate secret after scrub before exit
+  const reAllocAfterScrub = deepClone(secretCfg);
+  reAllocAfterScrub.flows[0].blocks[1].ops.push({ opcode: "secret_copy", slot: "k0" });
+  const resReAlloc = validatePostOptGirV2Rewrite(secretCfg, reAllocAfterScrub, [{ kind: "branch_narrowing", flow: "computeSafe", block: 1, site: "r1" }]);
+  assert.equal(resReAlloc.ok, false);
+  assert.ok(resReAlloc.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+
+  // 10b. Loop fuel & thermal guard dominance
+  const loopGood = makeBaseGirV2();
+  loopGood.flows[0].blocks = [
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+    { id: 1, ops: ["add_i32"], terminator: { kind: "jump", target: 0 } },
+    { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+  ];
+  assert.equal(validatePostOptGirV2Rewrite(loopGood, loopGood, [{ kind: "identity" }]).ok, true);
+
+  // Move fuel check out of loop header into preheader (unguarded loop cycle!)
+  const loopUnguarded = makeBaseGirV2();
+  loopUnguarded.flows[0].blocks = [
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "jump", target: 1 } },
+    { id: 1, ops: ["add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+    { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+  ];
+  const resLoop = validatePostOptGirV2Rewrite(loopUnguarded, loopUnguarded, [{ kind: "identity" }]);
+  assert.equal(resLoop.ok, false);
+  assert.ok(resLoop.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+
+  // 10c. Constant-time secret-dependent branch (-1) and unknown taint (0)
+  const secretBr = makeBaseGirV2();
+  secretBr.flows[0].blocks = [
+    { id: 0, ops: ["add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, condTaint: "secret" } },
+    { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+    { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+  ];
+  const resSecretBr = validatePostOptGirV2Rewrite(secretBr, secretBr, [{ kind: "identity" }]);
+  assert.equal(resSecretBr.ok, false);
+  assert.equal(resSecretBr.verdict, -1);
+
+  const unknownBr = makeBaseGirV2();
+  unknownBr.flows[0].blocks = [
+    { id: 0, ops: ["add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, condTaint: "unknown" } },
+    { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+    { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+  ];
+  const resUnknownBr = validatePostOptGirV2Rewrite(unknownBr, unknownBr, [{ kind: "identity" }]);
+  assert.equal(resUnknownBr.ok, false);
+  assert.equal(resUnknownBr.verdict, 0);
+
+  // 10d. Cross-flow guard smuggling refused even when module total is unchanged
+  const base = makeBaseGirV2();
+  const smuggled = deepClone(base);
+  smuggled.flows[0].securityGuards.scrub = 0;
+  smuggled.flows[1].securityGuards = { scrub: 1 };
+  const resSmuggle = validatePostOptGirV2Rewrite(base, smuggled, [
+    { kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "sm0" },
+    { kind: "branch_narrowing", flow: "helperPure", block: 0, site: "sm1" },
+  ]);
+  assert.equal(resSmuggle.ok, false);
+  assert.ok(resSmuggle.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+});
+
+test("11. Slice 91 program- and operation-bound Interval Certificates v2 prevent replay, width confusion, and forged elision (FUNGI-OPT-006)", () => {
+  const progA = "sha256:" + "a".repeat(64);
+  const progB = "sha256:" + "b".repeat(64);
+
+  const makeCert = (overrides = {}) => {
+    const c = {
+      schema: INTERVAL_CERTIFICATE_V2_BOUND_SCHEMA,
+      programDigest: progA,
+      flowName: "computeSafe",
+      opId: "b0:op1",
+      bitWidth: 32,
+      signed: true,
+      obligation: "no_i32_overflow",
+      lo: -100,
+      hi: 100,
+      boundLo: -1000,
+      boundHi: 1000,
+      claimed: 1,
+      digest: "",
+      ...overrides,
+    };
+    c.digest = computeBoundIntervalCertificateV2Digest(c);
+    return c;
+  };
+
+  // Valid i32 signed & i64 unsigned certificates
+  const c32 = makeCert();
+  const r32 = verifyBoundIntervalCertificateV2(c32, { programDigest: progA, flowName: "computeSafe", opId: "b0:op1", bitWidth: 32, signed: true });
+  assert.equal(r32.verdict, 1);
+  assert.equal(r32.ok, true);
+  assert.equal(r32.retainRuntimeCheck, false);
+
+  const c64u = makeCert({ bitWidth: 64, signed: false, lo: "0", hi: "18446744073709551615", boundLo: "0", boundHi: "18446744073709551615", obligation: "no_u64_overflow" });
+  const r64u = verifyBoundIntervalCertificateV2(c64u, { programDigest: progA, flowName: "computeSafe", opId: "b0:op1", bitWidth: 64, signed: false });
+  assert.equal(r64u.verdict, 1);
+  assert.equal(r64u.retainRuntimeCheck, false);
+
+  // Replay across different programDigest -> -1 DENY (or 0 UNKNOWN if stale policy)
+  const rWrongProg = verifyBoundIntervalCertificateV2(c32, { programDigest: progB, flowName: "computeSafe", opId: "b0:op1", bitWidth: 32, signed: true });
+  assert.equal(rWrongProg.verdict, -1);
+  assert.equal(rWrongProg.retainRuntimeCheck, true);
+
+  const rStale = verifyBoundIntervalCertificateV2(c32, { programDigest: progB, flowName: "computeSafe", opId: "b0:op1", bitWidth: 32, signed: true }, { treatStaleProgramAsUnknown: true });
+  assert.equal(rStale.verdict, 0);
+  assert.equal(rStale.retainRuntimeCheck, true);
+
+  // Replay across different flowName or opId -> -1 DENY
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA, flowName: "otherFlow", opId: "b0:op1", bitWidth: 32, signed: true }).verdict, -1);
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA, flowName: "computeSafe", opId: "b0:op2", bitWidth: 32, signed: true }).verdict, -1);
+
+  // Width confusion: i32 overflow or mismatched expected bitWidth/signed
+  const cOvf = makeCert({ lo: 0, hi: 2147483648, boundLo: 0, boundHi: 2147483648 });
+  assert.equal(verifyBoundIntervalCertificateV2(cOvf, { programDigest: progA, flowName: "computeSafe", opId: "b0:op1", bitWidth: 32, signed: true }).verdict, -1);
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA, flowName: "computeSafe", opId: "b0:op1", bitWidth: 64, signed: true }).verdict, -1);
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA, flowName: "computeSafe", opId: "b0:op1", bitWidth: 32, signed: false }).verdict, -1);
+
+  // Forged digest, extra own key, missing cert, unproved flag, skipRecheck
+  assert.equal(verifyBoundIntervalCertificateV2({ ...c32, digest: "sha256:" + "0".repeat(64) }, { programDigest: progA }).verdict, -1);
+  assert.equal(verifyBoundIntervalCertificateV2({ ...c32, extra: 1 }, { programDigest: progA }).verdict, -1);
+  assert.equal(verifyBoundIntervalCertificateV2(null, { programDigest: progA }).verdict, 0);
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA }, { unprovedFlag: 1 }).verdict, 0);
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA }, { unprovedFlag: 0 }).verdict, 0);
+  assert.equal(verifyBoundIntervalCertificateV2(c32, { programDigest: progA }, { skipRecheck: true }).verdict, 0);
+
+  // Attached to GIR v2 during validatePostOptGirV2Rewrite: wrong programDigest refused (FUNGI-OPT-006)
+  const base = makeBaseGirV2();
+  const withBadCert = deepClone(base);
+  withBadCert.flows[0].intervalCertificates = [c32];
+  const resBadAttached = validatePostOptGirV2Rewrite(withBadCert, withBadCert, [{ kind: "identity" }]);
+  assert.equal(resBadAttached.ok, false);
+  assert.equal(resBadAttached.verdict, -1);
+  assert.ok(resBadAttached.diagnostics.some(d => d.code === "FUNGI-OPT-006"));
 });

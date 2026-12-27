@@ -5,6 +5,20 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 91 CFG-placement security guard & all-exit secret scrub verifier plus program/operation-bound Interval Certificates v2 (`@galerina/post-opt-gir-validator`, `@galerina/core-compiler`).**
+  Extended `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi` to 13 pure K3 flows
+  (`post_opt_gir_validator.wasm` 1,276 B, 0 imports, SHA-256
+  `c8d974a557faba940ac6e7231750c795b973ed8655a01b744e8b47e996bf1a8c`, byte-identical across 2 builds,
+  `--strict-types --strict-governance` 0 errors / 0 warnings), adding `pogvCfgGuardPlacementK3`,
+  `pogvIntervalCertBindingK3`, and `pogvSecurityInvariantV2K3`. Upgraded `post-opt-gir-validator/host/index.mjs`
+  from aggregate guard counts to per-flow and CFG-level placement verification (`FUNGI-OPT-005`): all-exit secret
+  scrub post-dominance (including `+1` return, `0` withhold, `-1` deny, and `budget_stop`/`thermal_stop` exits
+  with named secret-slot liveness), fuel and thermal guard dominance across reachable exits and loop cycles,
+  constant-time refusal of secret-dependent branches (`-1`) and unknown branch taint (`0`), and refusal of
+  dead-block relocation or cross-flow guard smuggling. Added domain-separated length-framed SHA-256 bound interval
+  certificates (`galerina.k3.interval-certificate.v2.bound`, `FUNGI-OPT-006`) bound to `programDigest`, `flowName`,
+  `opId`, `bitWidth` (32/64), and signedness with local BigInt bounds re-check (re-exported from `core-compiler/host`),
+  keeping GIR v2 verification backend-agnostic and independent of WASM so WASM can later be replaced by SLIDE/VOK.
 - **Added Slice 90 native executable independent self-verification and secret-bearing constant-time native AOT flows with all-exit erasure (`@galerina/native-aot-backend-fungi`).**
   Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 14 pure K3 flows
   (`native_aot_backend.wasm` 1,424 B, 0 imports, SHA-256
