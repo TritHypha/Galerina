@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { installSignedRevocations } from "../../../../../tests/support/signed-revocations.mjs";
 import { installMemorySigner, developmentReceipt } from "../../../../../tests/support/memory-signer.mjs";
 import { signRegistryObject } from "../../../../../governance/revocation-registry.mjs";
+import { freshRevocations } from "../../../../../tests/support/fresh-revocations.mjs";
 import {
   loadPolicy, loadGovernanceRevocations, checkBridgePublicKey,
   assertSigningKeyBinding, assertManifestSigner, manifestAdmissionVerdict,
@@ -70,6 +71,15 @@ function refused(r, pattern) {
   assert.notEqual(r.status, null, r.text);
   if (pattern) assert.match(r.text, pattern);
 }
+function restoreIsolatedFixture(dir, restore) {
+  // Revocations are permanent. Prove that removing one is refused, then start a
+  // separate scenario inside this disposable test directory.
+  restore();
+  assert.throws(() => loadGovernanceRevocations(dir), /FUNGI-REVOCATION-REMOVED/);
+  fs.rmSync(path.join(dir, "governance", "revocations-checkpoint.json"));
+  loadGovernanceRevocations(dir);
+}
+
 function damage(dir, fixture, kind) {
   if (kind === "missing") fs.rmSync(fixture.registryPath);
   else if (kind === "unsigned") fs.writeFileSync(fixture.registryPath, JSON.stringify({ schemaVersion: 1, appendOnly: true, revoked: [] }));
@@ -319,7 +329,7 @@ async function delegated(t, audience = "production") {
   fs.writeFileSync(path.join(gov, "signing-key-" + rootId + ".mldsa.pub.b64"),
     Buffer.from(ml.publicKey.export({ format: "jwk" }).pub, "base64url").toString("base64"));
   const revoke = (ids = []) => fs.writeFileSync(path.join(gov, "revocations.json"),
-    JSON.stringify(signRegistryObject({ schemaVersion: 1, appendOnly: true, revoked: ids.map(keyId => ({ keyId })) }, rootPem, rootId)));
+    JSON.stringify(signRegistryObject(freshRevocations(dir, ids), rootPem, rootId)));
   revoke();
   const draft = draftProgramCertificatePolicy({
     rootKeyId: rootId, issuerPublicKey: issuer.publicKey, audience,
@@ -385,12 +395,14 @@ test("delegated service automatically builds and signs production programs witho
   fs.writeFileSync(file, Buffer.from(encodeCBOR(manifest)));
   fs.writeFileSync(file + ".json", JSON.stringify(manifest, null, 2));
 
+  const revokedIds = [];
   for (const id of [manifest.governanceSignature.keyId, keyIdOf(d.issuer.publicKey)]) {
-    d.revoke([id]);
+    revokedIds.push(id);
+    d.revoke([...revokedIds]);
     refused(await cli(d.dir, run, env), /REVOKED/i);
     refused(await cli(d.dir, ["verify", "answer.fungi"], env), /REVOKED/i);
   }
-  d.revoke();
+  restoreIsolatedFixture(d.dir, () => d.revoke());
 
   const authority = createProgramCertificateAuthority({ root: d.dir, now: () => Date.now() + 25 * 60 * 60 * 1000 });
   assert.equal(authority.expired(manifest.governanceSignature.certificate, manifest), true);
@@ -465,7 +477,7 @@ test("isolated development runs use fresh in-memory keys and rebuild edited sour
 
   f.write([current.governanceSignature.keyId]);
   refused(await cli(dir, run), /REVOKED/);
-  f.write([]);
+  restoreIsolatedFixture(dir, () => f.write([]));
 
   const tampered = structuredClone(current);
   tampered.flowCount = (tampered.flowCount ?? 0) + 1;
@@ -476,7 +488,7 @@ test("isolated development runs use fresh in-memory keys and rebuild edited sour
 
   assert.equal(fs.existsSync(path.join(dir, ".env.galerina-signing")), false);
   assert.deepEqual(fs.readdirSync(path.join(dir, "governance")).sort(),
-    ["revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
+    ["revocations-checkpoint.json", "revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
 });
 
 test("invalid, expired, or revoked delegation never falls back to development signing", async t => {
@@ -522,7 +534,7 @@ test("invalid, expired, or revoked delegation never falls back to development si
   refused(await cli(d.dir, run), /REVOKED/i);
   assert.deepEqual(fs.readFileSync(file), signed);
   noFallback();
-  d.revoke();
+  restoreIsolatedFixture(d.dir, () => d.revoke());
 
   fs.rmSync(path.join(d.dir, PROGRAM_POLICY_FILE));
   refused(await cli(d.dir, run), /previous program delegation is missing/);
@@ -783,7 +795,7 @@ test("public development receipt verifies only its exact build and contains no p
   }
   assert.doesNotMatch(built.text, /PRIVATE KEY|GALERINA_SIGNING_PRIVATE_KEY/);
   assert.deepEqual(fs.readdirSync(path.join(dir, "governance")).sort(),
-    ["revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
+    ["revocations-checkpoint.json", "revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
 
   const verify = ["verify", "answer.fungi", "--dev-receipt", receipt];
   const run = ["run", "answer.fungi", "--dev-receipt", receipt, "--invoke", "answer"];
@@ -824,7 +836,7 @@ test("public development receipt verifies only its exact build and contains no p
   f.write([manifest.governanceSignature.keyId]);
   refused(await cli(dir, verify), /REVOKED/);
   refused(await cli(dir, run), /REVOKED/);
-  f.write([]);
+  restoreIsolatedFixture(dir, () => f.write([]));
 
   fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE.replace("42", "43"));
   refused(await cli(dir, run), /TAMPER/);

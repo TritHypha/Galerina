@@ -1,0 +1,808 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "revocationFreshnessK3",
+      "source": "revocation_freshness.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return 1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return 1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return 1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 1 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return 1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 1 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return 1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "revocationFreshnessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int\ncontract {\n  intent { \"Admit only a well-formed version 2 revocation list within its signed validity period.\" }\n  effects {}\n}\n{\n  if format != 2 { return -1 }\n  if structure != 1 { return -1 }\n  if started == 0 { return -1 }\n  if started != 1 { return 0 }\n  if unexpired == 0 { return -1 }\n  if unexpired != 1 { return 0 }\n  if bounded == 0 { return -1 }\n  if bounded != 1 { return 0 }\n  return 0\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            7,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            7,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            -128,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            7,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            7,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationFreshnessK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            7
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "id": "revocationSequenceK3",
+      "source": "revocation_freshness.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M10",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return 1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 1 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return 1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 1 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 0 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 1 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return 1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 0 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 1 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 0 }\n  if identical == 0 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "revocationSequenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int\ncontract {\n  intent { \"Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation.\" }\n  effects {}\n}\n{\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  if chronological == 0 { return -1 }\n  if chronological != 1 { return 0 }\n  if checkpoint == 0 { return 1 }\n  if checkpoint != 1 { return 0 }\n  if order == -1 { return -1 }\n  if order == 1 { return 1 }\n  if order != 0 { return 0 }\n  if identical == 1 { return 1 }\n  if identical == 0 { return -1 }\n  return 1\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            -128,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            -1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            2,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            7,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            7,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            -128,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            -1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            7,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            7,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            7
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            -1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            -1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationSequenceK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 1
+        }
+      ]
+    }
+  ]
+}

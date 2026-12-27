@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { signRegistryObject } from "../../governance/revocation-registry.mjs";
+import { freshRevocations, resetTestRevocationCheckpoint } from "./fresh-revocations.mjs";
 
 export function installSignedRevocations(dir, revoked = []) {
   const root = path.resolve(dir);
@@ -25,9 +26,11 @@ export function installSignedRevocations(dir, revoked = []) {
   fs.writeFileSync(path.join(governance, "signing-key-" + rootId + ".pub.pem"), pair.publicKey);
   fs.writeFileSync(path.join(governance, "trust-anchor.json"),
     JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: rootId }));
+  // Installing a new independent test root starts a new fixture.
+  resetTestRevocationCheckpoint(root);
   const registryPath = path.join(governance, "revocations.json");
   const write = (ids = []) => {
-    const body = { schemaVersion: 1, appendOnly: true, revoked: ids.map(keyId => ({ keyId })) };
+    const body = freshRevocations(root, ids);
     fs.writeFileSync(registryPath, JSON.stringify(signRegistryObject(body, pair.privateKey, rootId), null, 2));
   };
   write(revoked);

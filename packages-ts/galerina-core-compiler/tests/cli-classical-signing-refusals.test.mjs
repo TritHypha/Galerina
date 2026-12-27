@@ -16,6 +16,7 @@ import { test } from "node:test";
 
 import { decodeCBOR, encodeCBOR } from "../dist/manifest-generator.js";
 import { signRegistryObject } from "../../../governance/revocation-registry.mjs";
+import { freshRevocations, resetTestRevocationCheckpoint } from "../../../tests/support/fresh-revocations.mjs";
 import { installMemorySigner } from "../../../tests/support/memory-signer.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
@@ -99,9 +100,11 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
     const governance = join(cwd, "governance");
     const pinPath = join(governance, "trust-anchor.json");
     const registryPath = join(governance, "revocations.json");
-    const registryBody = { schemaVersion: 1, appendOnly: true, revoked: [] };
+    const registryBody = freshRevocations(cwd);
     const signedRegistry = signRegistryObject(registryBody, privatePem, keyId);
     const restoreRegistry = () => {
+      const currentPin = existsSync(pinPath) ? JSON.parse(readFileSync(pinPath, "utf8")) : null;
+      if (currentPin?.registrySigningRootKeyId !== keyId) resetTestRevocationCheckpoint(cwd);
       writeFileSync(pinPath, JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: keyId }));
       writeFileSync(registryPath, JSON.stringify(signedRegistry));
     };
@@ -139,6 +142,8 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
       while (registryKeyId === keyId) registryKeyId = randomBytes(8).toString("hex");
       const registryPrivatePem = registrySigner.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
       const registryPublicPem = registrySigner.publicKey.export({ type: "spki", format: "pem" }).toString();
+      // This subtest installs an independent registry root in the disposable fixture.
+      resetTestRevocationCheckpoint(cwd);
       const emptyRegistry = signRegistryObject(registryBody, registryPrivatePem, registryKeyId);
       writeFileSync(join(governance, `signing-key-${registryKeyId}.pub.pem`), registryPublicPem);
       writeFileSync(pinPath, JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: registryKeyId }));
@@ -174,7 +179,7 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
       ["tampered signed payload", () => writeFileSync(registryPath, JSON.stringify({ ...signedRegistry, appendOnly: false })), /signature INVALID/],
       ["signed non-append-only snapshot", () => writeFileSync(registryPath, JSON.stringify(
         signRegistryObject({ ...registryBody, appendOnly: false }, privatePem, keyId),
-      )), /not a pinned, signed, append-only v1 snapshot/],
+      )), /not a pinned, signed, append-only v2 snapshot/],
     ];
     for (const [name, mutate, reason] of refusals) {
       await t.test(name, () => {
@@ -195,11 +200,12 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
       const registryPrivatePem = registrySigner.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
       const registryPublicPem = registrySigner.publicKey.export({ type: "spki", format: "pem" }).toString();
       const revokedRegistry = signRegistryObject(
-        { ...registryBody, revoked: [{ keyId }] },
+        freshRevocations(cwd, [keyId]),
         registryPrivatePem,
         registryKeyId,
       );
       writeFileSync(join(governance, `signing-key-${registryKeyId}.pub.pem`), registryPublicPem);
+      resetTestRevocationCheckpoint(cwd);
       writeFileSync(pinPath, JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: registryKeyId }));
       writeFileSync(registryPath, JSON.stringify(revokedRegistry));
       rmSync(invocationMarker, { force: true });

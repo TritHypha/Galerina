@@ -23,6 +23,8 @@ import { join } from "node:path";
 import { decodeCBOR, encodeCBOR } from "../dist/manifest-generator.js";
 import { installMemorySigner } from "../../../tests/support/memory-signer.mjs";
 import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
+import { resetTestRevocationCheckpoint } from "../../../tests/support/fresh-revocations.mjs";
+import { loadTrustedRevocationSnapshot } from "../../../governance/revocation-registry.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
@@ -143,6 +145,7 @@ test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, veri
     assert.match(out(verifyMissingPublic), /FUNGI-MANIFEST-PUBKEY-MISSING/);
     writeFileSync(pinPath, savedPin);
     writeFileSync(registryPathBefore, savedRegistry);
+    resetTestRevocationCheckpoint(dir);
     writeFileSync(edPublicPath, edPublic);
     writeFileSync(mlPublicPath, mlPublic);
 
@@ -166,6 +169,9 @@ test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, veri
     assert.match(out(verifyRevoked), /FUNGI-MANIFEST-REVOKED-KEY/);
     writeFileSync(pinPath, savedPin);
     revocations.write([]);
+    assert.throws(() => loadTrustedRevocationSnapshot(dir), /FUNGI-REVOCATION-REMOVED/);
+    // Continue the remaining checks in a separate scenario of this disposable fixture.
+    resetTestRevocationCheckpoint(dir);
 
     // ── (5) sidecar-only flip must NOT fail: JSON is not the checked subject. ──
     const originalJson = readFileSync(jsonPath, "utf8");

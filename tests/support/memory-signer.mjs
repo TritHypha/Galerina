@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from "node:crypto";
 import { signRegistryObject } from "../../governance/revocation-registry.mjs";
+import { freshRevocations, resetTestRevocationCheckpoint } from "./fresh-revocations.mjs";
 
 export async function installMemorySigner(dir, { hybrid = false, pin = true } = {}) {
   const root = path.resolve(dir);
@@ -41,10 +42,11 @@ export async function installMemorySigner(dir, { hybrid = false, pin = true } = 
   const registryPath = path.join(governance, "revocations.json");
   const write = (ids = []) => {
     fs.writeFileSync(registryPath, JSON.stringify(signRegistryObject(
-      { schemaVersion: 1, appendOnly: true, revoked: ids.map(id => ({ keyId: id })) },
+      freshRevocations(root, ids),
       privatePem, keyId), null, 2));
   };
   const pinRoot = () => {
+    resetTestRevocationCheckpoint(root);
     fs.writeFileSync(path.join(governance, "trust-anchor.json"),
       JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: keyId }));
     write([]);

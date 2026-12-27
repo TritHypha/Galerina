@@ -33,6 +33,9 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  assertRevocationFormat, assertRevocationFreshness, checkAndRecordRevocationCheckpoint,
+} from "../packages/fungi/core/revocation-freshness/host/index.mjs";
+import {
   sign as edSign,
   verify as edVerify,
   createPrivateKey,
@@ -185,7 +188,18 @@ function assertRegistryObjectTrustworthy(data, rootDir = ".") {
 }
 
 export function assertRegistryTrustworthy(rootDir = ".") {
-  return assertRegistryObjectTrustworthy(loadRegistry(rootDir), rootDir);
+  const data = loadRegistry(rootDir);
+  const trust = assertRegistryObjectTrustworthy(data, rootDir);
+  if (trust.signed !== true || trust.valid !== true || trust.pinned !== true) {
+    throw new Error("revocation registry is not a pinned, signed, append-only v2 snapshot");
+  }
+  checkAndRecordRevocationCheckpoint(rootDir, data);
+  return trust;
+}
+
+/** Exact bytes the offline root signs for a revocation list. */
+export function revocationSigningBytes(obj) {
+  return Buffer.from(canonical(obj), "utf-8");
 }
 
 /**
@@ -204,11 +218,23 @@ export function loadTrustedRevocationSnapshot(rootDir = ".") {
     || trust.signed !== true
     || trust.valid !== true
     || trust.pinned !== true
-    || data.schemaVersion !== 1
     || data.appendOnly !== true
   ) {
-    throw new Error("revocation registry is not a pinned, signed, append-only v1 snapshot");
+    throw new Error("revocation registry is not a pinned, signed, append-only v2 snapshot");
   }
+  // Duplicate and malformed entries retain their specific diagnostic.
+  if (Array.isArray(data.revoked)) {
+    const ids = new Set();
+    for (const entry of data.revoked) {
+      if (typeof entry !== "object" || entry === null || typeof entry.keyId !== "string"
+          || !/^[0-9a-f]{16}$/.test(entry.keyId) || ids.has(entry.keyId)) {
+        throw new Error("revocation registry contains a malformed or duplicate keyId");
+      }
+      ids.add(entry.keyId);
+    }
+  }
+  assertRevocationFormat(data);
+  checkAndRecordRevocationCheckpoint(rootDir, data);
   const keyIds = [];
   const seen = new Set();
   for (const entry of data.revoked) {
@@ -225,10 +251,19 @@ export function loadTrustedRevocationSnapshot(rootDir = ".") {
     keyIds.push(entry.keyId);
   }
   const frozenKeyIds = Object.freeze(keyIds);
+  const expiresAt = Date.parse(data.expiresAt);
+  const issuedAt = Date.parse(data.issuedAt);
   return Object.freeze({
     signerKeyId: trust.keyId,
     keyIds: frozenKeyIds,
+    sequence: data.sequence,
+    issuedAt: data.issuedAt,
+    expiresAt: data.expiresAt,
     isRevoked(keyId) {
+      const now = Date.now();
+      if (now < issuedAt || now >= expiresAt) {
+        throw new Error("revocation registry snapshot is no longer within its signed validity period");
+      }
       return typeof keyId === "string" && seen.has(keyId);
     },
   });

@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { generateKeyPairSync } from "node:crypto";
 import {
   isKeyRevoked,
+  loadRegistry,
   loadRevokedKeyIds,
   loadTrustedRevocationSnapshot,
   signRegistryObject,
@@ -44,7 +45,16 @@ test("registry loads as a Set containing the revoked id", () => {
   assert.ok(revoked.has("8eecf4187ebc9341"), "contains the compromised key");
 });
 
-test("production snapshot is pinned, signed, immutable, and read-once admitted", () => {
+test("repository registry is refused while legacy, or admitted only as a pinned version 2 snapshot", () => {
+  const data = loadRegistry(ROOT);
+  assert.equal(data.signature.keyId, "21415420b447e219");
+  if (data.schemaVersion === 1) {
+    assert.equal(Object.hasOwn(data, "expiresAt"), false);
+    assert.throws(() => loadTrustedRevocationSnapshot(ROOT), /v2 snapshot/);
+    assert.throws(() => assertRegistryTrustworthy(ROOT), /v2 snapshot/);
+    assert.equal(isKeyRevoked("8eecf4187ebc9341", ROOT), true);
+    return;
+  }
   const snapshot = loadTrustedRevocationSnapshot(ROOT);
   assert.equal(snapshot.signerKeyId, "21415420b447e219");
   assert.equal(snapshot.isRevoked("8eecf4187ebc9341"), true);
@@ -83,6 +93,7 @@ test("an unsigned registry reports signed:false (graceful, not a hard fail)", ()
 
 // ── v2 trust-anchor pinning (rogue-signer defense, revocation-registry-v0 §5) ──
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { freshRevocations } from "../support/fresh-revocations.mjs";
 import { tmpdir } from "node:os";
 import { assertRegistryTrustworthy, signRegistryObject as signReg } from "../../governance/revocation-registry.mjs";
 
@@ -95,7 +106,7 @@ function pinnedRoot(rootKeyId) {
 }
 function writeSignedRegistry(d, signerKeyId, privatePem, publicPem) {
   writeFileSync(join(d, "governance", `signing-key-${signerKeyId}.pub.pem`), publicPem);
-  const signed = signReg({ schemaVersion: 1, revoked: [{ keyId: "8eecf4187ebc9341" }] }, privatePem, signerKeyId);
+  const signed = signReg(freshRevocations(d, ["8eecf4187ebc9341"]), privatePem, signerKeyId);
   writeFileSync(join(d, "governance", "revocations.json"), JSON.stringify(signed, null, 2) + "\n");
 }
 
@@ -153,14 +164,10 @@ test("production snapshot rejects a signed registry with duplicate authority rec
   const { publicKey, privateKey } = ephemeralKey();
   const d = pinnedRoot("rootkey");
   writeFileSync(join(d, "governance", "signing-key-rootkey.pub.pem"), publicKey);
-  const signed = signReg({
-    schemaVersion: 1,
-    appendOnly: true,
-    revoked: [
-      { keyId: "8eecf4187ebc9341" },
-      { keyId: "8eecf4187ebc9341" },
-    ],
-  }, privateKey, "rootkey");
+  const signed = signReg(
+    freshRevocations(d, ["8eecf4187ebc9341", "8eecf4187ebc9341"]),
+    privateKey, "rootkey",
+  );
   writeFileSync(
     join(d, "governance", "revocations.json"),
     JSON.stringify(signed, null, 2) + "\n",
@@ -169,4 +176,17 @@ test("production snapshot rejects a signed registry with duplicate authority rec
     () => loadTrustedRevocationSnapshot(d),
     /malformed or duplicate/,
   );
+});
+
+test("isolated version 2 production snapshot is pinned, signed, immutable, and read-once admitted", () => {
+  const { publicKey, privateKey } = ephemeralKey();
+  const d = pinnedRoot("rootkey");
+  writeSignedRegistry(d, "rootkey", privateKey, publicKey);
+  const snapshot = loadTrustedRevocationSnapshot(d);
+  assert.equal(snapshot.signerKeyId, "rootkey");
+  assert.equal(snapshot.sequence, 1);
+  assert.equal(snapshot.isRevoked("8eecf4187ebc9341"), true);
+  assert.equal(snapshot.isRevoked("f3172a48372bfb23"), false);
+  assert.equal(Object.isFrozen(snapshot), true);
+  assert.equal(Object.isFrozen(snapshot.keyIds), true);
 });

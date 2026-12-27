@@ -1,0 +1,41 @@
+@version 1
+
+/// Slice 78: signed revocation-list freshness and rollback protection.
+/// K3: +1 allow, 0 unknown, -1 deny.
+
+pure flow revocationFreshnessK3(format: Int, structure: Int, started: Int, unexpired: Int, bounded: Int) -> Int
+contract {
+  intent { "Admit only a well-formed version 2 revocation list within its signed validity period." }
+  effects {}
+}
+{
+  if format != 2 { return -1 }
+  if structure != 1 { return -1 }
+  if started == 0 { return -1 }
+  if started != 1 { return 0 }
+  if unexpired == 0 { return -1 }
+  if unexpired != 1 { return 0 }
+  if bounded == 0 { return -1 }
+  if bounded != 1 { return 0 }
+  return 1
+}
+
+pure flow revocationSequenceK3(checkpoint: Int, order: Int, identical: Int, preserved: Int, chronological: Int) -> Int
+contract {
+  intent { "Refuse rolled-back or conflicting revocation lists and any list that removes or changes an earlier revocation." }
+  effects {}
+}
+{
+  if preserved == 0 { return -1 }
+  if preserved != 1 { return 0 }
+  if chronological == 0 { return -1 }
+  if chronological != 1 { return 0 }
+  if checkpoint == 0 { return 1 }
+  if checkpoint != 1 { return 0 }
+  if order == -1 { return -1 }
+  if order == 1 { return 1 }
+  if order != 0 { return 0 }
+  if identical == 1 { return 1 }
+  if identical == 0 { return -1 }
+  return 0
+}

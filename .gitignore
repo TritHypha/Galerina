@@ -179,3 +179,7 @@ build/ts-to-fungi-sandbox/
 **/node_modules
 /docs/reports/receipts
 build/retirement/
+
+# Local public checkpoint for revocation-list rollback protection.
+**/governance/revocations-checkpoint.json
+**/governance/revocations-checkpoint.json.*

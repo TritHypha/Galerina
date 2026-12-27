@@ -119,10 +119,10 @@ Limitations:
 - Development receipts never grant production trust. Use the delegated service
   for artifacts that must be trusted in production.
 - The separate manual `galerina keygen` command can still write
-  `.env.galerina-signing` for an offline ceremony, and the separate
-  `governance/sign-revocations.mjs` script can still read a signing environment
-  file. Builds do not use either file. Existing legacy files should be reviewed
-  by their owner; this change does not modify or delete them.
+  `.env.galerina-signing` for an offline ceremony. Builds do not use that file.
+  `governance/sign-revocations.mjs` is disabled; use the offline issuance
+  procedure in `packages/fungi/core/revocation-freshness/README.md`.
+  Existing legacy files should be reviewed by their owner.
 
 Package builds omit absent optional `fuse.provides` and `fuse.seam` fields before
 signing, because canonical CBOR cannot encode null. The fuse loader treats an

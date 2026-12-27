@@ -19,6 +19,7 @@ import { createSensorService } from "../host/service.mjs";
 import * as production from "../host/index.mjs";
 import { createSupervisorProvider } from "../host/supervisor-provider.mjs";
 import { signRegistryObject } from "../../../../../governance/revocation-registry.mjs";
+import { freshRevocations } from "../../../../../tests/support/fresh-revocations.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -96,7 +97,7 @@ function trustFixture() {
   let time = START;
   let revoked = [];
   function writeRevocations() {
-    const data = { schemaVersion: 1, appendOnly: true, revoked: revoked.map(keyId => ({ keyId })) };
+    const data = freshRevocations(dir, revoked);
     put(dir, "governance/revocations.json", signRegistryObject(data,
       ed.privateKey.export({ type: "pkcs8", format: "pem" }), rootId));
   }

@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/revocation-freshness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fail-closed freshness and rollback policy for signed revocation lists",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/revocation-freshness.test.mjs"
+  }
+}

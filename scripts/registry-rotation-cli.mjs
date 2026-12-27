@@ -559,6 +559,13 @@ export async function selfTest(flags) {
   const ctx = { governanceDir: gov };
   selfTestRevocationRoots.set(ctx, base);
   const { signRegistryObject } = await import(pathToFileURL(join(ROOT, "governance", "revocation-registry.mjs")).href);
+  const revocationIssued = Date.now();
+  const revocationBody = (sequence, ids = []) => ({
+    schemaVersion: 2, appendOnly: true,
+    issuedAt: new Date(revocationIssued).toISOString(),
+    expiresAt: new Date(revocationIssued + 24 * 60 * 60 * 1000).toISOString(),
+    sequence, revoked: ids.map(keyId => ({ keyId })),
+  });
   const revocationRoot = generateKeyPairSync("ed25519", {
     publicKeyEncoding: { type: "spki", format: "pem" },
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -567,7 +574,7 @@ export async function selfTest(flags) {
   writeNew(join(gov, "signing-key-" + revocationRootId + ".pub.pem"), revocationRoot.publicKey);
   writeJsonNew(join(gov, "trust-anchor.json"), { schemaVersion: 1, registrySigningRootKeyId: revocationRootId });
   writeJsonNew(join(gov, "revocations.json"), signRegistryObject(
-    { schemaVersion: 1, appendOnly: true, revoked: [] }, revocationRoot.privateKey, revocationRootId));
+    revocationBody(1), revocationRoot.privateKey, revocationRootId));
   const steps = [];
   const check = (name, ok) => { steps.push({ name, ok }); if (!ok) throw new Error(`SELF-TEST FAILED: ${name}`); };
   const expectRefusal = async (name, fn, pattern) => {
@@ -627,7 +634,7 @@ export async function selfTest(flags) {
   const selfTestRegistry = join(gov, "revocations.json");
   const selfTestSigned = readFileSync(selfTestRegistry);
   writeFileSync(selfTestRegistry, JSON.stringify(signRegistryObject(
-    { schemaVersion: 1, appendOnly: true, revoked: [{ keyId: root.keyId }] }, revocationRoot.privateKey, revocationRootId)));
+    revocationBody(2, [root.keyId]), revocationRoot.privateKey, revocationRootId)));
   await expectRefusal("verify-policy refuses a revoked root", async () => {
     const result = await cmdVerifyPolicy(f(["--policy", signed.signedPolicy], ["--now", iso(now + DAY)]), ctx);
     if (result.verdict !== "verified") throw new Error("revoked root refused");
