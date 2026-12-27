@@ -466,3 +466,67 @@ export function registerOpcodeCode(name) {
 export function isValidRegisterOpcode(name) {
   return registerOpcodeCode(name) >= 1;
 }
+
+// ---------------------------------------------------------------------------
+// Nested-Flow Fail-Closed RuntimeError & Governed-Path K3 Gates (WASM-backed)
+// ---------------------------------------------------------------------------
+
+const EXACT_TRAP_LABELS = [
+  "IntegerOverflow",
+  "DivisionByZero",
+  "DecimalOverflow",
+  "DecimalDivisionByZero",
+  "MoneyOverflow",
+  "MoneyDivisionByZero",
+  "MoneyCurrencyMismatch",
+  "FloatNonFinite",
+];
+
+export function classifyFailureMessageClass(message) {
+  if (typeof message !== "string") return -1;
+  if (message.includes("FUNGI-INV-000 trap")) return 1;
+  if (message.includes("(FUNGI-INV-001)")) return 2;
+  if (message.includes("(FUNGI-INV-002)")) return 3;
+  if (
+    message.includes("FUNGI-INV-005 ") ||
+    message.includes("FUNGI-INV-006 ") ||
+    message.includes("(FUNGI-INV-005)") ||
+    message.includes("(FUNGI-INV-006)")
+  ) return 4;
+  if (message.includes("(FUNGI-ADMIT-001)") || message.includes("(FUNGI-ADMIT-002)")) return 5;
+  if (message.includes("] fault: ")) return 6;
+  if (EXACT_TRAP_LABELS.includes(message)) return 7;
+  if (
+    message.includes("Compute budget exceeded") ||
+    message.includes("Loop exceeded maximum iteration") ||
+    message.includes("Recursion depth exceeded")
+  ) return 8;
+  return 0;
+}
+
+export function classifyFailClosedRuntimeErrorK3(value) {
+  if (value === null || typeof value !== "object") {
+    const verdict = interpreterOps.nestedFlowFailurePropagationK3(0, 0);
+    return { verdict, failureClass: 0, mustPropagate: verdict !== 1 };
+  }
+  const tag = Object.prototype.hasOwnProperty.call(value, "__tag") ? value.__tag : undefined;
+  if (tag !== "runtimeError") {
+    const verdict = interpreterOps.nestedFlowFailurePropagationK3(0, 0);
+    return { verdict, failureClass: 0, mustPropagate: verdict !== 1 };
+  }
+  const msg = Object.prototype.hasOwnProperty.call(value, "message") ? value.message : undefined;
+  const failureClass = classifyFailureMessageClass(msg);
+  const verdict = interpreterOps.nestedFlowFailurePropagationK3(1, failureClass);
+  return { verdict, failureClass, mustPropagate: verdict !== 1 };
+}
+
+export function isFailClosedRuntimeError(value) {
+  return classifyFailClosedRuntimeErrorK3(value).mustPropagate;
+}
+
+export function flowGovernedPathRequiredK3(directRequiresGov, calleeRequiresGov) {
+  const d = directRequiresGov === true ? 1 : directRequiresGov === false ? 0 : -1;
+  const c = calleeRequiresGov === true ? 1 : calleeRequiresGov === false ? 0 : -1;
+  const verdict = interpreterOps.flowGovernedPathRequiredK3(d, c);
+  return { verdict, requiresGovernedPath: verdict !== 1 };
+}

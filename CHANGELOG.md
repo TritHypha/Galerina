@@ -5,6 +5,18 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Closed nested-flow invariant fail-open propagation gaps and added zero-import `.fungi` K3 gates.**
+  Added `nestedFlowFailurePropagationK3` and `flowGovernedPathRequiredK3` to
+  `packages/fungi/core/core-compiler/src/compiler_interpreter_ops.fungi` (compiled to
+  byte-identical zero-import WASM and wired in `host/interpreter-ops.mjs`). Fixed
+  `packages-ts/galerina-core-compiler/src/interpreter.ts` so nested pre-condition
+  (`FUNGI-INV-001`), post-condition (`FUNGI-INV-002`), body-local invariant
+  (`FUNGI-INV-005/006`), K3 parameter admission (`FUNGI-ADMIT-001/002`), and audited
+  `fault` (`FUNGI-FAULT-001`) failures propagate fail-closed through bindings, statements,
+  call arguments, `match`, `while`, `forEach`, and record literals/updates, and made
+  `flowRequiresGovernedPath` walk transitively called flows so `SyncInterpreter` and
+  `pureFastPath` cannot bypass nested invariants. Added end-to-end interpreter and compiled
+  WASM regression tests in `packages/fungi/core/core-compiler/tests/nested-invariant-propagation.test.mjs`.
 - **Ported zero-trust `aiProviders` and `NetworkPolicy` upgrade K3 gates into `packages/fungi/core/core-network`.**
   `validateNetworkPolicy` now enforces zero-import WASM K3 gates for optional `default`,
   `allowPlainHttp`, `aiProviders`, and `requireRateLimits` fields, refusing `allowPii: true`,

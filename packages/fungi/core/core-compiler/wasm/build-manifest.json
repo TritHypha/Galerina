@@ -1012,7 +1012,9 @@
       "bytecodeBackEdgeGateK3",
       "bytecodeIntTypeValidK3",
       "bytecodeFlowKindValidK3",
-      "registerOpcodeCode"
+      "registerOpcodeCode",
+      "nestedFlowFailurePropagationK3",
+      "flowGovernedPathRequiredK3"
     ],
     "compiler_driver_policy": [
       "__fungi_trap_reason_get",
@@ -1452,16 +1454,16 @@
       "sha256": "6be4c3a56ede7a8acb332b17f7c012ac4b762c252672f9d8d10795ba24d8f0e8"
     },
     "src/compiler_interpreter_ops.fungi": {
-      "bytes": 14816,
-      "sha256": "16e6eab1260ad0e3a743688c057ffb4e54988b230f56b5984a482c5298a7aae1"
+      "bytes": 15748,
+      "sha256": "655190a70d6a29de78a72c85e98ddca41b43b0df0d7f1322460885c740828c94"
     },
     "wasm/compiler_interpreter_ops.wat": {
-      "bytes": 50551,
-      "sha256": "7a679ce613b0e7011e7fe822b56112c4263ec06cff27ee398789b136fb76f95d"
+      "bytes": 52345,
+      "sha256": "f4c3461080a0349e6ba5f09e46b59737e4d031d3b6b83253cf6985c110fb7e85"
     },
     "wasm/compiler_interpreter_ops.wasm": {
-      "bytes": 5903,
-      "sha256": "67d0c14211ab548dbc9ea35ed355e3f5d6810f47659c57a17ac531af9d91d322"
+      "bytes": 6106,
+      "sha256": "7f965fea5567ff529580a104687e95cc3c0c59442f06afe555145829be259d2c"
     },
     "src/compiler_driver_policy.fungi": {
       "bytes": 7545,

@@ -2700,6 +2700,7 @@ class Interpreter {
           // calls). checkDeadline() throws [FUNGI-TIMEOUT] when exceeded → runFlow's catch fails closed.
           this.enforcer?.checkDeadline();
           const cond = await this.evalExpr(conditionNode);
+          if (isCheckedTrap(cond)) return cond;
           // Same truthy check as ifStmt: bool, non-zero int, some, ok
           const condTruthy =
             (cond.__tag === "bool" && cond.value) ||
@@ -2722,6 +2723,7 @@ class Interpreter {
         if (collectionNode === undefined || bodyNode === undefined) return undefined;
 
         const collection = await this.evalExpr(collectionNode);
+        if (isCheckedTrap(collection)) return collection;
         const items = collection.__tag === "list" ? collection.items : [];
 
         const MAX_ITERATIONS = this.runtimeOptions.maxIterations ?? 100_000;
@@ -2739,6 +2741,10 @@ class Interpreter {
           let pass = true;
           if (whereGuard !== undefined) {
             const g = await this.evalExpr(whereGuard);
+            if (isCheckedTrap(g)) {
+              this.popScope();
+              return g;
+            }
             pass = (g.__tag === "bool" && g.value) ||
                    (g.__tag === "int" && g.value !== 0) ||
                    (g.__tag === "float" && g.value !== 0) ||
@@ -3174,6 +3180,7 @@ class Interpreter {
           const fieldValue = fieldValueNode !== undefined
             ? await this.evalExpr(fieldValueNode)
             : { __tag: "void" as const };
+          if (isCheckedTrap(fieldValue)) return fieldValue;
           fields.set(fieldName, fieldValue);
         }
       }
@@ -3192,6 +3199,7 @@ class Interpreter {
         if (child.value === "#spread") {
           const baseNode = child.children?.[0];
           const baseVal = baseNode !== undefined ? await this.evalExpr(baseNode) : undefined;
+          if (baseVal !== undefined && isCheckedTrap(baseVal)) return baseVal;
           if (baseVal === undefined || baseVal.__tag !== "record") {
             return { __tag: "runtimeError", message: "record update '...' spread base is not a record" };
           }
@@ -3201,6 +3209,7 @@ class Interpreter {
           const fieldValue = fieldValueNode !== undefined
             ? await this.evalExpr(fieldValueNode)
             : { __tag: "void" as const };
+          if (isCheckedTrap(fieldValue)) return fieldValue;
           fields.set(child.value, fieldValue);
         }
       }
@@ -3241,6 +3250,7 @@ class Interpreter {
     }
 
     const evaluatedReceiver = receiver !== undefined ? await this.evalExpr(receiver) : undefined;
+    if (evaluatedReceiver !== undefined && isCheckedTrap(evaluatedReceiver)) return evaluatedReceiver;
     const evaluatedArgs: GalerinaValue[] = [];
     const argumentFlow = receiver === undefined && resolveCapabilityEffect(fullName) === undefined
       ? this.flowIndex.get(methodName)
@@ -3256,6 +3266,7 @@ class Interpreter {
       const evaluatedArg = argumentFlow === undefined
         ? await this.evalExpr(arg)
         : await this.evalCallArgument(arg, paramNode);
+      if (isCheckedTrap(evaluatedArg)) return evaluatedArg;
       evaluatedArgs.push(evaluatedArg);
       if (argumentFlow !== undefined && this.isWideIntegerArgumentFailure(evaluatedArg, paramNode)) {
         return evaluatedArg;
@@ -3661,6 +3672,7 @@ class Interpreter {
     const subject = node.children?.[0];
     if (subject === undefined) return FUNGI_VOID;
     const subjectVal = await this.evalExpr(subject);
+    if (isCheckedTrap(subjectVal)) return subjectVal;
     const arms = (node.children ?? []).slice(1);
 
     for (const arm of arms) {
@@ -3784,7 +3796,7 @@ class Interpreter {
         if (param === undefined) continue;
         const argNode = argNodes[index];
         const argValue = argNode === undefined ? FUNGI_VOID : await this.evalCallArgument(argNode, param);
-        if (this.isWideIntegerArgumentFailure(argValue, param)) return argValue;
+        if (isCheckedTrap(argValue) || this.isWideIntegerArgumentFailure(argValue, param)) return argValue;
         evaluatedArgs.push(argValue);
       }
       this.pushScope();
@@ -3854,7 +3866,7 @@ class Interpreter {
       if (arg === undefined) continue;
       const paramNode = params[index];
       const argValue = await this.evalCallArgument(arg, paramNode);
-      if (this.isWideIntegerArgumentFailure(argValue, paramNode)) return argValue;
+      if (isCheckedTrap(argValue) || this.isWideIntegerArgumentFailure(argValue, paramNode)) return argValue;
       const paramName = extractParamName(paramNode?.value ?? `arg${index}`);
       callArgs.set(paramName, argValue);
     }
@@ -4310,6 +4322,13 @@ function isCheckedTrap(value: GalerinaValue): boolean {
     isExactTrapLabel(m) ||                             // R6: the shared Decimal/Money trap vocabulary
     m === FLOAT_NONFINITE_TRAP ||                      // non-finite float (NaN/±Inf) — FUNGI-FLOAT-NAN-001
     m.includes("FUNGI-INV-000 trap") ||               // named `trap COND : ERROR_CODE` firing
+    m.includes("(FUNGI-INV-001)") ||                  // input pre-condition violation (fail-closed)
+    m.includes("(FUNGI-INV-002)") ||                  // output post-condition violation (fail-closed)
+    m.includes("FUNGI-INV-005 ") || m.includes("(FUNGI-INV-005)") || // body-local invariant violation
+    m.includes("FUNGI-INV-006 ") || m.includes("(FUNGI-INV-006)") || // body-local invariant violation
+    m.includes("(FUNGI-ADMIT-001)") ||                // K3 parameter admission denial
+    m.includes("(FUNGI-ADMIT-002)") ||                // K3 parameter admission non-evaluable
+    m.includes("] fault: ") ||                        // audited fault (FUNGI-FAULT-001; never swallowed)
     m.includes("Compute budget exceeded") ||         // global compute-step cap (maxSteps)
     m.includes("Loop exceeded maximum iteration") ||  // per-loop cap (maxIterations)
     m.includes("Recursion depth exceeded");           // call-depth cap (maxCallDepth)
@@ -4493,26 +4512,62 @@ function astContainsKind(node: AstNode, kind: AstNode["kind"]): boolean {
   return (node.children ?? []).some((child) => astContainsKind(child, kind));
 }
 
-function flowRequiresGovernedPath(ast: AstNode, flowName: string): boolean {
-  let found = false;
-  function walk(node: AstNode): void {
-    if (found) return;
+function singleFlowNodeRequiresGovernedPath(node: AstNode): boolean {
+  return (
+    extractOutputPostconditions(node).length > 0 ||
+    extractInputPreconditions(node).length > 0 ||
+    extractParamAdmissions(node).length > 0 ||
+    astContainsKind(node, "trapDecl") ||
+    astContainsKind(node, "faultStmt") ||
+    astContainsKind(node, "requirementExpr") ||
+    astContainsKind(node, "requireStmt") ||
+    (node.children ?? []).some((child) =>
+      child.kind === "paramDecl" &&
+      (bindingTypeName(child.value ?? "") === "Bool" || bindingTypeName(child.value ?? "") === "Verdict"))
+  );
+}
+
+function collectFlowDeclsByName(ast: AstNode): Map<string, AstNode> {
+  const byName = new Map<string, AstNode>();
+  function index(node: AstNode): void {
     if (
-      isFlowDeclNamed(node, flowName) &&
-      (extractOutputPostconditions(node).length > 0 || extractInputPreconditions(node).length > 0 ||
-        extractParamAdmissions(node).length > 0 || astContainsKind(node, "trapDecl") ||
-        astContainsKind(node, "requirementExpr") || astContainsKind(node, "requireStmt") ||
-        (node.children ?? []).some((child) =>
-          child.kind === "paramDecl" &&
-          (bindingTypeName(child.value ?? "") === "Bool" || bindingTypeName(child.value ?? "") === "Verdict")))
+      (node.kind === "flowDecl" || node.kind === "pureFlowDecl" || node.kind === "secureFlowDecl" || node.kind === "guardedFlowDecl") &&
+      typeof node.value === "string" &&
+      node.value !== ""
     ) {
-      found = true;
-      return;
+      byName.set(node.value, node);
     }
-    for (const c of node.children ?? []) walk(c);
+    for (const c of node.children ?? []) index(c);
   }
-  walk(ast);
-  return found;
+  index(ast);
+  return byName;
+}
+
+function flowRequiresGovernedPath(ast: AstNode, flowName: string): boolean {
+  const flowsByName = collectFlowDeclsByName(ast);
+  const visited = new Set<string>();
+  function checkFlow(name: string): boolean {
+    if (visited.has(name)) return false;
+    visited.add(name);
+    const flowNode = flowsByName.get(name);
+    if (flowNode === undefined) return false;
+    if (singleFlowNodeRequiresGovernedPath(flowNode)) return true;
+    let calleeNeedsGov = false;
+    function scanCalls(node: AstNode): void {
+      if (calleeNeedsGov) return;
+      if (node.kind === "callExpr" && typeof node.value === "string") {
+        const target = node.value.startsWith("step:") ? node.value.slice("step:".length) : node.value;
+        if (flowsByName.has(target) && checkFlow(target)) {
+          calleeNeedsGov = true;
+          return;
+        }
+      }
+      for (const c of node.children ?? []) scanCalls(c);
+    }
+    scanCalls(flowNode);
+    return calleeNeedsGov;
+  }
+  return checkFlow(flowName);
 }
 
 /** Minimal human-readable rendering of an `ensure` expression for fail-closed diagnostics. */

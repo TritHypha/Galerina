@@ -447,3 +447,28 @@ contract {
   }
   return 0
 }
+
+pure flow nestedFlowFailurePropagationK3(isRuntimeErrorTag: Int, failureClass: Int) -> Int
+contract {
+  intent { "K3 gate for nested-flow runtimeError propagation: +1 allow value continuation, -1 fail-closed propagate, 0 UNKNOWN withhold." }
+  effects {}
+}
+{
+  if isRuntimeErrorTag == 0 { return 1 }
+  if isRuntimeErrorTag != 1 { return 0 }
+  if failureClass == 0 { return 1 }
+  if failureClass >= 1 && failureClass <= 8 { return -1 }
+  return 0
+}
+
+pure flow flowGovernedPathRequiredK3(directRequiresGov: Int, calleeRequiresGov: Int) -> Int
+contract {
+  intent { "K3 gate for fast-tier admission: +1 fast path allowed, -1 governed path required (direct or transitive callee), 0 UNKNOWN withhold." }
+  effects {}
+}
+{
+  if directRequiresGov != 0 && directRequiresGov != 1 { return 0 }
+  if calleeRequiresGov != 0 && calleeRequiresGov != 1 { return 0 }
+  if directRequiresGov == 1 || calleeRequiresGov == 1 { return -1 }
+  return 1
+}

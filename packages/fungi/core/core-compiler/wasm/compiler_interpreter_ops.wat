@@ -1079,4 +1079,55 @@
   )
   (export "registerOpcodeCode" (func $registerOpcodeCode))
 
+  ;; pure flow: nestedFlowFailurePropagationK3
+  (func $nestedFlowFailurePropagationK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (if (result i32) (i32.ge_s (local.get $p1) (i32.const 1)) (then (i32.le_s (local.get $p1) (i32.const 8))) (else (i32.const 0)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 0)
+  )
+  (export "nestedFlowFailurePropagationK3" (func $nestedFlowFailurePropagationK3))
+
+  ;; pure flow: flowGovernedPathRequiredK3
+  (func $flowGovernedPathRequiredK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (if (result i32) (i32.ne (local.get $p0) (i32.const 0)) (then (i32.ne (local.get $p0) (i32.const 1))) (else (i32.const 0)))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (if (result i32) (i32.ne (local.get $p1) (i32.const 0)) (then (i32.ne (local.get $p1) (i32.const 1))) (else (i32.const 0)))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (if (result i32) (i32.eq (local.get $p0) (i32.const 1)) (then (i32.const 1)) (else (i32.eq (local.get $p1) (i32.const 1))))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "flowGovernedPathRequiredK3" (func $flowGovernedPathRequiredK3))
+
 )
