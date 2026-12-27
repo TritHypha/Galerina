@@ -1,3 +1,4 @@
+import { spawnTestHardware } from "../_harness/test-hardware-run.mjs";
 // OPEN-S2-3 (governed-path arity test gap, recorded at merge checks s2mc2 ea77e9ce and s2r e8edc306).
 // The raw WASM --invoke surface got an exact-arity refusal in S2 (X-N1) with tests in s2-harness.test.mjs.
 // The GOVERNED surface (`galerina run <file> --invoke <flow> --governed [args...]`) has had its own
@@ -6,7 +7,6 @@
 // exactly the flow's declared parameter count, any Bool other than true/false, any Int that is not a
 // canonical signed decimal safe integer, and any declared type it cannot marshal. A refusal must happen
 // before execution: no governed banner, no value. Synthetic fixture only.
-import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -69,7 +69,7 @@ process.on("exit", () => {
 
 function governed(flow, args, bin) {
   const argv = [bin || GALERINA, "run", fixture(), "--invoke", flow, ...args, "--governed"];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
   return {
     status: r.status,
     stdout: r.stdout || "",

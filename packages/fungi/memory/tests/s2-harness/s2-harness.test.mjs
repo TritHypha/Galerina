@@ -1,5 +1,5 @@
+import { spawnTestHardware } from "../_harness/test-hardware-run.mjs";
 // S2 red tests (closure path X-H1, X-N1). Written before the fix; they must fail on base 1284a28d.
-import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -73,8 +73,8 @@ function program(dir) {
 }
 
 function run(file, args) {
-  const r = spawnSync(process.execPath, [GALERINA, "run", file, "--invoke", "addTwo", ...args.map(String)], { encoding: "utf8", cwd: REPO });
-  return { status: r.status, text: (r.stdout || "") + (r.stderr || "") };
+  const r = spawnTestHardware([GALERINA, "run", file, "--invoke", "addTwo", ...args.map(String)], { encoding: "utf8", cwd: REPO });
+  return { status: r.status, stdout: r.stdout || "", text: (r.stdout || "") + (r.stderr || "") };
 }
 
 test("S2-N1-01 raw invoke refuses too few, too many and zero args; exact arity still runs", () => {
@@ -83,7 +83,7 @@ test("S2-N1-01 raw invoke refuses too few, too many and zero args; exact arity s
   try {
     const exact = run(file, [2, 40]);
     assert.equal(exact.status, 0, exact.text);
-    assert.match(exact.text, /42\s*$/);
+    assert.match(exact.stdout, /^42\s*$/);
     for (const args of [[], [7], [1, 2, 3], new Array(150).fill(1), new Array(152).fill(1)]) {
       const r = run(file, args);
       assert.equal(r.status, 2, "arity " + args.length + " must refuse with exit 2: " + r.text);

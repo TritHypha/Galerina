@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnTestHardware, parseMemoryInvocation } from "../_harness/test-hardware-run.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -105,17 +105,8 @@ const DEFAULTS = Object.freeze({
 
 function invoke(file, flow, args) {
   const argv = [GALERINA, "run", file, "--invoke", flow, ...args.map(String)];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO, timeout: 180000 });
-  const text = (r.stdout || "") + (r.stderr || "");
-  const m = text.match(/=>\s*(-?\d+)\s*$/m) || text.match(/(-?\d+)\s*$/);
-  if (!m) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_ABSENT", value: 0 };
-  }
-  const value = Number(m[1]);
-  if (Number.isSafeInteger(value) !== true) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_NOT_SAFE_INTEGER", value: 0 };
-  }
-  return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO, timeout: 180000 });
+  return parseMemoryInvocation(r);
 }
 
 function stripVersion(src) {
@@ -872,8 +863,12 @@ test("mutant (i) harness arity guard removed goes red", () => {
     const flat = flattenUnit();
     try {
       const src = readFileSync(flat.file, "utf8");
-      const r = guardedInvoke(flat.file, "runAuthVerify", [0, 0, 0], src);
-      assert.notEqual(r.value, 111, "guard gone");
+      // With the harness guard removed, the CLI's own exact-arity check still refuses the call.
+      assert.throws(() => guardedInvoke(flat.file, "runAuthVerify", [0, 0, 0], src), (e) => {
+        assert.match(e.message, /INVOKE_VALUE_ABSENT/);
+        assert.match(e.message, /REFUSED: raw invoke of 'runAuthVerify' expected 151 positional argument\(s\) but received 3; exact arity is required\./);
+        return true;
+      }, "guard gone");
     } finally {
       cleanupFlat(flat);
     }

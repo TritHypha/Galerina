@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnTestHardware, parseMemoryInvocation } from "../_harness/test-hardware-run.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -29,17 +29,8 @@ let bodySourceOverride = UNIT_SOURCE_LANDING;
 
 function invoke(file, flow, args) {
   const argv = [GALERINA, "run", file, "--invoke", flow, ...args.map(String)];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
-  const text = (r.stdout || "") + (r.stderr || "");
-  const m = text.match(/=>\s*(-?\d+)\s*$/m) || text.match(/(-?\d+)\s*$/);
-  if (!m) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_ABSENT", value: 0 };
-  }
-  const value = Number(m[1]);
-  if (Number.isSafeInteger(value) !== true) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_NOT_SAFE_INTEGER", value: 0 };
-  }
-  return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
+  return parseMemoryInvocation(r);
 }
 
 function stripVersion(src) {
@@ -742,8 +733,11 @@ test("MUST-REFUSE composed readChunks classTag token and offset overflow", () =>
 });
 
 test("mutant 47a old 13-arg readChunks call goes RED then restore", () => {
-  const red = runFlow("readChunks", OLD_13_ABI);
-  assert.notEqual(red.value, 105, "old 13-arg must not pack OverCap 105");
+  assert.throws(() => runFlow("readChunks", OLD_13_ABI), (e) => {
+    assert.match(e.message, /INVOKE_VALUE_ABSENT/);
+    assert.match(e.message, /REFUSED: raw invoke of 'readChunks' expected 20 positional argument\(s\) but received 13; exact arity is required\./);
+    return true;
+  }, "old 13-arg call must be refused before execution");
   expect(runFlow("readChunks", OVER_CAP_20), 105, "restore 20-arg");
 });
 
