@@ -22,8 +22,11 @@ import {
   incStoreBoundK3,
   incReuseGateK3,
   incSelectiveTestK3,
+  incOutputBindingK3,
   canonicalizeTrackedReads,
+  computeCurrentCompilerDigest,
   computeCompilerDigest,
+  inspectEntryClosedSchema,
   computePolicyDigest,
   computeArtifactDigest,
   computeIncrementalCacheKey,
@@ -140,6 +143,27 @@ test("1. byte-identical zero-import WASM pin, host hygiene, and K3 boundary grid
     }
   }
   assert.equal(reuseAllows, 1);
+
+  // incOutputBindingK3 cartesian grid over {-1, 0, 1, 2}
+  let bindingAllows = 0;
+  for (const a of k3Grid) {
+    for (const b of k3Grid) {
+      for (const c of k3Grid) {
+        for (const d of k3Grid) {
+          const out = incOutputBindingK3(a, b, c, d);
+          assert.ok(out === -1 || out === 0 || out === 1);
+          if (out === 1) {
+            assert.equal(a, 1);
+            assert.equal(b, 1);
+            assert.equal(c, 1);
+            assert.equal(d, 1);
+            bindingAllows += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.equal(bindingAllows, 1);
 });
 
 test("2. sound content-addressed cache keys with tracked negative/absent reads and non-authoritative mtime", () => {
@@ -518,7 +542,7 @@ test("8. selective test rerun planner identifies impacted tests and requires war
   assert.equal(badParity.verdict, -1);
 });
 
-test("9. 10/10 security mutants killed against incremental_compile.fungi (0 survivors)", async () => {
+test("9. 14/14 security mutants killed against incremental_compile.fungi (0 survivors)", async () => {
   const srcPath = new URL("../src/incremental_compile.fungi", import.meta.url);
   const original = fs.readFileSync(srcPath, "utf8");
 
@@ -586,6 +610,30 @@ test("9. 10/10 security mutants killed against incremental_compile.fungi (0 surv
       replace: "  return 1",
       probe: (ex) => ex.incStoreBoundK3(10, 100, 10, 1000, -1) === -1,
     },
+    {
+      name: "M11: drop expectedGirMatchK3 in incOutputBindingK3",
+      needle: "  let a: Int = incAndK3(expectedGirMatchK3, expectedWasmMatchK3)",
+      replace: "  let a: Int = incAndK3(1, expectedWasmMatchK3)",
+      probe: (ex) => ex.incOutputBindingK3(-1, 1, 1, 1) === -1 && ex.incOutputBindingK3(0, 1, 1, 1) === 0,
+    },
+    {
+      name: "M12: drop expectedWasmMatchK3 in incOutputBindingK3",
+      needle: "  let a: Int = incAndK3(expectedGirMatchK3, expectedWasmMatchK3)",
+      replace: "  let a: Int = incAndK3(expectedGirMatchK3, 1)",
+      probe: (ex) => ex.incOutputBindingK3(1, -1, 1, 1) === -1 && ex.incOutputBindingK3(1, 0, 1, 1) === 0,
+    },
+    {
+      name: "M13: drop closedSchemaK3 in incOutputBindingK3",
+      needle: "  let b: Int = incAndK3(closedSchemaK3, wasmInputKeyK3)",
+      replace: "  let b: Int = incAndK3(1, wasmInputKeyK3)",
+      probe: (ex) => ex.incOutputBindingK3(1, 1, -1, 1) === -1,
+    },
+    {
+      name: "M14: drop wasmInputKeyK3 in incOutputBindingK3",
+      needle: "  let b: Int = incAndK3(closedSchemaK3, wasmInputKeyK3)",
+      replace: "  let b: Int = incAndK3(closedSchemaK3, 1)",
+      probe: (ex) => ex.incOutputBindingK3(1, 1, 1, -1) === -1,
+    },
   ];
 
   let killed = 0;
@@ -602,5 +650,339 @@ test("9. 10/10 security mutants killed against incremental_compile.fungi (0 surv
     assert.equal(survived, false, "SURVIVING MUTANT: " + m.name);
     killed += 1;
   }
-  assert.equal(killed, 10);
+  assert.equal(killed, 14);
+});
+
+// --- Slice 88 zero-trust hardening tests ---
+
+const ALT_FUNGI = [
+  "@version 1",
+  "pure flow addTwo(x: Int) -> Int",
+  "contract {",
+  '  intent { "Add two." }',
+  "  effects {}",
+  "}",
+  "{",
+  "  if x > 0 { return 2 } else { return -1 }",
+  "}",
+  "",
+].join("\n");
+
+const ALT_WASM = new Uint8Array(fs.readFileSync(new URL("../../post-opt-gir-validator/wasm/post_opt_gir_validator.wasm", import.meta.url)));
+
+test("10. Slice 88: options.wasmBytes is cryptographically bound into cache key and invalid wasmBytes fails closed", async () => {
+  const store = createIncrementalCacheStore();
+
+  const r1 = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: SAMPLE_WASM,
+    incrementalCache: store,
+  });
+  assert.equal(r1.ok, true);
+  assert.equal(r1.incremental.mode, "miss");
+
+  // Different options.wasmBytes MUST produce a different cache key and miss (never reuse first WASM)
+  const r2 = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: ALT_WASM,
+    incrementalCache: store,
+  });
+  assert.equal(r2.ok, true);
+  assert.equal(r2.incremental.mode, "miss");
+  assert.notEqual(r2.incremental.cacheKey, r1.incremental.cacheKey);
+  assert.notEqual(r2.wasmHash, r1.wasmHash);
+  assert.deepEqual(Buffer.from(r2.wasm), Buffer.from(ALT_WASM));
+
+  // Same ALT_WASM now hits r2 cleanly
+  const r2Hit = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: ALT_WASM,
+    incrementalCache: store,
+  });
+  assert.equal(r2Hit.ok, true);
+  assert.equal(r2Hit.incremental.mode, "hit");
+  assert.equal(r2Hit.incremental.cacheKey, r2.incremental.cacheKey);
+  assert.deepEqual(Buffer.from(r2Hit.wasm), Buffer.from(ALT_WASM));
+
+  // Non-Uint8Array options.wasmBytes fails closed with FUNGI-INC-001
+  const badWasm = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: "not-a-uint8array",
+    incrementalCache: store,
+  });
+  assert.equal(badWasm.ok, false);
+  assert.equal(badWasm.incremental.mode, "refused");
+  assert.equal(badWasm.gir, null);
+  assert.equal(badWasm.wasm, null);
+  assert.equal(badWasm.verifiedUnit, null);
+  assert.ok(badWasm.diagnostics.some(d => d.code === "FUNGI-INC-001"));
+});
+
+test("11. Slice 88: refuses valid-program substitution, valid-WASM substitution (recomputed hashes), and unknown schema fields", async () => {
+  const store = createIncrementalCacheStore();
+  const rOne = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: SAMPLE_WASM,
+    incrementalCache: store,
+  });
+  const rTwo = await runCompilerPipeline(ALT_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: ALT_WASM,
+    incrementalCache: store,
+  });
+  assert.equal(rOne.ok && rTwo.ok, true);
+
+  // Attack A: replace cached GIR with another valid program (addTwo) and recompute girHash + artifactDigest under addOne's cacheKey
+  const forgedProgramEntry = {
+    schema: INCREMENTAL_CACHE_SCHEMA,
+    cacheKey: rOne.incremental.cacheKey,
+    target: "wasm-standalone",
+    sourceHash: rOne.sourceHash,
+    girHash: rTwo.girHash,
+    wasmHash: rOne.wasmHash,
+    wasmImports: 0,
+    artifactDigest: computeArtifactDigest({
+      cacheKey: rOne.incremental.cacheKey,
+      target: "wasm-standalone",
+      girHash: rTwo.girHash,
+      wasmHash: rOne.wasmHash,
+    }),
+    gir: rTwo.gir,
+    wasm: Buffer.from(rOne.wasm),
+  };
+  const swapProgramStore = {
+    outsideCheckoutK3: 1,
+    limits: store.limits,
+    get: () => forgedProgramEntry,
+    put: () => ({ ok: false, verdict: -1, diagnostics: [] }),
+    recordHit: () => {},
+    recordRefusal: () => {},
+  };
+  const swapProgramRes = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: SAMPLE_WASM,
+    incrementalCache: swapProgramStore,
+  });
+  assert.equal(swapProgramRes.ok, false);
+  assert.equal(swapProgramRes.incremental.mode, "refused");
+  assert.equal(swapProgramRes.gir, null);
+  assert.equal(swapProgramRes.wasm, null);
+  assert.equal(swapProgramRes.verifiedUnit, null);
+  assert.ok(swapProgramRes.diagnostics.some(d => d.code === "FUNGI-INC-003"));
+
+  // Attack B: valid addOne GIR, but swap cached WASM with another valid zero-import WASM + recomputed wasmHash + artifactDigest
+  const forgedWasmEntry = {
+    schema: INCREMENTAL_CACHE_SCHEMA,
+    cacheKey: rOne.incremental.cacheKey,
+    target: "wasm-standalone",
+    sourceHash: rOne.sourceHash,
+    girHash: rOne.girHash,
+    wasmHash: rTwo.wasmHash,
+    wasmImports: 0,
+    artifactDigest: computeArtifactDigest({
+      cacheKey: rOne.incremental.cacheKey,
+      target: "wasm-standalone",
+      girHash: rOne.girHash,
+      wasmHash: rTwo.wasmHash,
+    }),
+    gir: rOne.gir,
+    wasm: Buffer.from(rTwo.wasm),
+  };
+  const swapWasmStore = {
+    outsideCheckoutK3: 1,
+    limits: store.limits,
+    get: () => forgedWasmEntry,
+    put: () => ({ ok: false, verdict: -1, diagnostics: [] }),
+    recordHit: () => {},
+    recordRefusal: () => {},
+  };
+  const swapWasmRes = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: SAMPLE_WASM,
+    incrementalCache: swapWasmStore,
+  });
+  assert.equal(swapWasmRes.ok, false);
+  assert.equal(swapWasmRes.incremental.mode, "refused");
+  assert.equal(swapWasmRes.gir, null);
+  assert.equal(swapWasmRes.wasm, null);
+  assert.equal(swapWasmRes.verifiedUnit, null);
+  assert.ok(swapWasmRes.diagnostics.some(d => d.code === "FUNGI-INC-003"));
+
+  // Attack C: renamed/unknown top-level field refused by closed schema (FUNGI-INC-002)
+  const validStored = store.get(rOne.incremental.cacheKey);
+  const unknownFieldEntry = { ...validStored, customSecretFlag: true };
+  assert.equal(inspectEntryClosedSchema(unknownFieldEntry).ok, false);
+  assert.equal(store.put(unknownFieldEntry).ok, false);
+  const unknownFieldStore = {
+    outsideCheckoutK3: 1,
+    limits: store.limits,
+    get: () => unknownFieldEntry,
+    put: () => ({ ok: false, verdict: -1, diagnostics: [] }),
+    recordHit: () => {},
+    recordRefusal: () => {},
+  };
+  const unknownFieldRes = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "wasm-standalone",
+    wasmBytes: SAMPLE_WASM,
+    incrementalCache: unknownFieldStore,
+  });
+  assert.equal(unknownFieldRes.ok, false);
+  assert.equal(unknownFieldRes.incremental.mode, "refused");
+  assert.ok(unknownFieldRes.diagnostics.some(d => d.code === "FUNGI-INC-002"));
+
+  // Direct verifyIncrementalArtifactReuse without expectedGirHash fails closed (0 UNKNOWN -> exit -1)
+  const missingExpected = verifyIncrementalArtifactReuse(validStored, {
+    cacheKey: validStored.cacheKey,
+    target: "wasm-standalone",
+    currentPolicyCheckK3: 1,
+    girInvariantsK3: 1,
+    postOptK3: 1,
+    freshVerifiedUnitK3: 1,
+    requireWasm: true,
+  }, { computeGirHash: computeGIRHash });
+  assert.equal(missingExpected.ok, false);
+  assert.equal(missingExpected.verdict, 0);
+  assert.equal(missingExpected.exit, -1);
+});
+
+test("12. Slice 88: planSelectiveTestRerun defaults missing cleanParityK3 to 0 UNKNOWN and integrates with pipeline", async () => {
+  const prev = [{ name: "addOne", body: "x + 1" }];
+  const cur = [{ name: "addOne", body: "x + 2" }];
+  const reach = [{ test: "t_addOne", reaches: ["addOne"] }];
+
+  // Missing cleanParityK3 MUST default to 0 (UNKNOWN) and withhold selective rerun
+  const missingParity = planSelectiveTestRerun({ previousFlows: prev, currentFlows: cur, testReachability: reach });
+  assert.equal(missingParity.ok, false);
+  assert.equal(missingParity.verdict, 0);
+  assert.equal(missingParity.exit, -1);
+
+  // Pipeline integration: withheld on miss (no parity yet), allowed on verified warm hit
+  const store = createIncrementalCacheStore();
+  const selOpts = {
+    previousFlows: [{ name: "oldFlow" }],
+    testReachability: [{ test: "t_main", reaches: ["addOne"] }, { test: "t_other", reaches: ["unrelated"] }],
+  };
+  const miss = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "gir",
+    incrementalCache: store,
+    selectiveTestPlan: selOpts,
+  });
+  assert.equal(miss.ok, true);
+  assert.equal(miss.incremental.mode, "miss");
+  assert.equal(miss.incremental.selectiveTestPlan.ok, false);
+  assert.equal(miss.incremental.selectiveTestPlan.verdict, 0);
+
+  const hit = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "gir",
+    incrementalCache: store,
+    selectiveTestPlan: selOpts,
+  });
+  assert.equal(hit.ok, true);
+  assert.equal(hit.incremental.mode, "hit");
+  assert.equal(hit.incremental.selectiveTestPlan.ok, true);
+  assert.equal(hit.incremental.selectiveTestPlan.verdict, 1);
+  assert.deepEqual(hit.incremental.selectiveTestPlan.impactedTests, ["t_main"]);
+  assert.deepEqual(hit.incremental.selectiveTestPlan.skippedTests, ["t_other"]);
+});
+
+test("13. Slice 88: compiler records real import reads automatically, controls compiler digest, and blocks spoofing", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-s88-deps-"));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, ".git"));
+    const depFile = path.join(tmpRoot, "helper.fungi");
+    const mainFile = path.join(tmpRoot, "main.fungi");
+    const depV1 = ["@version 1", "pure flow helper(x: Int) -> Int", "contract {", '  intent { "Helper v1." }', "  effects {}", "}", "{", "  if x > 0 { return 1 } else { return -1 }", "}", ""].join("\n");
+    const depV2 = ["@version 1", "pure flow helper(x: Int) -> Int", "contract {", '  intent { "Helper v2." }', "  effects {}", "}", "{", "  if x > 0 { return 2 } else { return -1 }", "}", ""].join("\n");
+    const mainSrc = ["@version 1", 'import { helper } from "./helper.fungi"', "pure flow entry(x: Int) -> Int", "contract {", '  intent { "Entry." }', "  effects {}", "}", "{", "  if x > 0 { return 1 } else { return -1 }", "}", ""].join("\n");
+    fs.writeFileSync(depFile, depV1, "utf8");
+    fs.writeFileSync(mainFile, mainSrc, "utf8");
+
+    const store = createIncrementalCacheStore();
+    const r1 = await runCompilerPipeline(mainSrc, {
+      file: mainFile,
+      target: "gir",
+      incrementalCache: store,
+    });
+    assert.equal(r1.ok, true);
+    assert.equal(r1.incremental.mode, "miss");
+    assert.ok(r1.incremental.trackedDependencies.some(d => d.kind === "present" && d.id === "import:helper.fungi"));
+
+    // Modify imported file on disk without changing mainSrc or passing options.dependencies -> cache key MUST change
+    fs.writeFileSync(depFile, depV2, "utf8");
+    const r2 = await runCompilerPipeline(mainSrc, {
+      file: mainFile,
+      target: "gir",
+      incrementalCache: store,
+    });
+    assert.equal(r2.ok, true);
+    assert.equal(r2.incremental.mode, "miss");
+    assert.notEqual(r2.incremental.cacheKey, r1.incremental.cacheKey);
+
+    // Spoofing import: prefix in caller options.dependencies is refused (FUNGI-INC-001)
+    const spoofDep = await runCompilerPipeline(SAMPLE_FUNGI, {
+      file: "sample.fungi",
+      target: "gir",
+      dependencies: [{ kind: "present", id: "import:helper.fungi", digest: "a".repeat(64) }],
+      incrementalCache: store,
+    });
+    assert.equal(spoofDep.ok, false);
+    assert.equal(spoofDep.incremental.mode, "refused");
+    assert.ok(spoofDep.diagnostics.some(d => d.code === "FUNGI-INC-001"));
+
+    // Caller-supplied compilerDigest override is refused (FUNGI-INC-001)
+    const spoofCompiler = await runCompilerPipeline(SAMPLE_FUNGI, {
+      file: "sample.fungi",
+      target: "gir",
+      compilerDigest: "b".repeat(64),
+      incrementalCache: store,
+    });
+    assert.equal(spoofCompiler.ok, false);
+    assert.equal(spoofCompiler.incremental.mode, "refused");
+    assert.ok(spoofCompiler.diagnostics.some(d => d.code === "FUNGI-INC-001"));
+
+    // Full compiler graph digest is deterministic 64-hex SHA-256
+    const cd1 = computeCurrentCompilerDigest();
+    const cd2 = computeCurrentCompilerDigest();
+    assert.equal(cd1.length, 64);
+    assert.equal(cd1, cd2);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test("14. Slice 88: warm cache hits always mint fresh Slice 87 program-bound VerifiedUnit", async () => {
+  const store = createIncrementalCacheStore();
+  const miss = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "gir",
+    incrementalCache: store,
+  });
+  const hit1 = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "gir",
+    incrementalCache: store,
+  });
+  const hit2 = await runCompilerPipeline(SAMPLE_FUNGI, {
+    file: "sample.fungi",
+    target: "gir",
+    incrementalCache: store,
+  });
+  assert.equal(miss.ok && hit1.ok && hit2.ok, true);
+  assert.equal(hit1.incremental.mode, "hit");
+  assert.equal(hit2.incremental.mode, "hit");
+  assert.ok(hit1.verifiedUnit !== null && hit2.verifiedUnit !== null);
+  assert.notEqual(hit1.verifiedUnit, miss.verifiedUnit);
+  assert.notEqual(hit2.verifiedUnit, hit1.verifiedUnit);
+  assert.equal(hit1.verifiedUnit.backendTarget, "gir");
 });

@@ -4,17 +4,18 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { isProxy } from "node:util/types";
 
 export const INCREMENTAL_COMPILE_WASM_PIN = Object.freeze({
-  bytes: 838,
-  sha256: "10bc00b1eef0899f8f9106702e6e014daa7acd8392f598bc4f953c68b00b73aa",
+  bytes: 887,
+  sha256: "32ac62846852452d6a9f79b7214c3f805a37c4a4079bcb1342ef4afebfb10f4c",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/incremental_compile.fungi": "c4bc916e13cd1c5a7db0c9cb7011ffdfadc2a3144c3e8e7efc839572e2ae4959",
-  "wasm/incremental_compile.wat": "fad31343bb5c7f6624155b416e4b6e2d75a5f7a66c4a7c3b603983b8da79f4ec",
+  "src/incremental_compile.fungi": "2914bb720aa9e60d09b0a6a66c238e281bed3228758a04db26656f2ac631eb32",
+  "wasm/incremental_compile.wat": "3e59eaa941abf28330d8cba88d422e5f1e4f9b263946982e6835b294f349a5e1",
   "wasm/incremental_compile.wasm": INCREMENTAL_COMPILE_WASM_PIN.sha256,
 });
 
@@ -64,6 +65,18 @@ FORBIDDEN_AUTH_KEY_MAP.grants = "grant";
 FORBIDDEN_AUTH_KEY_MAP.permissionToken = "grant";
 FORBIDDEN_AUTH_KEY_MAP.permissions = "grant";
 
+const ALLOWED_ENTRY_KEY_MAP = Object.create(null);
+ALLOWED_ENTRY_KEY_MAP.schema = true;
+ALLOWED_ENTRY_KEY_MAP.cacheKey = true;
+ALLOWED_ENTRY_KEY_MAP.target = true;
+ALLOWED_ENTRY_KEY_MAP.sourceHash = true;
+ALLOWED_ENTRY_KEY_MAP.girHash = true;
+ALLOWED_ENTRY_KEY_MAP.wasmHash = true;
+ALLOWED_ENTRY_KEY_MAP.wasmImports = true;
+ALLOWED_ENTRY_KEY_MAP.artifactDigest = true;
+ALLOWED_ENTRY_KEY_MAP.gir = true;
+ALLOWED_ENTRY_KEY_MAP.wasm = true;
+
 const REQUIRED_EXPORTS = Object.freeze([
   "incExitK3",
   "incAndK3",
@@ -75,6 +88,7 @@ const REQUIRED_EXPORTS = Object.freeze([
   "incStoreBoundK3",
   "incReuseGateK3",
   "incSelectiveTestK3",
+  "incOutputBindingK3",
 ]);
 
 function sha256Hex(bytesOrString) {
@@ -342,6 +356,20 @@ export function incSelectiveTestK3(
   );
 }
 
+export function incOutputBindingK3(
+  expectedGirMatchK3,
+  expectedWasmMatchK3,
+  closedSchemaK3,
+  wasmInputKeyK3,
+) {
+  return loadPinnedWasm().exports.incOutputBindingK3(
+    expectedGirMatchK3 | 0,
+    expectedWasmMatchK3 | 0,
+    closedSchemaK3 | 0,
+    wasmInputKeyK3 | 0,
+  );
+}
+
 export function resolveIncrementalTargetCode(targetName) {
   if (typeof targetName !== "string" || targetName.length === 0) {
     return INCREMENTAL_TARGET_CODE.UNKNOWN;
@@ -457,9 +485,180 @@ export function canonicalizeTrackedReads(dependencies, { requirePreSorted = fals
 
 // --- Digests & canonical content-addressed cache key ---
 
+function compilerPackageRoot(file) {
+  const normalized = file.split(path.sep).join("/");
+  const markers = ["/packages/fungi/core/", "/packages/fungi/memory/"];
+  for (let i = 0; i < markers.length; i++) {
+    const at = normalized.lastIndexOf(markers[i]);
+    if (at >= 0) {
+      const start = at + markers[i].length;
+      const end = normalized.indexOf("/", start);
+      if (end > start) return normalized.slice(0, end).split("/").join(path.sep);
+    }
+  }
+  return null;
+}
+
+function compilerModuleReferences(text) {
+  const refs = [];
+  const lines = text.split("\n");
+  let inBlockComment = false;
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n].trim();
+    if (inBlockComment) {
+      if (line.includes("*/")) inBlockComment = false;
+      continue;
+    }
+    if (line.startsWith("/*")) {
+      if (!line.includes("*/")) inBlockComment = true;
+      continue;
+    }
+    if (line.startsWith("//")) continue;
+    let i = 0;
+    while (i < line.length) {
+      const q = line[i];
+      if (q !== '"' && q !== "'") {
+        i += 1;
+        continue;
+      }
+      let j = i + 1;
+      while (j < line.length && line[j] !== q) {
+        if (line[j] === "\\") j += 1;
+        j += 1;
+      }
+      if (j >= line.length) break;
+      const value = line.slice(i + 1, j);
+      if (value.startsWith("./") || value.startsWith("../")) {
+        const before = line.slice(0, i).trimEnd();
+        const staticStart = line.startsWith("import ") || line.startsWith("export ") ||
+          line.startsWith("}") || line.startsWith("from ");
+        if ((staticStart && (before.endsWith(" from") || before === "import" || before === "from")) ||
+            before.endsWith("import(") || before.endsWith("require(") || before.endsWith("new URL(")) {
+          refs.push(value);
+        }
+      }
+      i = j + 1;
+    }
+  }
+  return refs;
+}
+
+function forbiddenCompilerFile(name) {
+  const lower = name.toLowerCase();
+  return lower.startsWith(".") || lower.endsWith(".pem") || lower.endsWith(".key") ||
+    lower.endsWith(".p12") || lower.endsWith(".pfx") || lower.includes("wallet") || lower.includes("cookie");
+}
+
+// Hash the compiler's actual module graph and the policy artifacts of every
+// package in that graph. Read fresh for each call; never relies on timestamps.
+export function computeCurrentCompilerDigest(entryUrl = new URL("../../core-compiler/host/pipeline.mjs", import.meta.url)) {
+  const repoRoot = path.resolve(fileURLToPath(new URL("../../../../../", import.meta.url)));
+  const start = path.resolve(typeof entryUrl === "string" ? entryUrl : fileURLToPath(entryUrl));
+  const queue = [start];
+  const seen = Object.create(null);
+  const records = Object.create(null);
+  const packages = [];
+
+  function idOf(file) {
+    const rel = path.relative(repoRoot, file);
+    if (rel === "" || rel.startsWith(".." + path.sep) || rel === ".." || path.isAbsolute(rel)) {
+      throw new Error("FUNGI-INC-001: compiler file is outside the compiler root");
+    }
+    return rel.split(path.sep).join("/");
+  }
+
+  function record(file) {
+    const id = idOf(file);
+    if (records[id] !== undefined) return;
+    let st;
+    try {
+      st = fs.lstatSync(file);
+    } catch (error) {
+      if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
+        records[id] = "absent";
+        return;
+      }
+      throw error;
+    }
+    if (st.isSymbolicLink() || !st.isFile()) {
+      throw new Error("FUNGI-INC-001: compiler file is not a regular file");
+    }
+    records[id] = sha256Hex(fs.readFileSync(file));
+  }
+
+  function walk(dir, depth) {
+    if (depth > 16) throw new Error("FUNGI-INC-001: compiler artifact depth exceeded");
+    let st;
+    try { st = fs.lstatSync(dir); }
+    catch (error) {
+      if (error && error.code === "ENOENT") return;
+      throw error;
+    }
+    if (st.isSymbolicLink()) throw new Error("FUNGI-INC-001: compiler artifact link refused");
+    if (st.isFile()) {
+      record(dir);
+      return;
+    }
+    if (!st.isDirectory()) throw new Error("FUNGI-INC-001: compiler artifact is not a regular file");
+    const names = fs.readdirSync(dir).sort();
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      if (forbiddenCompilerFile(name)) continue;
+      const full = path.join(dir, name);
+      const child = fs.lstatSync(full);
+      if (child.isDirectory()) walk(full, depth + 1);
+      else if (name.endsWith(".wasm") || name.endsWith(".fungi") || name.endsWith(".mjs") ||
+               name.endsWith(".js") || name.endsWith(".json")) walk(full, depth + 1);
+    }
+  }
+
+  for (let q = 0; q < queue.length; q++) {
+    const file = queue[q];
+    if (seen[file]) continue;
+    seen[file] = true;
+    if (q > 4096) throw new Error("FUNGI-INC-001: compiler module graph exceeds limit");
+    record(file);
+    const id = idOf(file);
+    if (records[id] === "absent") throw new Error("FUNGI-INC-001: compiler module is missing");
+    const pkg = compilerPackageRoot(file);
+    if (pkg !== null && !packages.includes(pkg)) packages.push(pkg);
+    const text = fs.readFileSync(file, "utf8");
+    const refs = compilerModuleReferences(text);
+    for (let i = 0; i < refs.length; i++) {
+      const ref = refs[i];
+      const target = path.resolve(path.dirname(file), ref);
+      if (forbiddenCompilerFile(path.basename(target))) continue;
+      if (ref.endsWith(".mjs") || ref.endsWith(".js") || ref.endsWith(".cjs")) {
+        idOf(target);
+        if (!seen[target]) queue.push(target);
+      } else if (ref.endsWith(".wasm") || ref.endsWith(".json") || ref.endsWith(".fungi")) {
+        record(target);
+      }
+    }
+  }
+
+  for (let i = 0; i < packages.length; i++) {
+    walk(path.join(packages[i], "src"), 0);
+    walk(path.join(packages[i], "wasm"), 0);
+    const manifest = path.join(packages[i], "package.json");
+    if (fs.existsSync(manifest)) record(manifest);
+  }
+
+  const hash = crypto.createHash("sha256");
+  hash.update(frameField("domain", "galerina.compiler-current.v2"));
+  hash.update(frameField("runtime", process.version + ":" + process.platform + ":" + process.arch));
+  const ids = Object.keys(records).sort();
+  for (let i = 0; i < ids.length; i++) {
+    hash.update(frameField("file", ids[i]));
+    hash.update(frameField("digest", records[ids[i]]));
+  }
+  return hash.digest("hex");
+}
+
 export function computeCompilerDigest(extraPins = {}) {
   const parts = [
     frameField("schema", INCREMENTAL_CACHE_SCHEMA),
+    frameField("compiler.graph", computeCurrentCompilerDigest()),
     frameField("pin.incremental_compile.wasm", INCREMENTAL_COMPILE_WASM_PIN.sha256),
     frameField("pin.incremental_compile.src", PINS["src/incremental_compile.fungi"]),
   ];
@@ -511,6 +710,7 @@ export function computeIncrementalCacheKey({
   compilerDigest,
   policyDigest,
   target,
+  wasmInputHash = null,
   requirePreSortedDeps = false,
   file = "input.fungi",
 } = {}) {
@@ -550,7 +750,19 @@ export function computeIncrementalCacheKey({
     diagnostics.push(diag("FUNGI-INC-001", "Incremental cache key requires an allowlisted backend target.", file));
   }
 
-  const verdict = incKeyCanonicalK3(
+  let normWasmInput = "none";
+  let wasmInputKeyK3 = 1;
+  if (wasmInputHash !== null && wasmInputHash !== undefined) {
+    const parsedWasmInput = normalizeSha256Hex(wasmInputHash);
+    if (parsedWasmInput === null) {
+      wasmInputKeyK3 = -1;
+      diagnostics.push(diag("FUNGI-INC-001", "Incremental cache key requires a full 64-hex SHA-256 wasmInputHash when supplied.", file));
+    } else {
+      normWasmInput = parsedWasmInput;
+    }
+  }
+
+  const baseVerdict = incKeyCanonicalK3(
     domainValidK3,
     sourceHashValidK3,
     depsCanonicalK3,
@@ -558,6 +770,7 @@ export function computeIncrementalCacheKey({
     policyDigestValidK3,
     targetCode,
   );
+  const verdict = incAndK3(baseVerdict, wasmInputKeyK3);
   const exit = incExitK3(verdict);
   if (exit !== 1) {
     return Object.freeze({
@@ -566,6 +779,7 @@ export function computeIncrementalCacheKey({
       exit,
       cacheKey: null,
       targetCode,
+      wasmInputKeyK3,
       canonicalReads: depsRes.reads,
       diagnostics: Object.freeze(diagnostics),
     });
@@ -577,6 +791,7 @@ export function computeIncrementalCacheKey({
     frameField("source", normSource),
     frameField("compiler", normCompiler),
     frameField("policy", normPolicy),
+    frameField("wasmInput", normWasmInput),
     frameField("deps.count", String(depsRes.reads.length)),
   ];
   for (let i = 0; i < depsRes.reads.length; i++) {
@@ -596,6 +811,7 @@ export function computeIncrementalCacheKey({
     exit: 1,
     cacheKey,
     targetCode,
+    wasmInputKeyK3,
     canonicalReads: depsRes.reads,
     diagnostics: Object.freeze([]),
   });
@@ -669,6 +885,38 @@ export function inspectNoCachedAuth(entry, file = "input.fungi") {
   });
 }
 
+export function inspectEntryClosedSchema(entry, file = "input.fungi") {
+  if (entry === null || typeof entry !== "object" || Array.isArray(entry) || isProxy(entry)) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      unknownKeys: Object.freeze(["invalid_entry"]),
+      diagnostics: Object.freeze([diag("FUNGI-INC-002", "Incremental cache entry refused: malformed entry object.", file)]),
+    });
+  }
+  const unknownKeys = [];
+  const keys = Object.keys(entry);
+  for (let i = 0; i < keys.length; i++) {
+    if (ALLOWED_ENTRY_KEY_MAP[keys[i]] !== true) {
+      unknownKeys.push(keys[i]);
+    }
+  }
+  if (unknownKeys.length > 0) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      unknownKeys: Object.freeze(unknownKeys),
+      diagnostics: Object.freeze([diag("FUNGI-INC-002", "Incremental cache entry refused: unknown top-level schema fields (" + unknownKeys.join(", ") + ").", file)]),
+    });
+  }
+  return Object.freeze({
+    ok: true,
+    verdict: 1,
+    unknownKeys: Object.freeze([]),
+    diagnostics: Object.freeze([]),
+  });
+}
+
 // --- Outside-checkout path verifier ---
 
 export function isCachePathOutsideCheckout(cacheDir) {
@@ -726,11 +974,20 @@ export function verifyIncrementalArtifactReuse(entry, expected = {}, options = {
     diagnostics.push(...noAuth.diagnostics);
   }
 
+  const closedSchema = inspectEntryClosedSchema(entry, file);
+  const closedSchemaK3 = closedSchema.verdict;
+  if (!closedSchema.ok) {
+    diagnostics.push(...closedSchema.diagnostics);
+  }
+
   let keyMatchK3 = -1;
   let girHashMatchK3 = -1;
   let wasmHashMatchK3 = -1;
   let artifactDigestMatchK3 = -1;
   let zeroImportK3 = -1;
+  let recomputedGirHash = null;
+  let recomputedWasmHash = null;
+  let hasWasm = false;
 
   if (entry !== null && typeof entry === "object" && !Array.isArray(entry) && !isProxy(entry)) {
     keyMatchK3 = timingSafeEqualHex(entry.cacheKey, expected.cacheKey) ? 1 : -1;
@@ -745,13 +1002,15 @@ export function verifyIncrementalArtifactReuse(entry, expected = {}, options = {
 
     if (typeof options.computeGirHash === "function" && entry.gir !== undefined && entry.gir !== null) {
       try {
-        const recomputedGirHash = options.computeGirHash(entry.gir);
+        recomputedGirHash = options.computeGirHash(entry.gir);
         girHashMatchK3 = timingSafeEqualHex(recomputedGirHash, entry.girHash) ? 1 : -1;
       } catch {
+        recomputedGirHash = null;
         girHashMatchK3 = -1;
       }
     } else if (expected.expectedGirHash !== undefined) {
       girHashMatchK3 = timingSafeEqualHex(entry.girHash, expected.expectedGirHash) ? 1 : -1;
+      if (girHashMatchK3 === 1) recomputedGirHash = entry.girHash;
     } else {
       girHashMatchK3 = 0;
     }
@@ -759,13 +1018,13 @@ export function verifyIncrementalArtifactReuse(entry, expected = {}, options = {
       diagnostics.push(diag("FUNGI-INC-003", "Cached GIR hash failed independent recomputation.", file));
     }
 
-    const hasWasm = entry.wasm !== null && entry.wasm !== undefined;
+    hasWasm = entry.wasm !== null && entry.wasm !== undefined;
     if (hasWasm) {
       const wasmBytes = entry.wasm instanceof Uint8Array
         ? Buffer.from(entry.wasm)
         : (typeof entry.wasm === "string" ? Buffer.from(entry.wasm, "base64") : null);
       if (wasmBytes !== null && wasmBytes.length > 0) {
-        const recomputedWasmHash = sha256Hex(wasmBytes);
+        recomputedWasmHash = sha256Hex(wasmBytes);
         wasmHashMatchK3 = timingSafeEqualHex(recomputedWasmHash, entry.wasmHash) ? 1 : -1;
         let validWasm = WebAssembly.validate(wasmBytes);
         let imports = -1;
@@ -815,13 +1074,50 @@ export function verifyIncrementalArtifactReuse(entry, expected = {}, options = {
     diagnostics.push(diag("FUNGI-INC-003", "Cached artifact entry is missing or malformed.", file));
   }
 
-  const integrityK3 = incArtifactIntegrityK3(
+  let expectedGirMatchK3 = 0;
+  if (expected.expectedGirHash === undefined || expected.expectedGirHash === null) {
+    expectedGirMatchK3 = 0;
+  } else if (recomputedGirHash !== null) {
+    expectedGirMatchK3 = timingSafeEqualHex(recomputedGirHash, expected.expectedGirHash) ? 1 : -1;
+  } else {
+    expectedGirMatchK3 = -1;
+  }
+  if (expectedGirMatchK3 !== 1) {
+    diagnostics.push(diag("FUNGI-INC-003", "Cached GIR failed binding to current compilation output.", file));
+  }
+
+  let expectedWasmMatchK3 = 0;
+  if (hasWasm || expected.requireWasm === true) {
+    if (expected.expectedWasmHash === undefined || expected.expectedWasmHash === null) {
+      expectedWasmMatchK3 = 0;
+    } else if (recomputedWasmHash !== null) {
+      expectedWasmMatchK3 = timingSafeEqualHex(recomputedWasmHash, expected.expectedWasmHash) ? 1 : -1;
+    } else {
+      expectedWasmMatchK3 = -1;
+    }
+  } else {
+    expectedWasmMatchK3 = (expected.expectedWasmHash === null || expected.expectedWasmHash === undefined) ? 1 : -1;
+  }
+  if (expectedWasmMatchK3 !== 1) {
+    diagnostics.push(diag("FUNGI-INC-003", "Cached WASM failed binding to current compilation output.", file));
+  }
+
+  const wasmInputKeyK3 = typeof expected.wasmInputKeyK3 === "number" ? expected.wasmInputKeyK3 : 1;
+  const outputBindingK3 = incOutputBindingK3(
+    expectedGirMatchK3,
+    expectedWasmMatchK3,
+    closedSchemaK3,
+    wasmInputKeyK3,
+  );
+
+  const rawIntegrityK3 = incArtifactIntegrityK3(
     keyMatchK3,
     girHashMatchK3,
     wasmHashMatchK3,
     artifactDigestMatchK3,
     zeroImportK3,
   );
+  const integrityK3 = incAndK3(rawIntegrityK3, outputBindingK3);
 
   const currentPolicyCheckK3 = typeof expected.currentPolicyCheckK3 === "number" ? expected.currentPolicyCheckK3 : 0;
   const girInvariantsK3 = typeof expected.girInvariantsK3 === "number" ? expected.girInvariantsK3 : 0;
@@ -859,6 +1155,7 @@ export function verifyIncrementalArtifactReuse(entry, expected = {}, options = {
     keyK3,
     noAuthK3,
     integrityK3,
+    outputBindingK3,
     securityK3,
     storeK3,
     diagnostics: Object.freeze(diagnostics),
@@ -962,6 +1259,11 @@ export function createIncrementalCacheStore({
         refusals += 1;
         return Object.freeze({ ok: false, verdict: -1, diagnostics: noAuth.diagnostics });
       }
+      const closedSchema = inspectEntryClosedSchema(entry);
+      if (!closedSchema.ok) {
+        refusals += 1;
+        return Object.freeze({ ok: false, verdict: -1, diagnostics: closedSchema.diagnostics });
+      }
       const key = normalizeSha256Hex(entry.cacheKey);
       if (key === null) {
         refusals += 1;
@@ -1000,7 +1302,9 @@ export function createIncrementalCacheStore({
 
       if (resolvedDir !== null) {
         const p = path.join(resolvedDir, key + ".json");
-        fs.writeFileSync(p, JSON.stringify(wire, (_k, v) => (typeof v === "bigint" ? { __fungi_bigint: v.toString() } : v)) + "\n", "utf8");
+        const tmp = p + "." + String(process.pid) + "." + crypto.randomBytes(6).toString("hex") + ".tmp";
+        fs.writeFileSync(tmp, JSON.stringify(wire, (_k, v) => (typeof v === "bigint" ? { __fungi_bigint: v.toString() } : v)) + "\n", "utf8");
+        fs.renameSync(tmp, p);
       }
 
       return Object.freeze({ ok: true, verdict: 1, bytes, diagnostics: Object.freeze([]) });
@@ -1074,7 +1378,7 @@ export function planSelectiveTestRerun({
   previousFlows = [],
   currentFlows = [],
   testReachability = [],
-  cleanParityK3 = 1,
+  cleanParityK3 = 0,
   file = "input.fungi",
 } = {}) {
   if (!Array.isArray(previousFlows) || !Array.isArray(currentFlows) || !Array.isArray(testReachability)) {
@@ -1158,7 +1462,8 @@ export function planSelectiveTestRerun({
   skippedTests.sort();
 
   const totalDefined = definedNames.length + removedChanged;
-  const verdict = incSelectiveTestK3(totalDefined, changedFlows.length, impactedTests.length, cleanParityK3);
+  const parityK3 = typeof cleanParityK3 === "number" && Number.isInteger(cleanParityK3) ? cleanParityK3 : -1;
+  const verdict = incSelectiveTestK3(totalDefined, changedFlows.length, impactedTests.length, parityK3);
   const exit = incExitK3(verdict);
 
   return Object.freeze({

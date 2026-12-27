@@ -5,6 +5,19 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 88 zero-trust incremental compilation cache hardening (`@galerina/incremental-compile`).**
+  Added `incOutputBindingK3` to `packages/fungi/core/incremental-compile/src/incremental_compile.fungi`
+  (11 pure K3 flows, `incremental_compile.wasm` 887 B, 0 imports, SHA-256
+  `32ac62846852452d6a9f79b7214c3f805a37c4a4079bcb1342ef4afebfb10f4c`, byte-identical across builds).
+  Binds `options.wasmBytes` into the cache key (failing closed on invalid input), binds cached GIR and
+  WASM reuse to the current compilation's freshly derived expected digests to defeat valid-program and
+  valid-WASM substitution even with recomputed hashes, enforces a closed top-level cache entry schema
+  with atomic disk writes, defaults missing `cleanParityK3` in `planSelectiveTestRerun` to `0`
+  (`UNKNOWN`) and integrates selective test planning into `runCompilerPipeline`, computes a full
+  compiler module-graph digest (`computeCurrentCompilerDigest`) while refusing caller overrides, records
+  actual dependency reads in `verified-import-resolution` and `plugin-capability-grants` while
+  blocking prefix spoofing, and preserves mandatory Slice 87 program-bound `VerifiedUnit` minting on
+  every cache hit.
 - **Added Slice 87 mandatory program-bound `VerifiedUnit` at compiler pipeline, direct emission and native backend entry points.**
   Added `pogvBoundBackendGateK3` to `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi`
   (10 pure K3 flows, `post_opt_gir_validator.wasm` 1,028 B, 0 imports, SHA-256

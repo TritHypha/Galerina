@@ -491,6 +491,9 @@ export function resolvePluginCapabilityGraph(ast, file = "input.fungi", options 
       const spec = extractPluginPathFromDecl(decl);
       const resolved = resolveSafePluginPath(spec, moduleFile, allowedRoot);
       if (!resolved.ok) {
+        if (resolved.missing && typeof options.onDependencyRead === "function" && typeof resolved.canonicalRel === "string" && resolved.canonicalRel.length > 0) {
+          options.onDependencyRead({ kind: "absent", id: "plugin:" + resolved.canonicalRel });
+        }
         emit(resolved.missing ? "FUNGI-PLUGIN-004" : "FUNGI-PLUGIN-002", decl, resolved.reason, moduleFile);
         continue;
       }
@@ -531,6 +534,9 @@ export function resolvePluginCapabilityGraph(ast, file = "input.fungi", options 
       // Compute fresh SHA-256 digest and verify lockfile pin.
       const digest = createHash("sha256").update(rawBytes).digest("hex");
       digests[resolved.canonicalRel] = digest;
+      if (typeof options.onDependencyRead === "function") {
+        options.onDependencyRead({ kind: "present", id: "plugin:" + resolved.canonicalRel, digest });
+      }
       const expectedPin = Object.hasOwn(lockPins, resolved.canonicalRel)
         ? lockPins[resolved.canonicalRel]
         : (Object.hasOwn(lockPins, chainKey) ? lockPins[chainKey] : undefined);

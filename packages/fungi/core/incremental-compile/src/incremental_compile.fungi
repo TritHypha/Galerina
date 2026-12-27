@@ -200,3 +200,22 @@ contract {
   if changedFlowCount > definedFlowCount { return -1 }
   return incAndK3(1, cleanParityK3)
 }
+
+/// Slice 88: Current-output binding and closed-schema gate.
+/// Prevents valid-program substitution (recomputing self-consistent hashes)
+/// and unknown/renamed fields in cached entries.
+pure flow incOutputBindingK3(
+  expectedGirMatchK3: Int,
+  expectedWasmMatchK3: Int,
+  closedSchemaK3: Int,
+  wasmInputKeyK3: Int
+) -> Int
+contract {
+  intent { "Bind cached artifact reuse to the current compilation's expected GIR and WASM digests, closed entry schema, and bound WASM input key." }
+  effects {}
+}
+{
+  let a: Int = incAndK3(expectedGirMatchK3, expectedWasmMatchK3)
+  let b: Int = incAndK3(closedSchemaK3, wasmInputKeyK3)
+  return incAndK3(a, b)
+}

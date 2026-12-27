@@ -21,7 +21,7 @@ import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
 import { emitVerifiedUnoptimizedGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
 import { upgradeGirV1ToV2, downgradeGirV2ToV1, validateGirV2ProgramInvariantsK3, admitBoundBackendGirV2, verifyReleasedBackendGirV2 } from "./gir-v2.mjs";
-import { INCREMENTAL_CACHE_SCHEMA, computeCompilerDigest, computePolicyDigest, computeIncrementalCacheKey, computeArtifactDigest, verifyIncrementalArtifactReuse } from "../../incremental-compile/host/index.mjs";
+import { INCREMENTAL_CACHE_SCHEMA, computeCurrentCompilerDigest, computePolicyDigest, computeIncrementalCacheKey, computeArtifactDigest, verifyIncrementalArtifactReuse, planSelectiveTestRerun } from "../../incremental-compile/host/index.mjs";
 import { girStructureDiagnostic, checkReturnTypes, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
@@ -318,9 +318,15 @@ export async function runCompilerPipeline(source, options = {}) {
   };
   const parseErrors = countErrors(parsed.diagnostics ?? []);
   const syntaxRes = validateCoreSyntaxSafety({ text: normalizedSource, file });
+  const compilerTrackedReads = [];
+  const recordDependencyRead = (rec) => {
+    if (rec !== null && typeof rec === "object" && typeof rec.id === "string" && rec.id.length > 0) {
+      compilerTrackedReads.push(rec);
+    }
+  };
   const syntaxDiags = [...(Array.isArray(syntaxRes) ? syntaxRes : (syntaxRes?.diagnostics ?? [])), ...checkImmutableBindings(parsed.ast, file),
-    ...checkVerifiedImports(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic }),
-    ...checkPluginCapabilityGrants(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic, ...(options.pluginPolicy ?? {}) }),
+    ...checkVerifiedImports(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic, onDependencyRead: recordDependencyRead }),
+    ...checkPluginCapabilityGrants(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic, ...(options.pluginPolicy ?? {}), onDependencyRead: recordDependencyRead }),
     ...checkMethodResolutionAndCallAbi(parsed.ast, file, options.callAbiPolicy ?? {})];
   const syntaxErrors = countErrors(syntaxDiags ?? []);
   const parseOk = parseErrors === 0;
@@ -354,43 +360,126 @@ export async function runCompilerPipeline(source, options = {}) {
   let girValid;
   let contractSetRefused = false;
   const incStore = options.incrementalCache ?? null;
+  const incEligible = incStore !== null && typeof incStore === "object" && typeof incStore.get === "function" && typeof incStore.put === "function" &&
+    options.postOptRewrite === undefined && options.verifiedUnit === undefined;
   let incKeyRes = null;
   let incCachedEntry = null;
   let incReusedGir = false;
   let incReusedWasm = false;
   let incMode = "bypass";
   let incVerdict = 0;
+  let expectedGirHash = null;
+  let expectedWasmHash = null;
+  let suppliedWasmHash = null;
   const incDiagnostics = [];
-  if (incStore !== null && typeof incStore === "object" && typeof incStore.get === "function" && typeof incStore.put === "function") {
-    const compilerDigest = options.compilerDigest ?? computeCompilerDigest({ admission: COMPILER_ADMISSION_WASM_PIN.sha256 });
-    const policyDigest = options.policyDigest ?? computePolicyDigest({
-      governanceMode,
-      requireVersionHeader,
-      strictUnknownAsError,
-      policyVersion: options.policyVersion ?? 1,
-      pluginPolicy: options.pluginPolicy ?? null,
-      callAbiPolicy: options.callAbiPolicy ?? null,
-      hasWatSource: typeof watSource === "string" && watSource.length > 0,
-      watSourceHash: typeof watSource === "string" && watSource.length > 0 ? hashSource(watSource) : null,
-    });
-    incKeyRes = computeIncrementalCacheKey({
-      sourceHash,
-      dependencies: options.dependencies ?? [],
-      compilerDigest,
-      policyDigest,
-      target,
-      requirePreSortedDeps: options.requirePreSortedDeps === true,
-      file,
-    });
-    if (!incKeyRes.ok) {
+  if (incEligible) {
+    let incPreKeyRefused = false;
+    if (options.compilerDigest !== undefined) {
+      incPreKeyRefused = true;
+      incDiagnostics.push(Object.freeze({
+        code: "FUNGI-INC-001",
+        severity: "error",
+        message: "Caller-supplied compilerDigest is forbidden; compiler computes its own digest.",
+        file,
+      }));
+    }
+    let wasmInputHashArg = null;
+    if (options.wasmBytes !== undefined && options.wasmBytes !== null) {
+      if (options.wasmBytes instanceof Uint8Array) {
+        suppliedWasmHash = crypto.createHash("sha256").update(options.wasmBytes).digest("hex");
+        wasmInputHashArg = suppliedWasmHash;
+      } else {
+        wasmInputHashArg = "invalid";
+      }
+    }
+    const mergedDependencies = [];
+    const trackedById = Object.create(null);
+    for (let i = 0; i < compilerTrackedReads.length; i++) {
+      const r = compilerTrackedReads[i];
+      const existing = trackedById[r.id];
+      if (existing === undefined) {
+        trackedById[r.id] = r;
+        mergedDependencies.push(r);
+      } else if (existing.kind !== r.kind || existing.digest !== r.digest) {
+        incPreKeyRefused = true;
+        incDiagnostics.push(Object.freeze({
+          code: "FUNGI-INC-001",
+          severity: "error",
+          message: "Conflicting compiler-tracked dependency read for '" + r.id + "'.",
+          file,
+        }));
+      }
+    }
+    const callerDeps = options.dependencies;
+    if (callerDeps !== undefined) {
+      if (!Array.isArray(callerDeps)) {
+        incPreKeyRefused = true;
+        incDiagnostics.push(Object.freeze({
+          code: "FUNGI-INC-001",
+          severity: "error",
+          message: "options.dependencies must be an array.",
+          file,
+        }));
+      } else {
+        for (let i = 0; i < callerDeps.length; i++) {
+          const cd = callerDeps[i];
+          if (cd !== null && typeof cd === "object" && typeof cd.id === "string" && (cd.id.startsWith("import:") || cd.id.startsWith("plugin:"))) {
+            incPreKeyRefused = true;
+            incDiagnostics.push(Object.freeze({
+              code: "FUNGI-INC-001",
+              severity: "error",
+              message: "Caller dependencies may not spoof compiler-tracked import/plugin prefixes.",
+              file,
+            }));
+          } else {
+            mergedDependencies.push(cd);
+          }
+        }
+      }
+    }
+    if (incPreKeyRefused) {
       incMode = "refused";
-      incVerdict = incKeyRes.verdict;
-      incDiagnostics.push(...incKeyRes.diagnostics);
+      incVerdict = -1;
       if (typeof incStore.recordRefusal === "function") incStore.recordRefusal();
     } else {
-      incCachedEntry = incStore.get(incKeyRes.cacheKey);
-      if (incCachedEntry === null) {
-        incMode = "miss";
+      let compilerDigest = null;
+      try {
+        compilerDigest = computeCurrentCompilerDigest();
+      } catch {
+        compilerDigest = null;
+      }
+      const policyDigest = options.policyDigest ?? computePolicyDigest({
+        governanceMode,
+        requireVersionHeader,
+        strictUnknownAsError,
+        policyVersion: options.policyVersion ?? 1,
+        pluginPolicy: options.pluginPolicy ?? null,
+        callAbiPolicy: options.callAbiPolicy ?? null,
+        hasWatSource: typeof watSource === "string" && watSource.length > 0,
+        watSourceHash: typeof watSource === "string" && watSource.length > 0 ? hashSource(watSource) : null,
+        hasSuppliedWasmBytes: suppliedWasmHash !== null,
+        suppliedWasmBytesHash: suppliedWasmHash,
+      });
+      incKeyRes = computeIncrementalCacheKey({
+        sourceHash,
+        dependencies: mergedDependencies,
+        compilerDigest,
+        policyDigest,
+        target,
+        wasmInputHash: wasmInputHashArg,
+        requirePreSortedDeps: options.requirePreSortedDeps === true,
+        file,
+      });
+      if (!incKeyRes.ok) {
+        incMode = "refused";
+        incVerdict = incKeyRes.verdict;
+        incDiagnostics.push(...incKeyRes.diagnostics);
+        if (typeof incStore.recordRefusal === "function") incStore.recordRefusal();
+      } else {
+        incCachedEntry = incStore.get(incKeyRes.cacheKey);
+        if (incCachedEntry === null) {
+          incMode = "miss";
+        }
       }
     }
   }
@@ -429,12 +518,14 @@ export async function runCompilerPipeline(source, options = {}) {
       throw diagnosticRefusal;
     }
     const preSecurityOk = lexOk && parseOk && syntaxOk && typeOk && rangeOk && effectOk && govOk && diagnosticEmissionK3(beforeEmission) === 1;
+    // Always derive fresh canonical GIR for current-output binding (defeats valid-program substitution).
+    const freshGirResult = emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode, backendTarget: target });
     if (incCachedEntry !== null && preSecurityOk) {
+      expectedGirHash = computeGIRHash(freshGirResult.gir);
       girResult = { gir: incCachedEntry.gir, diagnostics: [] };
       incReusedGir = true;
     } else {
-      // emitVerifiedUnoptimizedGIR derives observed effects itself and runs fresh identity GIR v2 verification.
-      girResult = emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode, backendTarget: target });
+      girResult = freshGirResult;
     }
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
@@ -548,6 +639,16 @@ export async function runCompilerPipeline(source, options = {}) {
   if (contractSetRefused) {
     wasmOk = false;
   } else if (incReusedGir && incCachedEntry !== null && incCachedEntry.wasm instanceof Uint8Array && incCachedEntry.wasm.length > 0) {
+    if (target === "wasm-standalone" && options.wasmBytes instanceof Uint8Array) {
+      expectedWasmHash = suppliedWasmHash ?? crypto.createHash("sha256").update(options.wasmBytes).digest("hex");
+    } else if (typeof watSource === "string" && watSource.length > 0) {
+      const freshAsm = await assembleWAT(watSource);
+      expectedWasmHash = (freshAsm && freshAsm.valid && freshAsm.wasm)
+        ? crypto.createHash("sha256").update(Buffer.from(freshAsm.wasm)).digest("hex")
+        : null;
+    } else {
+      expectedWasmHash = null;
+    }
     wasmBytes = Buffer.from(incCachedEntry.wasm);
     wasmHash = crypto.createHash("sha256").update(wasmBytes).digest("hex");
     const structK3 = validateWasmBinaryStructureK3(wasmBytes);
@@ -584,6 +685,9 @@ export async function runCompilerPipeline(source, options = {}) {
       cacheKey: incKeyRes.cacheKey,
       target,
       sourceHash,
+      expectedGirHash,
+      expectedWasmHash,
+      wasmInputKeyK3: incKeyRes.wasmInputKeyK3,
       keyVerdictK3: incKeyRes.verdict,
       currentPolicyCheckK3,
       girInvariantsK3: girValid === 1 ? 1 : -1,
@@ -691,6 +795,26 @@ export async function runCompilerPipeline(source, options = {}) {
     }
   }
 
+  let selectiveTestPlan = null;
+  if (options.selectiveTestPlan !== undefined && options.selectiveTestPlan !== null && typeof options.selectiveTestPlan === "object" && !Array.isArray(options.selectiveTestPlan)) {
+    let derivedParityK3;
+    if (releaseRefused || incMode === "refused") {
+      derivedParityK3 = -1;
+    } else if (incMode === "hit") {
+      const callerParity = options.selectiveTestPlan.cleanParityK3;
+      derivedParityK3 = typeof callerParity === "number" ? (callerParity < 1 ? callerParity : 1) : 1;
+    } else {
+      derivedParityK3 = options.selectiveTestPlan.cleanParityK3;
+    }
+    selectiveTestPlan = planSelectiveTestRerun({
+      previousFlows: options.selectiveTestPlan.previousFlows ?? [],
+      currentFlows: parsed.flows ?? [],
+      testReachability: options.selectiveTestPlan.testReachability ?? [],
+      cleanParityK3: derivedParityK3,
+      file,
+    });
+  }
+
   const incremental = Object.freeze({
     mode: incMode,
     cacheKey: incKeyRes ? incKeyRes.cacheKey : null,
@@ -698,6 +822,8 @@ export async function runCompilerPipeline(source, options = {}) {
     reusedWasm: incReusedWasm,
     stored: incStored,
     verdict: incVerdict,
+    trackedDependencies: incKeyRes ? incKeyRes.canonicalReads : Object.freeze([]),
+    selectiveTestPlan,
     diagnostics: Object.freeze(incDiagnostics),
   });
 

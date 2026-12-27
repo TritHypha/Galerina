@@ -273,4 +273,14 @@
   )
   (export "incSelectiveTestK3" (func $incSelectiveTestK3))
 
+  ;; pure flow: incOutputBindingK3
+  (func $incOutputBindingK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    (local.set $a (call $incAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $b (call $incAndK3 (local.get $p2) (local.get $p3)))
+    (call $incAndK3 (local.get $a) (local.get $b))
+  )
+  (export "incOutputBindingK3" (func $incOutputBindingK3))
+
 )

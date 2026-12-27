@@ -271,23 +271,39 @@ export function checkVerifiedImports(ast, file = "input.fungi", compiler = {}) {
     }
 
     let totalBytes = 0;
+    const recordDep = typeof compiler.onDependencyRead === "function" ? compiler.onDependencyRead : null;
     function readModule(parts, node) {
       const shown = parts.join("/");
+      function recordAbsent() {
+        if (recordDep !== null) recordDep({ kind: "absent", id: "import:" + shown });
+      }
       let current = root;
       let st;
       for (let i = 0; i < parts.length; i++) {
         let entries;
         try { entries = fs.readdirSync(current); }
         catch (error) {
-          if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) deny("missing", node, "Imported module '" + shown + "' was not found.");
+          if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
+            recordAbsent();
+            deny("missing", node, "Imported module '" + shown + "' was not found.");
+          }
           deny("module", node, "Imported module '" + shown + "' cannot be read.");
         }
-        if (!entries.includes(parts[i])) deny("missing", node, "Imported module '" + shown + "' was not found with the exact path spelling.");
+        if (!entries.includes(parts[i])) {
+          recordAbsent();
+          deny("missing", node, "Imported module '" + shown + "' was not found with the exact path spelling.");
+        }
         current = path.join(current, parts[i]);
         st = lstatOptional(current);
-        if (st === undefined) deny("missing", node, "Imported module '" + shown + "' was not found.");
+        if (st === undefined) {
+          recordAbsent();
+          deny("missing", node, "Imported module '" + shown + "' was not found.");
+        }
         if (st.isSymbolicLink()) deny("path", node, "Imported module '" + shown + "' passes through a symbolic link or junction.");
-        if (i < parts.length - 1 && !st.isDirectory()) deny("missing", node, "Imported module '" + shown + "' was not found.");
+        if (i < parts.length - 1 && !st.isDirectory()) {
+          recordAbsent();
+          deny("missing", node, "Imported module '" + shown + "' was not found.");
+        }
       }
       if (!st || !allowed(policy.viFileK3(st.isFile() ? 1 : 3, st.size > 2147483647 ? 2147483647 : st.size))) {
         if (st && st.isFile()) deny("limit", node, "Imported module '" + shown + "' exceeds the imported file size limit.");
@@ -320,6 +336,9 @@ export function checkVerifiedImports(ast, file = "input.fungi", compiler = {}) {
         deny("module", node, "Imported module '" + shown + "' cannot be read.");
       } finally {
         if (fd !== undefined) fs.closeSync(fd);
+      }
+      if (recordDep !== null) {
+        recordDep({ kind: "present", id: "import:" + shown, digest: createHash("sha256").update(bytes).digest("hex") });
       }
       totalBytes += bytes.length;
       if (totalBytes > 8388608) deny("limit", node, "The import graph exceeds the total imported source size limit.");
