@@ -657,9 +657,11 @@ test("6. Existing runCompilerPipeline compilation behavior is unchanged", async 
   const failed = await host.runCompilerPipeline("", { requireVersionHeader: true });
   assert.equal(failed.ok, false);
   assert.equal(failed.pipelineVerdict, -1);
-  // The legacy pipeline remains permissive where the new strict admission path is not.
+  // The normal pipeline also refuses a returned value that does not match the declared return type.
   const legacy = await host.runCompilerPipeline("@version 1\npure flow addOne(x: Int) -> Int { return true }\n");
-  assert.equal(legacy.ok, true);
+  assert.equal(legacy.ok, false);
+  assert.equal(legacy.gir, null);
+  assert.ok(legacy.diagnostics.some(d => d.code === "FUNGI-TYPE-008"));
 });
 
 test("7. Tampered or missing admission, AutoPrize and OptArgus artifacts block release", async () => {

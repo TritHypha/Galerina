@@ -56,8 +56,9 @@ async function refuses(body, verdict, opts) {
   assert.ok(ds.some(d => d.verdict === verdict), text + "\n" + JSON.stringify(ds));
   return c;
 }
-async function accepts(body, opts) {
-  const text = source(body, opts);
+async function accepts(body, opts, returnType) {
+  let text = source(body, opts);
+  if (returnType !== undefined) text = text.replace("-> Int", "-> " + returnType);
   const c = await compileSource(text, options);
   assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
   return c;
@@ -85,16 +86,16 @@ test("safe returns compile and preserve denial rules in GIR v1 and v2", async ()
   for (const body of [
     "return left",
     "return { name: user.name, count: left + 1 }",
-    "let name = user.name\nreturn Ok(Response.ok({ name: name }))",
     "let hidden = user.email\nreturn { name: user.name }",
     "let record = { email: user.email, name: user.name }\nreturn { name: record.name }",
     "if flag { return { name: user.name } }\nreturn { name: \"anonymous\" }",
     "return match flag {\n1 => 1\n_ => 0\n}",
     "return { email: redact(user.email), name: user.name }",
-    "return [left, 2, 3]",
-    "return { name: user.name.toString() }",
   ]) await accepts(body);
+  await accepts("return [left, 2, 3]", undefined, "Array<Int>");
+  await accepts("return { name: user.name.toString() }");
 
+  await accepts("let name = user.name\nreturn Ok(Response.ok({ name: name }))", undefined, "Result<Response, Error>");
   const c = await accepts("return { name: user.name }", { inherited: true });
   const v2 = upgradeGirV1ToV2(c.gir);
   const flowNode = c.ast.children.find(n => n.kind === "pureFlowDecl");
@@ -387,7 +388,9 @@ test("response.exposes allows only declared output fields", async () => {
     "return [{ name: 1 }, { status: 2 }]",
     "if flag {\nreturn { name: 1 }\n}\nreturn { status: 2 }",
   ]) {
-    const text = exposureSource(body);
+    let text = exposureSource(body);
+    if (body.includes("return Ok(")) text = text.replace("-> Int", "-> Result<Response, Error>");
+    else if (body === "return [{ name: 1 }, { status: 2 }]") text = text.replace("-> Int", "-> Array<Auto>");
     const c = await compileSource(text, options);
     assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
   }

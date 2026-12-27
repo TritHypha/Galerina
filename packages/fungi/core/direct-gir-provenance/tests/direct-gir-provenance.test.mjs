@@ -182,10 +182,10 @@ test("reader and loader refuse malformed input and tampered artifacts", async ()
     }
     const copy = path.join(dir, "direct-gir-provenance");
     for (const sub of ["src", "host", "wasm"]) fs.mkdirSync(path.join(copy, sub), { recursive: true });
-    const files = ["host/index.mjs", "host/effects.mjs", "src/direct_gir_provenance.fungi", "wasm/direct_gir_provenance.wat", "wasm/direct_gir_provenance.wasm"];
+    const files = ["host/index.mjs", "host/effects.mjs", "host/return-types.mjs", "src/direct_gir_provenance.fungi", "wasm/direct_gir_provenance.wat", "wasm/direct_gir_provenance.wasm"];
     for (const f of files) fs.copyFileSync(path.join(root, f), path.join(copy, f));
     const isolated = await import(pathToFileURL(path.join(copy, "host", "index.mjs")).href);
-    for (const name of files.slice(2)) {
+    for (const name of files.slice(3)) {
       const original = fs.readFileSync(path.join(copy, name));
       const changed = Buffer.from(original);
       changed[changed.length - 1] ^= 1;
@@ -205,8 +205,8 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "direct_gir_provenance.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 29);
-  assert.equal(r.behavioral.killed, 29);
+  assert.equal(r.behavioral.total, 33);
+  assert.equal(r.behavioral.killed, 33);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.integrity.sourcesUnchanged, true);

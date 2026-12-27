@@ -1489,6 +1489,55 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReturnTypeK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -1732,6 +1781,38 @@
           "kind": "behavioral",
           "find": "pure flow dpDerivedEffectsK3(derivedCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when every derived effect is permitted by its flow and compute context.\" }\n  effects {}\n}\n{\n  match derivedCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
           "replace": "pure flow dpDerivedEffectsK3(derivedCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when every derived effect is permitted by its flow and compute context.\" }\n  effects {}\n}\n{\n  match derivedCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M31",
+          "claim": "dpReturnTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 1\n      1 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M32",
+          "claim": "dpReturnTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return -1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M33",
+          "claim": "dpReturnTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return 1\n      _ => return 1\n  }\n}"
+        },
+        {
+          "id": "M34",
+          "claim": "dpReturnTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
         }
       ]
     }

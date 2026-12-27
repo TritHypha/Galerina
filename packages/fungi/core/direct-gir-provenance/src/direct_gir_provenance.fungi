@@ -97,3 +97,18 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 63: returned values checked against declared return types.
+/// +1 compatible, 0 UNKNOWN (type not determined), -1 definite mismatch.
+pure flow dpReturnTypeK3(returnCheck: Int) -> Int
+contract {
+  intent { "Refuse a returned value whose known type does not match the declared return type." }
+  effects {}
+}
+{
+  match returnCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}

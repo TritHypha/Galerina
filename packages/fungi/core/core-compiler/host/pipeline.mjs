@@ -17,7 +17,7 @@ import { checkImmutableBindings } from "../../immutable-binding-integrity/host/i
 import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
-import { girStructureDiagnostic, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
+import { girStructureDiagnostic, checkReturnTypes, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
 
@@ -320,7 +320,7 @@ export async function runCompilerPipeline(source, options = {}) {
   advanceStage(DRIVER_STAGE_ID.PARSE, parseOk && syntaxOk);
 
   // Stage 3: Type Policy + i32-Range Checker
-  const typeDiags = checkFlowSignatures(parsed.flows ?? []);
+  const typeDiags = [...checkFlowSignatures(parsed.flows ?? []), ...checkReturnTypes(parsed.ast, parsed.flows ?? [], file)];
   const ovfResult = checkI32OverflowRanges(parsed.ast, { strictUnknownAsError });
   const ovfErrors = countErrors(ovfResult.diagnostics ?? []);
   const typeOk = countErrors(typeDiags) === 0;
