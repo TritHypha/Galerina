@@ -47,7 +47,7 @@ function evidence(c, name = "kernel") {
   const v2 = upgradeGirV1ToV2(c.gir);
   return {
     program: c.ast,
-    flowNode: c.ast.children.find(n => n.kind === "pureFlowDecl" && n.value === name),
+    flowNode: c.ast.children.find(n => (n.kind === "pureFlowDecl" || n.kind === "secureFlowDecl") && n.value === name),
     contract: c.gir.flows.find(f => f.name === name).contract,
     upgradedContract: v2.flows.find(f => f.name === name).contract,
   };
@@ -133,7 +133,7 @@ test("inherited sections are recorded in GIR v1 and GIR v2 without adding effect
 
 test("forward declarations and multiple sets preserve direct restrictions", async () => {
   const c = await compile(text(
-    flow(["use First", "use Second", "privacy { secret }", "effects { database.write }"]),
+    flow(["use First", "use Second", "privacy { secret }", "effects { database.write }"]).replace("pure flow kernel", "secure flow kernel"),
     flow([], "other"),
     set("First", ["rules {", "  deny network.read", "}"]),
     set("Second"),

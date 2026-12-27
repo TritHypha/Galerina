@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { girPolicy, withStagedUtf16, mapSnapshot, isMapSnapshot, b } from "./_k3.mjs";
 import { NodeFlags, parseProgram } from "./parser.mjs";
-import { verifyDirectEmission, assertGirStructure } from "../../direct-gir-provenance/host/index.mjs";
+import { verifyDirectEmission, assertGirStructure, deriveProgramEffects, recordedEffectCovered } from "../../direct-gir-provenance/host/index.mjs";
 import { effectsToFlags } from "./type-policy.mjs";
 import { buildTypedArrayLoweringPlan } from "./lowering-plan.mjs";
 import { createGirContractMetadataReader } from "../../gir-contract-metadata/host/index.mjs";
@@ -719,15 +719,18 @@ function lowerGIR(ast, flows, effectResults, opts, release) {
   const readContractMetadata = createGirContractMetadataReader();
   const readContractSets = createGirContractSetsReader(ast);
   const readContractContent = createGirContractContentReader(ast);
+  // Observed effects come from the program itself; caller-supplied results can only add to them.
+  const derivedEffects = deriveProgramEffects(ast, flows, "input.fungi").observed;
   const girFlows = (flows ?? []).map((flow) => {
     const flowNode = findArtifactFlowNode(ast, flow.name);
     const effectResult = resultByFlow[flow.name];
-    const observed = [...(effectResult?.observedEffects ?? [])];
-    const declaredTable = Object.create(null);
-    for (const e of flow.declaredEffects) declaredTable[e] = true;
+    const observed = [...(Object.hasOwn(derivedEffects, flow.name) ? derivedEffects[flow.name] : [])];
+    for (const supplied of effectResult?.observedEffects ?? []) {
+      if (!observed.includes(supplied)) observed.push(supplied);
+    }
     let uncovered = 0;
     for (const e of observed) {
-      if (!(e in declaredTable)) uncovered += 1;
+      if (!recordedEffectCovered(flow, e)) uncovered += 1;
     }
     const envVerdict = girPolicy.girEffectEnvelopeK3(observed.length, uncovered);
     const effectsStatus = envVerdict === 1 ? "compliant" : "violation";

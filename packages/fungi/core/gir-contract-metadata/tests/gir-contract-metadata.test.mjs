@@ -104,7 +104,7 @@ test("compiler records every contract restriction in GIR v1 and GIR v2", async (
       meta({ hasPrivacy: true, hasAuditRequirements: true, hasSensitivityQualifiers: true, effectCount: 1 })],
   ];
   for (const [entries, expected] of cases) {
-    const compiled = await compile(entries);
+    const compiled = await compile(entries, entries.some(e => e.startsWith("effects")) ? "secure" : "pure");
     const e = evidence(compiled);
     assert.deepEqual(e.contract, expected, JSON.stringify(entries));
     assert.deepEqual(e.upgradedContract, expected, JSON.stringify(entries));
@@ -182,7 +182,7 @@ test("emitter uses the corrected metadata for supplied syntax trees", () => {
   assert.throws(() => emitGIR({ kind: "program", children: [f] }, [
     { name: "kernel", qualifier: "pure", declaredEffects: [] },
   ], []), { code: "FUNGI-GIR-PROVENANCE" });
-  const parsed = parseProgram(source(["privacy { secret }", "effects { database.write }"]), "kernel.fungi", { requireVersionHeader: true });
+  const parsed = parseProgram(source(["privacy { secret }", "effects { database.write }"], "secure"), "kernel.fungi", { requireVersionHeader: true });
   const { gir } = emitGIR(parsed.ast, parsed.flows, []);
   assert.equal(gir.flows[0].contract.hasPrivacy, true);
   assert.equal(gir.flows[0].contract.effectCount, 1);
@@ -190,7 +190,7 @@ test("emitter uses the corrected metadata for supplied syntax trees", () => {
 
 test("verification denies altered metadata in either GIR version", async () => {
   const e = evidence(await compile(["privacy { secret }", "audit { audit.write }", "limits { max 3 }",
-    "effects { database.write }"]));
+    "effects { database.write }"], "secure"));
   for (const version of ["contract", "upgradedContract"]) {
     for (const key of ["hasIntent", "hasPrivacy", "hasAuditRequirements", "hasSensitivityQualifiers"]) {
       verdict(verifyGirContractMetadata({ ...e, [version]: { ...e[version], [key]: !e[version][key] } }), -1);

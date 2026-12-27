@@ -8,16 +8,19 @@ import { checkImmutableBindings } from "../../immutable-binding-integrity/host/i
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
 import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
+import { deriveProgramEffects, recordedEffectCovered } from "./effects.mjs";
+
+export { deriveProgramEffects, recordedEffectCovered };
 
 export const DIRECT_GIR_PROVENANCE_WASM_PIN = Object.freeze({
-  bytes: 369,
-  sha256: "77f4ac09b1cafa70f34457d61b430e488129a6d3824fd2805de2513ad758eb7d",
+  bytes: 423,
+  sha256: "fb8ce6634d413c824998f921c1ab2b2d8dc7a542ca6baa4cdc0f5ef56b430f6e",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/direct_gir_provenance.fungi": "495b1e5cc20fca419bff4ee365733a7d5b1d438cb4070f42471d72308fa212f5",
-  "wasm/direct_gir_provenance.wat": "09556e82f546b44f1225f6151ec129f064dad1797f709e92ee613373cf85d8f0",
-  "wasm/direct_gir_provenance.wasm": "77f4ac09b1cafa70f34457d61b430e488129a6d3824fd2805de2513ad758eb7d"
+  "src/direct_gir_provenance.fungi": "dda1111617ad47d021d4b66103ea54f4a3d56fcbea0db61cc24848f9f230ee9c",
+  "wasm/direct_gir_provenance.wat": "bddf8fa981d5f6dc4c850c451145ca9eba8f3c87645755cd5ee3894e4a844b48",
+  "wasm/direct_gir_provenance.wasm": "fb8ce6634d413c824998f921c1ab2b2d8dc7a542ca6baa4cdc0f5ef56b430f6e"
 });
 
 function fail(reason) {
@@ -213,7 +216,7 @@ export function assertGirStructure(ast, flows, file = "input.fungi") {
   return 1;
 }
 
-export function buildEffectSummaries(flows) {
+export function buildEffectSummaries(flows, derived) {
   const summaries = [];
   for (let i = 0; i < flows.length; i++) {
     const f = flows[i];
@@ -231,7 +234,7 @@ export function buildEffectSummaries(flows) {
       flowName: f.name,
       qualifier: f.qualifier ?? "pure",
       declaredEffects: rawEffects,
-      observedEffects: rawEffects,
+      observedEffects: derived && Object.hasOwn(derived.observed, f.name) ? [...derived.observed[f.name]] : [],
       normalizedCapabilities: normalized,
       effectBitmask: bitmask,
       diagnostics: [],
@@ -364,12 +367,14 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   const bindingDiagnostics = checkImmutableBindings(ast, record.file ?? "input.fungi");
   if (!Array.isArray(bindingDiagnostics)) refuse("GIR withheld because binding diagnostics are missing.");
   const file = record.file ?? "input.fungi";
+  let derived;
   let typeDiagnostics;
   let effectDiagnostics;
   let governance;
   try {
     typeDiagnostics = checkFlowSignatures(flows ?? []);
-    buildEffectSummaries(flows ?? []);
+    derived = deriveProgramEffects(ast, flows ?? [], file);
+    buildEffectSummaries(flows ?? [], derived);
     effectDiagnostics = checkEffectResults(flows ?? [], effectResults, file);
     governance = checkGovernanceMode(opts?.governanceMode);
   } catch {
@@ -377,6 +382,14 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   }
   if (!Array.isArray(typeDiagnostics) || !Array.isArray(effectDiagnostics) || !governance || !Array.isArray(governance.diagnostics))
     refuse("GIR withheld because type-signature, effect or governance diagnostics are missing.");
+  if (!derived || !Array.isArray(derived.diagnostics)) refuse("GIR withheld because derived effect diagnostics are missing.");
+  if (policy === undefined) policy = loadDirectGirProvenancePolicy();
+  const derivedVerdict = policy.dpExitK3(policy.dpDerivedEffectsK3(diagnosticEmissionK3(derived.diagnostics) === 1 ? 1 : -1));
+  if (derivedVerdict !== 1) {
+    refuse("GIR withheld because the program performs forbidden or undeclared effects.",
+      derived.diagnostics.length > 0 ? derived.diagnostics : [{ code: "FUNGI-EFFECT-003", severity: "error", message: "GIR withheld because derived effects could not be verified." }]);
+  }
+
   const stageDiagnostics = [...typeDiagnostics, ...effectDiagnostics, ...governance.diagnostics];
   if (policy === undefined) policy = loadDirectGirProvenancePolicy();
   const stageVerdict = policy.dpExitK3(policy.dpReleaseK3(

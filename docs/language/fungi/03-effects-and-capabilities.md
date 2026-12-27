@@ -37,7 +37,7 @@ Effects are bare, dotted names inside `effects { }`, separated by whitespace, ne
 Both separators appear in the corpus and both parse:
 
 ```fungi
-effects { database.read phi.read audit.write }        // whitespace, from getPatient.fungi:14
+effects { database.read pii.read phi.read audit.write } // whitespace, from getPatient.fungi:19
 effects { database.write, audit.write }               // commas, from guard-domain-ceiling.fungi:58
 effects { allow network.outbound, allow audit.write } // optional `allow` prefix; see hardened-border-plugin.fungi
 ```
@@ -262,23 +262,23 @@ way around. Full treatment (plus `guard`, `gate`, `[conforms_to]`) is in
 ```fungi
 guarded flow getPatient(readonly request: Request) -> GetPatientResult
 contract {
-  effects { database.read phi.read audit.write }
+  effects { database.read pii.read phi.read audit.write }
   ...
 }
 {
   let patientId = validate.patientId(request.params.id)?
-  let patient   = PatientsDB.find(patientId)?     // *DB.find  → database.read
+  let patient   = PatientsDB.find(patientId)?     // PatientsDB.find → database.read, pii.read
   AuditLog.write({ ... })                          // AuditLog.write → audit.write
   return Ok({ ... })
 }
 ```
 
-* `PatientsDB.find(...)` → `database.read` (legacy `*DB.*` pattern).
+* `PatientsDB.find(...)` → `database.read` and `pii.read`. `phi.read` does not cover `pii.read`.
 * `AuditLog.write(...)` → `audit.write`.
 * `phi.read` is declared because the flow handles protected health information (patient name/dob);
   the privacy checker expects it.
 
-Drop any one of those three declarations and the effect checker fails the build.
+Drop any one of those four declarations and the effect checker fails the build.
 
 ## Common mistakes (effects)
 
@@ -295,7 +295,7 @@ Drop any one of those three declarations and the effect checker fails the build.
 
 ## Real files to open
 
-* `examples/healthcare/getPatient.fungi` — `database.read phi.read audit.write` matched to the body.
+* `examples/healthcare/getPatient.fungi` — `database.read pii.read phi.read audit.write` matched to the body.
 * `examples/foundations/gate-access-example.fungi` — `access { grant ... }` Default-Deny.
 * `examples/foundations/hardened-border-plugin.fungi` — `effects { allow network.outbound, allow audit.write }` + plugin `access`.
 * `examples/ai-inference/classifyMessage.fungi` — `effects { ai.inference audit.write }` with `targets` and `hardware`.

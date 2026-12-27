@@ -17,7 +17,7 @@ import { checkImmutableBindings } from "../../immutable-binding-integrity/host/i
 import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
-import { girStructureDiagnostic, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
+import { girStructureDiagnostic, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
 
@@ -330,12 +330,13 @@ export async function runCompilerPipeline(source, options = {}) {
   // Stage 4: Effect Policy + Governance Mode
   const governanceCheck = checkGovernanceMode(governanceMode);
   const resolvedGovMode = governanceCheck.resolved;
-  const effectSummaries = buildEffectSummaries(parsed.flows ?? []);
+  const derivedEffects = deriveProgramEffects(parsed.ast, parsed.flows ?? [], file);
+  const effectSummaries = buildEffectSummaries(parsed.flows ?? [], derivedEffects);
   const shapes = [];
   for (let i = 0; i < (parsed.flows ?? []).length; i++) {
     shapes.push(flowShape(parsed.flows[i]));
   }
-  const effectOk = true;
+  const effectOk = diagnosticEmissionK3(derivedEffects.diagnostics) === 1;
   const govOk = governanceCheck.ok === true;
   advanceStage(DRIVER_STAGE_ID.EFFECT_GOVERNANCE, effectOk && govOk);
 
@@ -360,6 +361,7 @@ export async function runCompilerPipeline(source, options = {}) {
       throw error;
     }
     const beforeEmission = [
+      ...derivedEffects.diagnostics,
       ...(lexResult.diagnostics ?? []),
       ...(parsed.diagnostics ?? []),
       ...responseDenialDiagnostics,
@@ -373,7 +375,8 @@ export async function runCompilerPipeline(source, options = {}) {
       throw error;
     }
     // Lowering still runs to preserve its diagnostics; its result is never released after an error.
-    girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries, { strictUnknownAsError, governanceMode });
+    // emitGIR derives observed effects itself; no caller-supplied effect results are needed.
+    girResult = emitGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode });
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
     if (error && error.diagnosticGate === true && Array.isArray(error.diagnostics) &&
@@ -457,6 +460,7 @@ export async function runCompilerPipeline(source, options = {}) {
 
   const allSevenMaskK3 = driverAllSevenStagesMaskK3(stageMask);
   const allDiagnostics = [
+    ...derivedEffects.diagnostics,
     ...(lexResult.diagnostics ?? []),
     ...(parsed.diagnostics ?? []),
     ...responseDenialDiagnostics,

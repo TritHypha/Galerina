@@ -88,11 +88,13 @@ test("documented section content is preserved in GIR v1 and v2", async () => {
     ["privacy {}", [["privacy:block", []]]],
   ];
   for (const [extra, expected] of cases) {
-    const c = await compile(source(extra));
+    const secure = extra.startsWith("effects ");
+    const text = secure ? source(extra).replace("pure flow kernel", "secure flow kernel") : source(extra);
+    const c = await compile(text);
     const v2 = upgradeGirV1ToV2(c.gir);
     assert.deepEqual(v2.flows[0].contractContent, c.gir.flows[0].contractContent, extra);
     if (expected !== null) assert.deepEqual(sections(c.gir), expected, extra);
-    const flowNode = c.ast.children.find(n => n.kind === "pureFlowDecl");
+    const flowNode = c.ast.children.find(n => n.kind === (secure ? "secureFlowDecl" : "pureFlowDecl"));
     assert.equal(verifyGirV2ContractContent({ program: c.ast, flowNode, gir: v2 }).verdict, 1, extra);
   }
   for (const effect of ["network.*", "*"]) {

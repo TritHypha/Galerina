@@ -83,3 +83,17 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 62: effects derived from the calls in the program body.
+pure flow dpDerivedEffectsK3(derivedCheck: Int) -> Int
+contract {
+  intent { "Release GIR only when every derived effect is permitted by its flow and compute context." }
+  effects {}
+}
+{
+  match derivedCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}
