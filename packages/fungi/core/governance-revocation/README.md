@@ -172,6 +172,9 @@ This is a one-time setup by the administrator. The root private keys stay offlin
    [the protected certificate service](../certificate-service/README.md) for
    setup and combined approval. Developers on the same account connect
    automatically through authenticated default callers.
+   For initial activation, the [two-step activation procedure](../certificate-service/README.md#two-step-activation)
+   replaces these manual steps. After activation, the CLI starts the service
+   automatically when a certificate is requested.
    The older `program-signing.mjs serve` command is disabled, and clients never
    fall back to it.
 

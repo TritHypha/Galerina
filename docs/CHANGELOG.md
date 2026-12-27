@@ -6,6 +6,8 @@ All notable changes to this app should be documented here.
 
 ### Added
 
+- Added resumable two-step activation for the protected certificate service, a standalone offline approval signer, and automatic on-demand startup of the activated service by the CLI. See [the protected certificate service](../packages/fungi/core/certificate-service/README.md#two-step-activation).
+
 - Added the first canonical SLIDE R1 semantic-body implementation: a `.fungi`
   encoder for the exact frozen fixture and a separately pinned `.fungi`
   reference-vector validator plus an independently implemented structural

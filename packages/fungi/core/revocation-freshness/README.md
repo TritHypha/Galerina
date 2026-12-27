@@ -154,6 +154,8 @@ a replacement or signs a list itself.
 
 ### Initial setup with one offline approval
 
+For initial activation, use the [two-step activation procedure](../certificate-service/README.md#two-step-activation). The setup command prepares all three protected issuer keys and exports one approval request. After offline signing, the activate command installs the delegations and creates the first fresh revocation list while preserving existing revocations. The CLI then starts the protected service automatically when needed. The steps below remain available for manual setup.
+
 Perform this setup on a host before configuring external checkpoint storage.
 The delegation itself contains the root-approved baseline of existing
 revocations, so it can start directly from the existing legacy list. No

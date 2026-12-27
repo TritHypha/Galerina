@@ -81,6 +81,8 @@ Strictness is set two ways — a **build mode** (a `build` flag) and a **signing
   error (RD-0234b L4-F1/F2). It is still a *pre-merge signal*, not an artifact build — gate release builds on
   `build --production`, but `check --strict` is no longer weaker than production for security errors.
 
+**Protected certificate service** — activate it with the [two-step activation procedure](../packages/fungi/core/certificate-service/README.md#two-step-activation). The `setup` command prepares protected issuer keys and exports one request for offline root approval; the `activate` command verifies that approval, installs the delegations, and creates the first fresh revocation list. Once activated, the CLI automatically starts the local protected service when a certificate is requested. The automatically started service exits after ten minutes of inactivity. Authentication or delegation failures refuse the request.
+
 **Signing / posture profile** — the `GALERINA_PROFILE` environment variable (not a flag):
 - `GALERINA_PROFILE=production` — fail-secure signing/runtime posture (distrust host time/RNG, require
   attestation, mandate hybrid signing under the certified profile). Set it in CI/production environments.

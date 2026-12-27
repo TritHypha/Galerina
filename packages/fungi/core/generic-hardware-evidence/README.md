@@ -86,6 +86,8 @@ so readings can also be withheld before the next HWiNFO poll.
 
 To activate a future deployment:
 
+For initial activation, use the [two-step activation procedure](../certificate-service/README.md#two-step-activation). The setup command prepares all three protected issuer keys and exports one approval request. After offline signing, the activate command installs the delegations and creates the first fresh revocation list while preserving existing revocations. The CLI then starts the protected service automatically when needed. The steps below remain available for manual setup.
+
 1. Provision a dedicated issuer in a protected certificate service, with its
    private key in OS-protected storage outside the repository. Do not distribute
    that private key to developers.
