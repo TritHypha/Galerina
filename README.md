@@ -259,7 +259,7 @@ The living project route is maintained in the [canonical roadmap](docs/ROADMAP.m
 - Repository-wide closure is not inferred from focused package or chart checks.
 - “Self-hosting” here means the Fungi product tree can be built from Fungi sources. Full compiler self-hosting and production-authorized self-hosted execution remain open gates.
 
-For exact open tasks, use the [roadmap](docs/ROADMAP.md), [root TODO](docs/TODO.md) and live status command rather than copying their changing detail into this file.
+For current state, known issues and next steps, see [current status](docs/STATUS.md). For exact open tasks and history, use the [roadmap](docs/ROADMAP.md), [root TODO index](docs/TODO.md) and live status command rather than copying their changing detail into this file.
 
 ## Benchmarks
 
