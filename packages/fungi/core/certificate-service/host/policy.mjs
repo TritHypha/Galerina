@@ -2,9 +2,9 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 
 const PINS = Object.freeze({
-  "src/certificate_service.fungi": "f6c4332a12f567a31ca9070af12f0f429048b63cbe67fe33ec6e6515cd739474",
-  "wasm/certificate_service.wat": "3151e82c67871c61982f104dbeb38b9f06f4fe51c8aef572879880a361b4aff5",
-  "wasm/certificate_service.wasm": "aba59cf0e13a352a970e268277b47669615c3468fb7d8a4aff070f51680c6f30",
+  "src/certificate_service.fungi": "db36b2d71a2c8574a8466425e568ad1f9d24bef3dc0c3fb079cfecec736e2576",
+  "wasm/certificate_service.wat": "35e0bacea6859f36379a5c5f3ec25d2012bdb7bc9fb264d42dd6e390ad52d0b3",
+  "wasm/certificate_service.wasm": "319160173c46f27e516f99c1c6d3e7823992fa4a8eea079ce81399b8e8cf7375",
 });
 
 export function loadCertificateServicePolicy() {

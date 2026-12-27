@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createPublicKey } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { initializeProtectedDirectory } from "./storage.mjs";
+import { checkProtectedDirectory, initializeProtectedDirectory } from "./storage.mjs";
 import {
   approvalDraftBytes, attachApproval, createCallerKey, createCertificateServiceManager,
   loadCallerKey, requestCertificateService, startCertificateService, writeServiceOutput,
@@ -17,6 +17,8 @@ import {
 } from "./client.mjs";
 
 const commands = {
+  setup: ["--state", "--root", "--audience", "--days", "--out"],
+  activate: ["--state", "--root", "--approval", "--ed25519", "--mldsa"],
   init: ["--state", "--root"],
   provision: ["--state", "--root", "--purpose"],
   public: ["--state", "--root", "--out-dir"],
@@ -55,7 +57,24 @@ async function main(args) {
   const state = () => opts.state ?? defaultCertificateConnection("program").directory;
   const manager = () => createCertificateServiceManager({ root, directory: state() });
 
-  if (command === "init") {
+  if (command === "setup") {
+    const { prepareCertificateSetup } = await import("./setup.mjs");
+    const days = opts.days === undefined ? undefined : (/^[0-9]+$/.test(opts.days) ? Number(opts.days) : -1);
+    print(await prepareCertificateSetup({
+      root, ...(opts.state !== undefined ? { directory: path.resolve(opts.state) } : {}),
+      ...(opts.audience !== undefined ? { audience: opts.audience } : {}),
+      ...(days !== undefined ? { days } : {}),
+      ...(opts.out !== undefined ? { out: opts.out } : {}),
+    }));
+  } else if (command === "activate") {
+    const { activateCertificateSetup } = await import("./setup.mjs");
+    print(await activateCertificateSetup({
+      root, ...(opts.state !== undefined ? { directory: path.resolve(opts.state) } : {}),
+      ...(opts.approval !== undefined ? { approval: opts.approval } : {}),
+      ...(opts.ed25519 !== undefined ? { ed25519: opts.ed25519 } : {}),
+      ...(opts.mldsa !== undefined ? { mldsa: opts.mldsa } : {}),
+    }));
+  } else if (command === "init") {
     print({ initialized: opts.state === undefined
       ? initializeDefaultCertificateService(root)
       : initializeProtectedDirectory(opts.state, root) });
@@ -123,9 +142,15 @@ async function main(args) {
     if (fs.existsSync(out)) throw new Error("output already exists");
     const caller = need("caller");
     const callerPrivateKey = await loadCallerKey({ directory: need("caller-state"), caller });
+    const purpose = need("purpose");
+    const payload = read("payload");
+    const directory = state();
+    const { ensureCertificateService } = await import("./autostart.mjs");
+    checkProtectedDirectory(directory, root);
+    await ensureCertificateService({ root, directory });
     const result = await requestCertificateService({
-      root, directory: state(), caller, callerPrivateKey,
-      purpose: need("purpose"), payload: read("payload"),
+      root, directory, caller, callerPrivateKey,
+      purpose, payload,
     });
     writeServiceOutput(root, out, JSON.stringify(result, null, 2) + "\n");
     print({ written: out });

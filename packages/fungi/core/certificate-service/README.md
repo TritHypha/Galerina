@@ -82,7 +82,84 @@ The older unauthenticated `program-signing.mjs serve` command and
 `startProgramCertificateServer()` are disabled. Both direct users to this
 service. No client falls back to the older service.
 
-## Remaining activation steps
+## Two-step activation
+
+Slice 82 combines initial activation into two commands on the development
+machine, with one offline approval between them. Run these from the Galerina
+repository root.
+
+1. Prepare the protected issuer keys and export the approval request:
+
+   ```sh
+   node packages/fungi/core/certificate-service/host/cli.mjs setup --root .
+   ```
+
+   This creates or reuses the default protected directories, prepares three
+   separate issuer keys and the two default caller keys, and writes
+   `galerina-approval-request.json` in the account home directory. The program
+   issuer defaults to the `production` audience. Delegations last 30 days by
+   default. Optional settings are `--audience development`, `--days <1-90>`,
+   `--out <file-outside-repository>`, and `--state <absolute-service-directory>`.
+   Repeating the command reuses existing keys and the same request. If the
+   request expires before activation begins, repeating setup exports a new
+   request using the same keys.
+
+2. Copy that request and the standalone
+   `packages/fungi/core/certificate-service/host/offline-sign.mjs` script to the
+   offline machine. The script needs Node.js 24 with ML-DSA-65 support and uses
+   no network. Review the request:
+
+   ```sh
+   node offline-sign.mjs review galerina-approval-request.json
+   ```
+
+   Check every issuer, purpose, audience, expiry date, and existing revocation.
+   Compare the request SHA-256 with the value printed by setup. Then sign:
+
+   ```sh
+   node offline-sign.mjs sign galerina-approval-request.json <offline-root-ed25519-key> <offline-root-mldsa65-key> galerina-approval.json
+   ```
+
+   Type `approve` when prompted. The script reads both root keys only after
+   confirmation and writes one approval file containing only public data and
+   signatures. It does not overwrite an existing output file.
+
+   If the offline root keys are encrypted, or if you prefer OpenSSL, extract
+   the signing bytes and sign them separately:
+
+   ```sh
+   node offline-sign.mjs extract galerina-approval-request.json approval.signbytes
+   openssl pkeyutl -sign -rawin -inkey <offline-root-ed25519-key> -in approval.signbytes -out approval.ed25519.sig
+   openssl pkeyutl -sign -rawin -inkey <offline-root-mldsa65-key> -in approval.signbytes -out approval.mldsa65.sig
+   ```
+
+3. Copy only `galerina-approval.json` back to the account home directory on the
+   development machine, then activate:
+
+   ```sh
+   node packages/fungi/core/certificate-service/host/cli.mjs activate --root .
+   ```
+
+   Use `--approval <file>` for a different location. For the OpenSSL alternative,
+   use `activate --root . --ed25519 <file> --mldsa <file>`.
+   Activation verifies both root signatures before installing anything. It
+   installs the three delegations and the program-delegation requirement,
+   creates the first fresh version 2 revocation list while preserving existing
+   revocations, and records the revocation checkpoint. It refuses to replace
+   conflicting delegations. If interrupted, run the same command again.
+   No trust anchor is changed.
+
+After activation, the CLI starts the local protected service automatically when
+a program or hardware certificate is requested and the service is not running.
+Concurrent clients share one service. An automatically started service exits
+after ten minutes without connections, and the next request starts it again.
+An invalid authentication response or a service for another project causes
+refusal. No operating-system service is installed.
+
+The activated governance files are local changes. Review and commit them only
+when the deployment holds allow it.
+
+## Manual activation steps retained for existing installations
 
 Nothing in this change creates production keys, signs governance files, changes
 trust anchors, or installs or starts a persistent service. Activation requires
@@ -206,6 +283,6 @@ use the independent root denial procedure in
 ```sh
 node packages/fungi/core/certificate-service/wasm/build-wasm.mjs
 node galerina.mjs check packages/fungi/core/certificate-service/src/certificate_service.fungi --strict-types --strict-governance
-node --test --test-concurrency=1 packages/fungi/core/certificate-service/tests/certificate-service.test.mjs packages/fungi/core/certificate-service/tests/protected-routing.test.mjs
+node --test --test-concurrency=1 packages/fungi/core/certificate-service/tests/certificate-service.test.mjs packages/fungi/core/certificate-service/tests/protected-routing.test.mjs packages/fungi/core/certificate-service/tests/setup.test.mjs
 node galerina.mjs test packages/fungi/core/certificate-service/src/certificate_service.fungi --mutations
 ```

@@ -1,5 +1,6 @@
 // Client connections to the authenticated protected certificate service.
 // Configuration contains only paths and caller names, never keys.
+import fs from "node:fs";
 import os from "node:os";
 import { generateKeyPairSync, createPrivateKey } from "node:crypto";
 import path from "node:path";
@@ -82,33 +83,42 @@ export async function prepareDefaultCertificateCallers({
       const { caller } = defaultCertificateConnection(purpose, dir);
       const entry = "caller-" + caller;
       const marker = path.join(dir, "automatic-" + purpose + ".initialized");
+      const pending = path.join(dir, "automatic-" + purpose + ".pending");
       const existing = manager.callers().find(c => c.id === caller);
-      const exists = await callers.exists(entry);
+      let exists = await callers.exists(entry);
+      const markerText = "galerina.certificate-service.automatic/v1\n";
+      if (present(pending) && checkProtectedFile(pending).toString("utf8") !== markerText) {
+        fail("invalid default caller setup record: " + caller);
+      }
       if (!present(marker)) {
         if (existing || exists) fail("default caller already exists without automatic setup record: " + caller);
-        writeExclusive(marker, "galerina.certificate-service.automatic/v1\n");
+        if (!present(pending)) writeExclusive(pending, markerText);
+        writeExclusive(marker, markerText);
+      } else if (checkProtectedFile(marker).toString("utf8") !== markerText) {
+        fail("invalid default caller setup record: " + caller);
+      }
+      const resuming = present(pending);
+      if (!exists && !existing && resuming) {
         const pair = generateKeyPairSync("ed25519");
         const secret = pair.privateKey.export({ type: "pkcs8", format: "der" });
         try { await callers.create(entry, secret); }
         finally { secret.fill(0); }
-        await manager.registerCaller({
-          id: caller,
-          publicKey: pair.publicKey.export({ type: "spki", format: "der" }).toString("base64"),
-          purposes: [service.PURPOSES[purpose]],
-        });
-      } else {
-        if (!existing || !exists) fail("default caller setup is incomplete or missing: " + caller);
-        const secret = await callers.load(entry);
-        let publicKey;
-        try {
-          publicKey = createPublicKey(createPrivateKey({ key: secret, format: "der", type: "pkcs8" }))
-            .export({ type: "spki", format: "der" }).toString("base64");
-        } finally { secret.fill(0); }
-        if (existing.publicKey !== publicKey ||
-            existing.purposes.length !== 1 || existing.purposes[0] !== service.PURPOSES[purpose]) {
-          fail("default caller registration does not match: " + caller);
-        }
+        exists = true;
       }
+      if (!exists || (!existing && !resuming)) fail("default caller setup is incomplete or missing: " + caller);
+      const secret = await callers.load(entry);
+      let publicKey;
+      try {
+        publicKey = createPublicKey(createPrivateKey({ key: secret, format: "der", type: "pkcs8" }))
+          .export({ type: "spki", format: "der" }).toString("base64");
+      } finally { secret.fill(0); }
+      if (!existing) {
+        await manager.registerCaller({ id: caller, publicKey, purposes: [service.PURPOSES[purpose]] });
+      } else if (existing.publicKey !== publicKey ||
+          existing.purposes.length !== 1 || existing.purposes[0] !== service.PURPOSES[purpose]) {
+        fail("default caller registration does not match: " + caller);
+      }
+      if (resuming) fs.unlinkSync(pending);
     }
   });
 }
@@ -196,10 +206,20 @@ export async function requestProtectedCertificate({ root, purpose, payload, conn
   checkProtectedDirectory(c.callerDirectory, root);
   const service = await import("./index.mjs");
   const callerPrivateKey = await service.loadCallerKey({ directory: c.callerDirectory, caller: c.caller });
-  return service.requestCertificateService({
+  const automatic = await import("./autostart.mjs");
+  const request = () => service.requestCertificateService({
     root, directory: c.directory, caller: c.caller, callerPrivateKey,
     purpose: service.PURPOSES[purpose], payload,
   });
+  await automatic.ensureCertificateService({ root, directory: c.directory });
+  try { return await request(); }
+  catch (e) {
+    // Retry only when no connection was made, for example if an idle service
+    // stopped between the readiness check and the request.
+    if (e?.connectionUnavailable !== true || !automatic.hasCertificateActivation(c.directory)) throw e;
+    await automatic.ensureCertificateService({ root, directory: c.directory });
+    return request();
+  }
 }
 
 export function createProtectedHardwareIssuer({ root, authority, connection }) {

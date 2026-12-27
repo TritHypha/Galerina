@@ -418,10 +418,86 @@ export function createCertificateServiceManager({ root, directory, storage }) {
     };
   }
 
+  // Resumable setup reuses every existing protected issuer key. A missing
+  // public record is reconstructed from the existing private key.
+  async function prepareIssuers({ createMissing = false, expected = {}, onCreated = () => {} } = {}) {
+    const pin = renewalRoot(root);
+    const out = {};
+    for (const name of Object.keys(PURPOSES)) {
+      const file = path.join(dir, "issuer-" + name + ".public.json");
+      const hasPublic = present(file);
+      const hasSecret = await store.exists("issuer-" + name);
+      if (hasPublic && !hasSecret) fail("issuer private key is missing; refusing to replace it: " + name);
+      if (!hasPublic && !hasSecret) {
+        if (Object.hasOwn(expected, name)) fail("previously prepared issuer key is missing; refusing to replace it: " + name);
+        if (!createMissing) fail("issuer key is not provisioned: " + name);
+        await provision(name);
+      }
+      const secret = await store.load("issuer-" + name);
+      let publicKey;
+      try {
+        const privateKey = createPrivateKey({ key: secret, format: "der", type: "pkcs8" });
+        if (privateKey.asymmetricKeyType !== "ed25519") fail("invalid stored issuer key: " + name);
+        publicKey = createPublicKey(privateKey);
+      } finally { secret.fill(0); }
+      const record = {
+        schema: "galerina.certificate-service-public/v1", purpose: PURPOSES[name],
+        keyId: keyIdOf(publicKey), publicKey: publicText(publicKey),
+      };
+      if (present(file)) {
+        if (approvalCanonical(publicRecord(dir, name)) !== approvalCanonical(record)) {
+          fail("stored private key does not match its public record: " + name);
+        }
+      } else {
+        writeExclusive(file, json(record));
+      }
+      if (record.keyId === keyIdOf(pin.ed)) fail("issuer key must differ from the root");
+      if (Object.hasOwn(expected, name) && expected[name] !== record.publicKey) {
+        fail("issuer key changed since setup: " + name);
+      }
+      out[name] = record;
+      onCreated(name, record);
+    }
+    for (const name of Object.keys(PURPOSES)) {
+      if (!separated(name, out[name])) fail("issuer keys must be separate");
+    }
+    return out;
+  }
+
+  async function createInitialRevocations() {
+    const current = delegation("revocation");
+    const secret = await store.load("issuer-revocation");
+    let privateKey;
+    try { privateKey = createPrivateKey({ key: secret, format: "der", type: "pkcs8" }); }
+    finally { secret.fill(0); }
+    if (publicText(createPublicKey(privateKey)) !== current.record.publicKey) {
+      fail("stored private key does not match its public record");
+    }
+    const again = delegation("revocation");
+    const separate = separated("revocation", again.record) ? 1 : 0;
+    const fresh = again.digest === current.digest && checkRollback("revocation", again) ? 1 : 0;
+    if (loadCertificateServicePolicy().certificateServiceRequestK3(1, 1, 1, separate, fresh) !== 1) {
+      fail("authorization changed before signing");
+    }
+    return renewDelegatedRevocations(root, privateKey, {});
+  }
+
+  function verifyActiveDelegations() {
+    const out = {};
+    for (const name of Object.keys(PURPOSES)) {
+      const current = delegation(name);
+      if (!separated(name, current.record) || !checkRollback(name, current)) {
+        fail("active delegation is not separate or was rolled back: " + name);
+      }
+      out[name] = current.digest;
+    }
+    return out;
+  }
+
   return Object.freeze({
     root, directory: dir, binding, provision, publicKeys, registerCaller, disableCaller,
     callers: () => structuredClone(readCallers(dir)),
-    handle, draftApproval,
+    handle, draftApproval, prepareIssuers, createInitialRevocations, verifyActiveDelegations,
   });
 }
 
@@ -491,10 +567,14 @@ export async function startCertificateService(options) {
   }
   let queue = Promise.resolve();
   const sockets = new Set();
+  let lastActivity = Date.now();
+  let idleTimer;
+  let closing = false;
   const server = net.createServer(socket => {
-    if (sockets.size >= 32) { socket.destroy(); return; }
+    if (closing || sockets.size >= 32) { socket.destroy(); return; }
+    lastActivity = Date.now();
     sockets.add(socket);
-    socket.on("close", () => sockets.delete(socket));
+    socket.on("close", () => { sockets.delete(socket); lastActivity = Date.now(); });
     socket.on("error", () => {});
     socket.setTimeout(30000, () => socket.destroy());
     const challenge = randomBytes(32).toString("hex");
@@ -521,14 +601,66 @@ export async function startCertificateService(options) {
       resolve();
     });
   });
+
   if (process.platform !== "win32") fs.chmodSync(endpoint, 0o600);
-  return Object.freeze({
-    endpoint,
-    async close() {
-      for (const socket of sockets) socket.destroy();
-      await new Promise(resolve => server.close(resolve));
-      await queue;
-    },
+  let closed;
+  const close = () => {
+    if (!closed) {
+      closing = true;
+      if (idleTimer !== undefined) clearInterval(idleTimer);
+      closed = (async () => {
+        for (const socket of sockets) socket.destroy();
+        await new Promise(resolve => server.close(resolve));
+        await queue;
+      })();
+    }
+    return closed;
+  };
+  if (options.idleTimeoutMs !== undefined) {
+    const idle = options.idleTimeoutMs;
+    if (!Number.isSafeInteger(idle) || idle < 100) fail("invalid service idle timeout");
+    idleTimer = setInterval(() => {
+      if (sockets.size === 0 && Date.now() - lastActivity >= idle) void close();
+    }, Math.min(1000, Math.max(50, Math.floor(idle / 4))));
+  }
+  return Object.freeze({ endpoint, close });
+}
+
+// Inspect the local endpoint without sending a signed request.
+export function probeCertificateService(root, directory) {
+  const endpoint = certificateServiceEndpoint(directory);
+  const binding = rootBinding(root);
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection(endpoint);
+    let buffer = Buffer.alloc(0);
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      if (error) reject(error); else resolve(value);
+    };
+    socket.setTimeout(5000, () => finish(new Error("certificate service timed out")));
+    socket.on("error", e => {
+      if (e.code === "ENOENT" || e.code === "ECONNREFUSED") finish(undefined, "unavailable");
+      else finish(new Error("certificate service unavailable: " + e.message));
+    });
+    socket.on("close", () => finish(new Error("certificate service closed without a response")));
+    socket.on("data", chunk => {
+      try {
+        buffer = Buffer.concat([buffer, chunk]);
+        if (buffer.length > 4096) fail("invalid service challenge");
+        const end = buffer.indexOf(10);
+        if (end < 0) return;
+        const message = JSON.parse(buffer.subarray(0, end).toString("utf8"));
+        exact(message, ["challenge", "binding"]);
+        if (end !== buffer.length - 1 || typeof message.challenge !== "string" ||
+            !/^[0-9a-f]{64}$/.test(message.challenge) || message.binding !== binding) {
+          fail("invalid service challenge");
+        }
+        finish(undefined, "running");
+      } catch (e) { finish(e); }
+    });
   });
 }
 
@@ -548,7 +680,11 @@ export async function requestCertificateService({ root, directory, caller, calle
       if (error) reject(error); else resolve(value);
     };
     socket.setTimeout(30000, () => finish(new Error("certificate service timed out")));
-    socket.on("error", e => finish(new Error("certificate service unavailable: " + e.message)));
+    socket.on("error", e => {
+      const error = new Error("certificate service unavailable: " + e.message);
+      if (!sent && (e.code === "ENOENT" || e.code === "ECONNREFUSED")) error.connectionUnavailable = true;
+      finish(error);
+    });
     socket.on("close", () => finish(new Error("certificate service closed without a response")));
     socket.on("data", chunk => {
       try {
