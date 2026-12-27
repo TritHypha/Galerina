@@ -30,20 +30,22 @@
     "nabPassiveThermalGateK3",
     "nabSlice94AdmissionK3",
     "nabRuntimeThermalPollGateK3",
-    "nabSlice96AdmissionK3"
+    "nabSlice96AdmissionK3",
+    "nabForcedKillNoAllowK3",
+    "nabSlice97SupervisionGateK3"
   ],
   "artifacts": {
     "src/native_aot_backend.fungi": {
-      "bytes": 18019,
-      "sha256": "6806b96f2a9a0941a346505bdb718f3271577b1b523e894de4e81256cce0ead2"
+      "bytes": 19081,
+      "sha256": "f03703405348b59271df45e3f8319aeda657438d1cf1ba5268e524ee05b09ca6"
     },
     "wasm/native_aot_backend.wat": {
-      "bytes": 25648,
-      "sha256": "5c04991d0612ae8ae9bf24169f3aff23250edcd05e1bbf63fb5f69600d2fdc3e"
+      "bytes": 26778,
+      "sha256": "addacd6f2b5f9908051acfce484303fcf0ff46287f1ee1a8aaf80c9880392a9c"
     },
     "wasm/native_aot_backend.wasm": {
-      "bytes": 2227,
-      "sha256": "b4bd28484c1b467a5f913b09d6fabb88fd289791cd2999e3317213336a995192"
+      "bytes": 2348,
+      "sha256": "070c1320751ab89931e711f29ab716666cf9fd631c9504191ba9a4b405252c7d"
     }
   }
 }

@@ -12,7 +12,12 @@ use crate::ir::{
 use crate::thermal::{verify_passive_thermal_reading, TrustedThermalConfig};
 use crate::trampoline::{run_native_code_wx, MAX_CODE_BYTES, MAX_STACK_LIMIT_BYTES};
 use serde_json::{json, Value};
-use std::io::{self, Read};
+use std::fs;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const MAX_STDIN_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_VECTORS: usize = 256;
@@ -28,6 +33,42 @@ fn fail_k3(k3_verdict: i32, msg: String) -> Value {
         "max_code_bytes": MAX_CODE_BYTES,
         "max_stack_limit_bytes": MAX_STACK_LIMIT_BYTES,
     })
+}
+
+fn fail_k3_supervised(
+    k3_verdict: i32,
+    msg: String,
+    supervisor_polls: usize,
+    cooperative_stop_used: bool,
+    hard_kill_fallback_used: bool,
+    secret_erasure_verified: bool,
+    secret_erasure_mode: &str,
+) -> Value {
+    json!({
+        "ok": false,
+        "k3_verdict": k3_verdict,
+        "rust_self_verified": false,
+        "rust_self_supervised": true,
+        "supervisor_polls": supervisor_polls,
+        "cooperative_stop_used": cooperative_stop_used,
+        "hard_kill_fallback_used": hard_kill_fallback_used,
+        "secret_erasure_verified": secret_erasure_verified,
+        "secret_erasure_mode": secret_erasure_mode,
+        "error": msg,
+        "cranelift_version": CRANELIFT_VERSION,
+        "max_code_bytes": MAX_CODE_BYTES,
+        "max_stack_limit_bytes": MAX_STACK_LIMIT_BYTES,
+    })
+}
+
+#[derive(Debug, Clone)]
+struct CliOptions {
+    thermal_config: TrustedThermalConfig,
+    worker_internal: bool,
+    stop_signal_file: Option<String>,
+    thermal_feed_file: Option<String>,
+    supervisor_poll_ms: u64,
+    stop_grace_ms: u64,
 }
 
 fn verify_binding_envelope(
@@ -111,7 +152,7 @@ fn verify_binding_envelope(
     Ok(())
 }
 
-fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
+fn run_request(req: &Value, thermal_config: &TrustedThermalConfig, stop_signal_file: Option<&str>) -> Value {
     let mode = match req.get("mode").and_then(|v| v.as_str()) {
         Some(m) => m,
         None => return fail_k3(-1, "missing mode".to_string()),
@@ -224,6 +265,26 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
             let mut results = Vec::with_capacity(vectors.len());
             let mut runtime_thermal_polls: usize = 1; // pre-execution verified sample
             for (idx, vec_val) in vectors.iter().enumerate() {
+                // Slice 97: Cooperative stop check between every bounded W^X vector.
+                // Every completed vector already ran Cranelift all-exit gir.scrub + readback-zero;
+                // clearing results & returning cleanly gives verified cooperative secret erasure.
+                if let Some(stop_path) = stop_signal_file {
+                    if Path::new(stop_path).exists() {
+                        results.clear();
+                        return json!({
+                            "ok": false,
+                            "k3_verdict": 0,
+                            "rust_self_verified": true,
+                            "cooperative_stop_scrub_verified": compiled.scrub_readback_verified,
+                            "secret_erasure_verified": compiled.scrub_readback_verified,
+                            "secret_erasure_mode": "verified_all_exit_scrub",
+                            "error": format!("cooperative thermal stop acknowledged before vector {} with verified secret erasure", idx),
+                            "cranelift_version": CRANELIFT_VERSION,
+                            "max_code_bytes": MAX_CODE_BYTES,
+                            "max_stack_limit_bytes": MAX_STACK_LIMIT_BYTES,
+                        });
+                    }
+                }
                 // Slice 96: Re-verify authenticated thermal reading before EVERY vector execution
                 // (checking both explicit mid_thermal_readings[idx] and live wall-clock freshness).
                 if let Some(mid_arr) = mid_readings_opt {
@@ -274,7 +335,12 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
                     };
                     args.push(n);
                 }
-                match run_native_code_wx(&compiled.code, fuel, &args) {
+                let exec_res = run_native_code_wx(&compiled.code, fuel, &args);
+                // Explicitly zero argument buffer after every vector call.
+                for slot in args.iter_mut() {
+                    *slot = 0;
+                }
+                match exec_res {
                     Ok(r) => results.push(r.to_json()),
                     Err(e) => {
                         results.clear();
@@ -343,11 +409,18 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
     }
 }
 
-fn parse_trusted_thermal_config() -> Result<TrustedThermalConfig, String> {
-    let mut trusted_sensor_pubkey_hex: Option<String> = std::env::var("GALERINA_TRUSTED_SENSOR_PUBKEY_HEX")
-        .ok()
-        .filter(|s| !s.is_empty());
+fn parse_cli_options() -> Result<CliOptions, String> {
+    let mut trusted_sensor_pubkey_hex: Option<String> =
+        std::env::var("GALERINA_TRUSTED_SENSOR_PUBKEY_HEX")
+            .ok()
+            .filter(|s| !s.is_empty());
     let mut expected_nonce: Option<String> = None;
+    let mut worker_internal = false;
+    let mut stop_signal_file: Option<String> = None;
+    let mut thermal_feed_file: Option<String> = None;
+    let mut supervisor_poll_ms: u64 = 15;
+    let mut stop_grace_ms: u64 = 200;
+
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -363,19 +436,365 @@ fn parse_trusted_thermal_config() -> Result<TrustedThermalConfig, String> {
                     .ok_or_else(|| "--expected-thermal-nonce requires a value".to_string())?;
                 expected_nonce = Some(val);
             }
+            "--worker-internal" => {
+                worker_internal = true;
+            }
+            "--stop-signal-file" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--stop-signal-file requires a path".to_string())?;
+                stop_signal_file = Some(val);
+            }
+            "--thermal-feed-file" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--thermal-feed-file requires a path".to_string())?;
+                thermal_feed_file = Some(val);
+            }
+            "--supervisor-poll-ms" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--supervisor-poll-ms requires an integer".to_string())?;
+                let parsed: u64 = val
+                    .parse()
+                    .map_err(|_| "--supervisor-poll-ms must be a positive integer".to_string())?;
+                supervisor_poll_ms = parsed.clamp(5, 500);
+            }
+            "--stop-grace-ms" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--stop-grace-ms requires an integer".to_string())?;
+                let parsed: u64 = val
+                    .parse()
+                    .map_err(|_| "--stop-grace-ms must be a positive integer".to_string())?;
+                stop_grace_ms = parsed.clamp(20, 2000);
+            }
             other => {
                 return Err(format!("unsupported CLI argument: {}", other));
             }
         }
     }
-    Ok(TrustedThermalConfig {
-        trusted_sensor_pubkey_hex,
-        expected_nonce,
+    Ok(CliOptions {
+        thermal_config: TrustedThermalConfig {
+            trusted_sensor_pubkey_hex,
+            expected_nonce,
+        },
+        worker_internal,
+        stop_signal_file,
+        thermal_feed_file,
+        supervisor_poll_ms,
+        stop_grace_ms,
     })
 }
 
+fn read_thermal_feed_file(path: &str) -> Result<Option<Value>, IrError> {
+    let content = match fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(_) => return Ok(None),
+    };
+    let trimmed = content.trim();
+    if trimmed.is_empty() || trimmed == "null" {
+        return Ok(None);
+    }
+    let parsed: Value = serde_json::from_str(trimmed)
+        .map_err(|_| IrError::Deny("thermal_feed_file contains invalid JSON".to_string()))?;
+    if parsed.is_null() {
+        return Ok(None);
+    }
+    Ok(Some(parsed))
+}
+
+fn verify_supervisor_thermal_sample(
+    req: &Value,
+    opts: &CliOptions,
+) -> Result<(), IrError> {
+    if let Some(ref feed_path) = opts.thermal_feed_file {
+        let sample = read_thermal_feed_file(feed_path)?;
+        verify_passive_thermal_reading(sample.as_ref(), true, &opts.thermal_config)?;
+        Ok(())
+    } else {
+        verify_passive_thermal_reading(req.get("thermal_reading"), true, &opts.thermal_config)?;
+        Ok(())
+    }
+}
+
+/// Slice 97: Mandatory self-supervising parent process for direct compile_and_run invocations.
+/// Spawns an isolated W^X worker child (--worker-internal), actively polls signed thermal
+/// safety during execution, prefers cooperative stop with verified secret erasure first,
+/// falls back to bounded hard kill (honestly reporting secret_erasure_verified: false),
+/// and never releases results from any stopped run.
+fn run_self_supervised_compile_and_run(raw_input: &str, req: &Value, opts: &CliOptions) -> Value {
+    // 1. Pre-execution authenticated thermal check before spawning any worker child.
+    let mut supervisor_polls: usize = 1;
+    if let Err(e) = verify_passive_thermal_reading(req.get("thermal_reading"), true, &opts.thermal_config) {
+        return fail_k3_supervised(
+            e.k3_verdict(),
+            format!("supervisor pre-execution thermal stop: {}", e.message()),
+            supervisor_polls,
+            false,
+            false,
+            true,
+            "not_started_no_secrets_loaded",
+        );
+    }
+
+    // 2. Prepare per-run cooperative stop signal path (reuse external one if provided).
+    let (stop_path, owned_stop_file): (PathBuf, bool) = match opts.stop_signal_file {
+        Some(ref p) => (PathBuf::from(p), false),
+        None => {
+            let ts = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let fname = format!("galerina-s97-stop-{}-{}.flag", std::process::id(), ts);
+            (std::env::temp_dir().join(fname), true)
+        }
+    };
+    let stop_path_str = stop_path.to_string_lossy().to_string();
+
+    let exe = match std::env::current_exe() {
+        Ok(p) => p,
+        Err(e) => {
+            return fail_k3_supervised(
+                -1,
+                format!("supervisor failed to locate executable: {}", e),
+                supervisor_polls,
+                false,
+                false,
+                true,
+                "not_started_no_secrets_loaded",
+            );
+        }
+    };
+
+    let mut cmd = Command::new(&exe);
+    cmd.arg("--worker-internal")
+        .arg("--stop-signal-file")
+        .arg(&stop_path_str);
+    if let Some(ref pubhex) = opts.thermal_config.trusted_sensor_pubkey_hex {
+        cmd.arg("--trusted-sensor-pubkey-hex").arg(pubhex);
+    }
+    if let Some(ref exp_nonce) = opts.thermal_config.expected_nonce {
+        cmd.arg("--expected-thermal-nonce").arg(exp_nonce);
+    }
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            return fail_k3_supervised(
+                -1,
+                format!("supervisor failed to spawn isolated worker: {}", e),
+                supervisor_polls,
+                false,
+                false,
+                true,
+                "not_started_no_secrets_loaded",
+            );
+        }
+    };
+    let worker_pid = child.id();
+
+    if let Some(mut child_stdin) = child.stdin.take() {
+        if let Err(e) = child_stdin.write_all(raw_input.as_bytes()) {
+            let _ = child.kill();
+            let _ = child.wait();
+            if owned_stop_file {
+                let _ = fs::remove_file(&stop_path);
+            }
+            return fail_k3_supervised(
+                -1,
+                format!("supervisor failed to write worker stdin: {}", e),
+                supervisor_polls,
+                false,
+                true,
+                false,
+                "forced_kill_os_reclaim_unverified",
+            );
+        }
+    }
+
+    // Drain child stdout on a helper thread so the pipe never deadlocks during supervision.
+    let child_stdout = child.stdout.take();
+    let stdout_handle = thread::spawn(move || -> Vec<u8> {
+        let mut out = Vec::new();
+        if let Some(mut reader) = child_stdout {
+            let _ = reader.read_to_end(&mut out);
+        }
+        out
+    });
+
+    // 3. Active supervision loop while the isolated W^X worker child is executing.
+    let mut stop_triggered = false;
+    let mut stop_k3: i32 = 0;
+    let mut stop_reason = String::new();
+    let mut stop_started_at: Option<Instant> = None;
+    let mut hard_kill_fallback_used = false;
+    let overall_start = Instant::now();
+
+    loop {
+        match child.try_wait() {
+            Ok(Some(_status)) => break,
+            Ok(None) => {}
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_handle.join();
+                if owned_stop_file {
+                    let _ = fs::remove_file(&stop_path);
+                }
+                return fail_k3_supervised(
+                    -1,
+                    format!("supervisor wait error: {}", e),
+                    supervisor_polls,
+                    false,
+                    true,
+                    false,
+                    "forced_kill_os_reclaim_unverified",
+                );
+            }
+        }
+
+        if !stop_triggered {
+            supervisor_polls += 1;
+            if let Err(e) = verify_supervisor_thermal_sample(req, opts) {
+                stop_triggered = true;
+                stop_k3 = e.k3_verdict();
+                stop_reason = format!("supervisor mid-execution thermal stop: {}", e.message());
+                stop_started_at = Some(Instant::now());
+                let _ = fs::write(&stop_path, b"STOP\n");
+            } else if !owned_stop_file && stop_path.exists() {
+                // External JS supervisor requested cooperative stop.
+                stop_triggered = true;
+                stop_k3 = 0;
+                stop_reason = "external supervisor cooperative stop requested".to_string();
+                stop_started_at = Some(Instant::now());
+            } else if overall_start.elapsed() > Duration::from_secs(28) {
+                stop_triggered = true;
+                stop_k3 = 0;
+                stop_reason = "supervisor execution timeout".to_string();
+                stop_started_at = Some(Instant::now());
+                let _ = fs::write(&stop_path, b"STOP\n");
+            }
+        } else if let Some(t0) = stop_started_at {
+            if t0.elapsed() >= Duration::from_millis(opts.stop_grace_ms) {
+                hard_kill_fallback_used = true;
+                let _ = child.kill();
+                let _ = child.wait();
+                break;
+            }
+        }
+
+        thread::sleep(Duration::from_millis(opts.supervisor_poll_ms));
+    }
+
+    let raw_worker_out = stdout_handle.join().unwrap_or_default();
+    if owned_stop_file {
+        let _ = fs::remove_file(&stop_path);
+    }
+
+    // 4. If a thermal or external stop occurred, NEVER release results; report erasure honestly!
+    if stop_triggered {
+        let coop_scrub_ok = !hard_kill_fallback_used
+            && serde_json::from_slice::<Value>(&raw_worker_out)
+                .ok()
+                .and_then(|v| v.get("cooperative_stop_scrub_verified").and_then(|b| b.as_bool()))
+                .unwrap_or(false);
+        let (erasure_verified, erasure_mode) = if hard_kill_fallback_used {
+            (false, "forced_kill_os_reclaim_unverified")
+        } else if coop_scrub_ok {
+            (true, "verified_all_exit_scrub")
+        } else {
+            (false, "worker_exited_without_scrub_receipt")
+        };
+        return fail_k3_supervised(
+            stop_k3,
+            stop_reason,
+            supervisor_polls,
+            !hard_kill_fallback_used,
+            hard_kill_fallback_used,
+            erasure_verified,
+            erasure_mode,
+        );
+    }
+
+    // 5. Parse worker output and run mandatory post-execution thermal check before releasing results.
+    let mut worker_resp: Value = match serde_json::from_slice(&raw_worker_out) {
+        Ok(v) => v,
+        Err(e) => {
+            return fail_k3_supervised(
+                -1,
+                format!("supervisor failed to parse worker JSON: {}", e),
+                supervisor_polls,
+                false,
+                false,
+                false,
+                "worker_exited_without_scrub_receipt",
+            );
+        }
+    };
+
+    if worker_resp.get("ok").and_then(|v| v.as_bool()) != Some(true) {
+        if let Some(obj) = worker_resp.as_object_mut() {
+            obj.insert("rust_self_supervised".to_string(), json!(true));
+            obj.insert("supervisor_polls".to_string(), json!(supervisor_polls));
+            obj.insert("cooperative_stop_used".to_string(), json!(false));
+            obj.insert("hard_kill_fallback_used".to_string(), json!(false));
+        }
+        return worker_resp;
+    }
+
+    supervisor_polls += 1;
+    if let Err(e) = verify_supervisor_thermal_sample(req, opts) {
+        // Post-execution thermal stop: worker already completed all-exit scrub before returning,
+        // but we strictly withhold all results!
+        let scrub_ok = worker_resp
+            .get("scrub_readback_verified")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        return fail_k3_supervised(
+            e.k3_verdict(),
+            format!("supervisor post-execution thermal stop (results withheld): {}", e.message()),
+            supervisor_polls,
+            false,
+            false,
+            scrub_ok,
+            if scrub_ok {
+                "verified_all_exit_scrub"
+            } else {
+                "worker_exited_without_scrub_receipt"
+            },
+        );
+    }
+
+    if let Some(obj) = worker_resp.as_object_mut() {
+        let scrub_ok = obj
+            .get("scrub_readback_verified")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        obj.insert("rust_self_supervised".to_string(), json!(true));
+        obj.insert("supervisor_pid".to_string(), json!(std::process::id()));
+        obj.insert("worker_pid".to_string(), json!(worker_pid));
+        obj.insert("supervisor_polls".to_string(), json!(supervisor_polls));
+        obj.insert("cooperative_stop_used".to_string(), json!(false));
+        obj.insert("hard_kill_fallback_used".to_string(), json!(false));
+        obj.insert("secret_erasure_verified".to_string(), json!(scrub_ok));
+        obj.insert(
+            "secret_erasure_mode".to_string(),
+            json!(if scrub_ok {
+                "verified_all_exit_scrub"
+            } else {
+                "worker_exited_without_scrub_receipt"
+            }),
+        );
+    }
+    worker_resp
+}
+
 fn main() {
-    let thermal_config = match parse_trusted_thermal_config() {
+    let opts = match parse_cli_options() {
         Ok(c) => c,
         Err(e) => {
             println!("{}", fail_k3(-1, e));
@@ -412,7 +831,13 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let resp = run_request(&req, &thermal_config);
+
+    let mode = req.get("mode").and_then(|v| v.as_str()).unwrap_or("");
+    let resp = if mode == "compile_and_run" && !opts.worker_internal {
+        run_self_supervised_compile_and_run(&input, &req, &opts)
+    } else {
+        run_request(&req, &opts.thermal_config, opts.stop_signal_file.as_deref())
+    };
     let ok = resp.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
     println!("{}", resp);
     if !ok {

@@ -4,6 +4,7 @@
 // mandatory Slice 87 program-bound VerifiedUnit at every native entry point.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -28,14 +29,14 @@ import {
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 export const NATIVE_AOT_BACKEND_WASM_PIN = Object.freeze({
-  bytes: 2227,
-  sha256: "b4bd28484c1b467a5f913b09d6fabb88fd289791cd2999e3317213336a995192",
+  bytes: 2348,
+  sha256: "070c1320751ab89931e711f29ab716666cf9fd631c9504191ba9a4b405252c7d",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/native_aot_backend.fungi": "6806b96f2a9a0941a346505bdb718f3271577b1b523e894de4e81256cce0ead2",
-  "wasm/native_aot_backend.wat": "5c04991d0612ae8ae9bf24169f3aff23250edcd05e1bbf63fb5f69600d2fdc3e",
+  "src/native_aot_backend.fungi": "f03703405348b59271df45e3f8319aeda657438d1cf1ba5268e524ee05b09ca6",
+  "wasm/native_aot_backend.wat": "addacd6f2b5f9908051acfce484303fcf0ff46287f1ee1a8aaf80c9880392a9c",
   "wasm/native_aot_backend.wasm": NATIVE_AOT_BACKEND_WASM_PIN.sha256,
 });
 
@@ -1659,14 +1660,36 @@ export function executeVerifiedNativeFlow({
     resp.loop_thermal_verified === true ? 1 : -1,
     resp.all_exit_scrub_verified === true ? 1 : -1,
   );
+  const rustSelfSupervised = resp.rust_self_supervised === true;
+  const rustRuntimeVerified = resp.runtime_thermal_verified === true && resp.thermal_signature_verified === true;
+  const secretErasureVerified = resp.secret_erasure_verified === true;
+  const secretErasureMode = typeof resp.secret_erasure_mode === "string"
+    ? resp.secret_erasure_mode
+    : (secretErasureVerified ? "verified_all_exit_scrub" : "worker_exited_without_scrub_receipt");
+  const hardKillFallbackUsed = resp.hard_kill_fallback_used === true;
   const thermalVerdict = wasmPolicy.nabAndK3(
     preThermalVerdict,
-    resp.thermal_verdict === 1 ? 1 : (resp.thermal_verdict === 0 ? 0 : -1),
+    resp.thermal_verdict === 1 && rustRuntimeVerified ? 1 : (resp.thermal_verdict === 0 ? 0 : -1),
   );
-  const verdict = wasmPolicy.nabSlice94AdmissionK3(
+  const slice94Verdict = wasmPolicy.nabSlice94AdmissionK3(
     slice90Verdict,
     cfgGuardVerdict,
     thermalVerdict,
+  );
+  const runtimeThermalVerdict = wasmPolicy.nabRuntimeThermalPollGateK3(
+    preThermalVerdict,
+    rustRuntimeVerified ? 1 : -1,
+    resp.post_thermal_verdict === 1 ? 1 : (resp.post_thermal_verdict === 0 ? 0 : -1),
+    resp.supervisor_polls || resp.runtime_thermal_polls || 0,
+    scrubVerdict,
+    1,
+  );
+  const slice96Verdict = wasmPolicy.nabSlice96AdmissionK3(slice94Verdict, runtimeThermalVerdict);
+  const verdict = wasmPolicy.nabSlice97SupervisionGateK3(
+    slice96Verdict,
+    rustSelfSupervised ? 1 : -1,
+    secretErasureVerified ? 1 : -1,
+    hardKillFallbackUsed ? 1 : 0,
   );
   return Object.freeze({
     ok: verdict === 1,
@@ -1679,6 +1702,14 @@ export function executeVerifiedNativeFlow({
     scrubVerdict,
     cfgGuardVerdict,
     thermalVerdict,
+    runtimeThermalVerdict,
+    rustSelfSupervised,
+    supervisorPid: resp.supervisor_pid || 0,
+    workerPid: resp.worker_pid || 0,
+    supervisorPolls: resp.supervisor_polls || 0,
+    secretErasureVerified,
+    secretErasureMode,
+    hardKillFallbackUsed,
     cfgGuardsVerified: resp.cfg_guards_verified === true,
     rustSelfVerified: resp.rust_self_verified === true,
     hasSecrets: resp.has_secrets === true,
@@ -1794,13 +1825,14 @@ export async function verifyThreeWayNativeParity({
     });
   }
 
-  // Execute all vectors on Cranelift Native W^X trampoline.
-  const nativeRun = executeVerifiedNativeFlow({
+  // Slice 97: Mandatory during-execution thermal supervision on parity native runs by default.
+  const nativeRun = await executeSupervisedNativeFlow({
     girV2,
     ast: pipeOut.ast,
     flowName,
     vectors,
     verifiedUnit,
+    secretParamsByFlow,
     thermalReading: effectiveThermal,
     sensorPublicKey,
     expectedNonce,
@@ -2011,6 +2043,7 @@ export async function executeSupervisedNativeFlow({
   sensorPublicKey = undefined,
   expectedNonce = undefined,
   pollIntervalMs = 25,
+  cooperativeStopGraceMs = 250,
   midThermalReadings = undefined,
   postThermalReading = undefined,
   targetTriple = defaultHostTargetTriple(),
@@ -2027,8 +2060,13 @@ export async function executeSupervisedNativeFlow({
       trampolineVerdict: 0,
       thermalVerdict: 0,
       runtimeThermalVerdict: 0,
+      rustSelfSupervised: false,
       stoppedDuringExecution: false,
+      cooperativeStopUsed: false,
+      hardKillFallbackUsed: false,
       childTerminated: false,
+      secretErasureVerified: true,
+      secretErasureMode: "not_started_no_secrets_loaded",
       pollCount: 0,
       results: Object.freeze([]),
       verifiedUnit: null,
@@ -2038,6 +2076,9 @@ export async function executeSupervisedNativeFlow({
   const effectivePollMs = Number.isInteger(pollIntervalMs) && pollIntervalMs >= 5 && pollIntervalMs <= 1000
     ? pollIntervalMs
     : 25;
+  const effectiveGraceMs = Number.isInteger(cooperativeStopGraceMs) && cooperativeStopGraceMs >= 0 && cooperativeStopGraceMs <= 2000
+    ? cooperativeStopGraceMs
+    : 250;
 
   const samplePassive = () => {
     if (typeof readThermalReading === "function") {
@@ -2061,8 +2102,13 @@ export async function executeSupervisedNativeFlow({
       verdict: preThermalK3,
       thermalVerdict: preThermalK3,
       runtimeThermalVerdict: preThermalK3,
+      rustSelfSupervised: false,
       stoppedDuringExecution: false,
+      cooperativeStopUsed: false,
+      hardKillFallbackUsed: false,
       childTerminated: false,
+      secretErasureVerified: true,
+      secretErasureMode: "not_started_no_secrets_loaded",
       pollCount,
       error: preThermalK3 === -1
         ? "pre-execution thermal hard-stop or invalid sensor signature (K3 -1 DENY)"
@@ -2101,7 +2147,13 @@ export async function executeSupervisedNativeFlow({
   if (!fs.existsSync(bin)) {
     throw new Error("native binary not built: " + bin);
   }
-  const cliArgs = [];
+
+  // Per-run cooperative stop signal file (always cleaned up in finally).
+  const stopSignalPath = path.join(
+    os.tmpdir(),
+    "galerina-s97-js-stop-" + String(process.pid) + "-" + crypto.randomBytes(8).toString("hex") + ".flag",
+  );
+  const cliArgs = ["--stop-signal-file", stopSignalPath];
   if (sensorPublicKey !== undefined && sensorPublicKey !== null) {
     const rawHex = extractEd25519RawPubkeyHex(sensorPublicKey);
     if (rawHex.length === 64) {
@@ -2112,152 +2164,214 @@ export async function executeSupervisedNativeFlow({
     cliArgs.push("--expected-thermal-nonce", expectedNonce);
   }
 
-  // 2. Spawn isolated W^X child process and supervise thermal safety continuously during execution.
-  const childOutcome = await new Promise((resolve) => {
-    const child = spawn(bin, cliArgs, {
-      stdio: ["pipe", "pipe", "pipe"],
-      windowsHide: true,
-    });
-    const stdoutChunks = [];
-    let midThermalK3 = 1;
-    let stoppedDuringExecution = false;
-    let childTerminated = false;
-    let stopError = "";
-    let settled = false;
-
-    const finish = (outcome) => {
-      if (settled) return;
-      settled = true;
-      clearInterval(timer);
-      clearTimeout(timeoutGuard);
-      resolve(outcome);
-    };
-
-    const triggerSupervisorStop = (verdictK3, reason) => {
-      if (stoppedDuringExecution) return;
-      stoppedDuringExecution = true;
-      midThermalK3 = verdictK3 === -1 ? -1 : 0;
-      stopError = reason;
-      // Drop any buffered stdout so zero partial output or results can leak.
-      stdoutChunks.length = 0;
-      try {
-        childTerminated = child.kill("SIGKILL") || child.kill();
-      } catch {
-        childTerminated = true;
-      }
-    };
-
-    const runMidPoll = () => {
-      if (stoppedDuringExecution || settled) return;
-      const sample = samplePassive();
-      pollCount += 1;
-      const k3 = evaluatePassiveThermalReadingK3(sample, { sensorPublicKey, expectedNonce });
-      if (k3 !== 1) {
-        triggerSupervisorStop(
-          k3,
-          k3 === -1
-            ? "supervisor mid-execution thermal hard-stop (>=90C, forged signature, or loosened ceiling; K3 -1 DENY)"
-            : "supervisor mid-execution thermal pause (>=75C, stale, or unavailable; K3 0 UNKNOWN)",
-        );
-      }
-    };
-
-    const timer = setInterval(runMidPoll, effectivePollMs);
-    const timeoutGuard = setTimeout(() => {
-      triggerSupervisorStop(0, "supervisor execution timeout (K3 0 UNKNOWN)");
-    }, 30000);
-
-    child.stdout.on("data", (chunk) => {
-      if (!stoppedDuringExecution) {
-        stdoutChunks.push(chunk);
-      }
-    });
-
-    child.on("error", (err) => {
-      stdoutChunks.length = 0;
-      finish({
-        spawnError: String(err && err.message ? err.message : err),
-        stoppedDuringExecution,
-        childTerminated,
-        midThermalK3,
-        stopError,
-        resp: null,
+  let childOutcome;
+  try {
+    childOutcome = await new Promise((resolve) => {
+      const child = spawn(bin, cliArgs, {
+        stdio: ["pipe", "pipe", "pipe"],
+        windowsHide: true,
       });
-    });
+      const stdoutChunks = [];
+      let midThermalK3 = 1;
+      let stoppedDuringExecution = false;
+      let cooperativeStopUsed = false;
+      let hardKillFallbackUsed = false;
+      let childTerminated = false;
+      let stopError = "";
+      let settled = false;
+      let hardKillTimer = null;
 
-    child.on("close", () => {
-      if (stoppedDuringExecution) {
+      const finish = (outcome) => {
+        if (settled) return;
+        settled = true;
+        clearInterval(timer);
+        clearTimeout(timeoutGuard);
+        if (hardKillTimer !== null) clearTimeout(hardKillTimer);
+        resolve(outcome);
+      };
+
+      const forceKillChild = () => {
+        if (settled) return;
+        hardKillFallbackUsed = true;
+        stdoutChunks.length = 0;
+        try {
+          childTerminated = child.kill("SIGKILL") || child.kill();
+        } catch {
+          childTerminated = true;
+        }
+      };
+
+      const triggerSupervisorStop = (verdictK3, reason) => {
+        if (stoppedDuringExecution) return;
+        stoppedDuringExecution = true;
+        midThermalK3 = verdictK3 === -1 ? -1 : 0;
+        stopError = reason;
+        if (effectiveGraceMs === 0) {
+          forceKillChild();
+          return;
+        }
+        // Step 1: Prefer cooperative stop so the worker finishes its bounded W^X vector
+        // (executing verified all-exit gir.scrub), zeroes buffers, and emits a scrub receipt.
+        cooperativeStopUsed = true;
+        try {
+          fs.writeFileSync(stopSignalPath, "STOP\n", "utf8");
+        } catch {
+          forceKillChild();
+          return;
+        }
+        // Step 2: Bounded hard-kill fallback if worker does not exit within grace window.
+        hardKillTimer = setTimeout(forceKillChild, effectiveGraceMs);
+      };
+
+      const runMidPoll = () => {
+        if (stoppedDuringExecution || settled) return;
+        const sample = samplePassive();
+        pollCount += 1;
+        const k3 = evaluatePassiveThermalReadingK3(sample, { sensorPublicKey, expectedNonce });
+        if (k3 !== 1) {
+          triggerSupervisorStop(
+            k3,
+            k3 === -1
+              ? "supervisor mid-execution thermal hard-stop (>=90C, forged signature, or loosened ceiling; K3 -1 DENY)"
+              : "supervisor mid-execution thermal pause (>=75C, stale, or unavailable; K3 0 UNKNOWN)",
+          );
+        }
+      };
+
+      const timer = setInterval(runMidPoll, effectivePollMs);
+      const timeoutGuard = setTimeout(() => {
+        triggerSupervisorStop(0, "supervisor execution timeout (K3 0 UNKNOWN)");
+      }, 30000);
+
+      child.stdout.on("data", (chunk) => {
+        if (!hardKillFallbackUsed) {
+          stdoutChunks.push(chunk);
+        }
+      });
+
+      child.on("error", (err) => {
         stdoutChunks.length = 0;
         finish({
-          spawnError: "",
-          stoppedDuringExecution: true,
-          childTerminated: true,
+          spawnError: String(err && err.message ? err.message : err),
+          stoppedDuringExecution,
+          cooperativeStopUsed,
+          hardKillFallbackUsed,
+          childTerminated,
           midThermalK3,
           stopError,
           resp: null,
         });
-        return;
-      }
-      const raw = Buffer.concat(stdoutChunks).toString("utf8").trim();
-      stdoutChunks.length = 0;
-      if (raw.length === 0) {
-        finish({
-          spawnError: "native binary returned empty stdout",
-          stoppedDuringExecution: false,
-          childTerminated: false,
-          midThermalK3: -1,
-          stopError: "empty stdout",
-          resp: null,
-        });
-        return;
-      }
-      try {
-        const parsed = JSON.parse(raw);
+      });
+
+      child.on("close", () => {
+        if (hardKillFallbackUsed) {
+          stdoutChunks.length = 0;
+          finish({
+            spawnError: "",
+            stoppedDuringExecution: true,
+            cooperativeStopUsed,
+            hardKillFallbackUsed: true,
+            childTerminated: true,
+            midThermalK3,
+            stopError,
+            resp: null,
+          });
+          return;
+        }
+        const raw = Buffer.concat(stdoutChunks).toString("utf8").trim();
+        stdoutChunks.length = 0;
+        let parsed = null;
+        if (raw.length > 0) {
+          try {
+            parsed = JSON.parse(raw);
+          } catch {
+            parsed = null;
+          }
+        }
+        if (stoppedDuringExecution) {
+          finish({
+            spawnError: "",
+            stoppedDuringExecution: true,
+            cooperativeStopUsed,
+            hardKillFallbackUsed: false,
+            childTerminated: true,
+            midThermalK3,
+            stopError,
+            resp: parsed,
+          });
+          return;
+        }
+        if (!parsed) {
+          finish({
+            spawnError: raw.length === 0 ? "native binary returned empty stdout" : "invalid JSON from native binary",
+            stoppedDuringExecution: false,
+            cooperativeStopUsed: false,
+            hardKillFallbackUsed: false,
+            childTerminated: false,
+            midThermalK3: -1,
+            stopError: "invalid worker response",
+            resp: null,
+          });
+          return;
+        }
         finish({
           spawnError: "",
           stoppedDuringExecution: false,
+          cooperativeStopUsed: false,
+          hardKillFallbackUsed: false,
           childTerminated: false,
           midThermalK3,
           stopError: "",
           resp: parsed,
         });
-      } catch (e) {
-        finish({
-          spawnError: "invalid JSON from native binary: " + String(e && e.message ? e.message : e),
-          stoppedDuringExecution: false,
-          childTerminated: false,
-          midThermalK3: -1,
-          stopError: "invalid JSON",
-          resp: null,
-        });
+      });
+
+      try {
+        child.stdin.end(JSON.stringify(execPayload));
+      } catch {
+        triggerSupervisorStop(-1, "failed to write payload to native child stdin");
       }
     });
-
+  } finally {
     try {
-      child.stdin.end(JSON.stringify(execPayload));
+      if (fs.existsSync(stopSignalPath)) fs.unlinkSync(stopSignalPath);
     } catch {
-      triggerSupervisorStop(-1, "failed to write payload to native child stdin");
+      // best-effort temp cleanup
     }
-  });
+  }
 
-  // If supervisor stopped the child mid-execution, release ZERO results!
+  // If supervisor stopped the child mid-execution, release ZERO results and report erasure honestly!
   if (childOutcome.stoppedDuringExecution) {
     const stopK3 = childOutcome.midThermalK3 === -1 ? -1 : 0;
+    const resp = childOutcome.resp;
+    const verifiedCoopScrub =
+      childOutcome.hardKillFallbackUsed !== true &&
+      resp !== null &&
+      (resp.secret_erasure_verified === true || resp.scrub_readback_verified === true);
+    const secretErasureVerified = verifiedCoopScrub;
+    const secretErasureMode = childOutcome.hardKillFallbackUsed === true
+      ? "forced_kill_os_reclaim_unverified"
+      : (verifiedCoopScrub ? "verified_all_exit_scrub" : "worker_exited_without_scrub_receipt");
     const runtimeThermalVerdict = wasmPolicy.nabRuntimeThermalPollGateK3(
       preThermalK3,
       stopK3,
       stopK3,
       pollCount,
-      1,
+      secretErasureVerified ? 1 : 0,
       1,
     );
     return Object.freeze({
       ok: false,
-      verdict: runtimeThermalVerdict,
+      verdict: stopK3,
       thermalVerdict: stopK3,
       runtimeThermalVerdict,
+      rustSelfSupervised: resp !== null && resp.rust_self_supervised === true,
       stoppedDuringExecution: true,
+      cooperativeStopUsed: childOutcome.cooperativeStopUsed === true,
+      hardKillFallbackUsed: childOutcome.hardKillFallbackUsed === true,
       childTerminated: childOutcome.childTerminated === true,
+      secretErasureVerified,
+      secretErasureMode,
       pollCount,
       error: childOutcome.stopError,
       unitVerdict: lowered.unitVerdict,
@@ -2272,13 +2386,22 @@ export async function executeSupervisedNativeFlow({
     const resp = childOutcome.resp;
     const respK3 = resp && resp.k3_verdict === 0 ? 0 : -1;
     const failVerdict = preThermalK3 === -1 || respK3 === -1 ? -1 : 0;
+    const secretErasureVerified = resp !== null && resp.secret_erasure_verified === true;
+    const secretErasureMode = resp && typeof resp.secret_erasure_mode === "string"
+      ? resp.secret_erasure_mode
+      : (secretErasureVerified ? "verified_all_exit_scrub" : "worker_exited_without_scrub_receipt");
     return Object.freeze({
       ok: false,
       verdict: failVerdict,
       thermalVerdict: failVerdict,
       runtimeThermalVerdict: failVerdict,
+      rustSelfSupervised: resp !== null && resp.rust_self_supervised === true,
       stoppedDuringExecution: false,
+      cooperativeStopUsed: resp !== null && resp.cooperative_stop_used === true,
+      hardKillFallbackUsed: resp !== null && resp.hard_kill_fallback_used === true,
       childTerminated: false,
+      secretErasureVerified,
+      secretErasureMode,
       pollCount,
       error: childOutcome.spawnError || (resp && resp.error) || "supervised native execution failed",
       unitVerdict: lowered.unitVerdict,
@@ -2357,6 +2480,7 @@ export async function executeSupervisedNativeFlow({
     resp.loop_thermal_verified === true ? 1 : -1,
     resp.all_exit_scrub_verified === true ? 1 : -1,
   );
+  const rustSelfSupervised = resp.rust_self_supervised === true;
   const rustThermK3 = resp.thermal_verdict === 1 && resp.thermal_signature_verified === true && resp.runtime_thermal_verified === true
     ? 1
     : (resp.thermal_verdict === 0 ? 0 : -1);
@@ -2377,17 +2501,32 @@ export async function executeSupervisedNativeFlow({
     cfgGuardVerdict,
     combinedThermalK3,
   );
-  const verdict = wasmPolicy.nabSlice96AdmissionK3(slice94Verdict, runtimeThermalVerdict);
+  const slice96Verdict = wasmPolicy.nabSlice96AdmissionK3(slice94Verdict, runtimeThermalVerdict);
+  const secretErasureVerified = resp.secret_erasure_verified === true && resp.scrub_readback_verified === true;
+  const secretErasureMode = typeof resp.secret_erasure_mode === "string"
+    ? resp.secret_erasure_mode
+    : (secretErasureVerified ? "verified_all_exit_scrub" : "worker_exited_without_scrub_receipt");
+  const hardKillFallbackUsed = resp.hard_kill_fallback_used === true;
+  const verdict = wasmPolicy.nabSlice97SupervisionGateK3(
+    slice96Verdict,
+    rustSelfSupervised ? 1 : -1,
+    secretErasureVerified ? 1 : -1,
+    hardKillFallbackUsed ? 1 : 0,
+  );
 
   if (verdict !== 1) {
-    // Fail-closed: NEVER release results when post-execution thermal or scrub check did not pass!
     return Object.freeze({
       ok: false,
       verdict,
       thermalVerdict: combinedThermalK3,
       runtimeThermalVerdict,
+      rustSelfSupervised,
       stoppedDuringExecution: false,
+      cooperativeStopUsed: false,
+      hardKillFallbackUsed,
       childTerminated: false,
+      secretErasureVerified,
+      secretErasureMode,
       pollCount,
       error: postThermalK3 === -1
         ? "post-execution thermal hard-stop or invalid sensor signature (results withheld; K3 -1 DENY)"
@@ -2409,10 +2548,18 @@ export async function executeSupervisedNativeFlow({
     verdict: 1,
     thermalVerdict: combinedThermalK3,
     runtimeThermalVerdict: 1,
+    rustSelfSupervised: true,
+    supervisorPid: resp.supervisor_pid || 0,
+    workerPid: resp.worker_pid || 0,
     stoppedDuringExecution: false,
+    cooperativeStopUsed: false,
+    hardKillFallbackUsed: false,
     childTerminated: false,
+    secretErasureVerified: true,
+    secretErasureMode,
     pollCount,
     rustRuntimeThermalPolls: resp.runtime_thermal_polls || 0,
+    rustSupervisorPolls: resp.supervisor_polls || 0,
     unitVerdict: lowered.unitVerdict,
     subsetVerdict: lowered.subsetVerdict,
     trampolineVerdict,
@@ -2426,7 +2573,20 @@ export async function executeSupervisedNativeFlow({
     objSha256: resp.obj_sha256,
     moduleSha256: resp.module_sha256,
     craneliftVersion: resp.cranelift_version,
-    results: Object.freeze(resp.results),
+    results: Object.freeze(
+      resp.results.map((r) =>
+        Object.freeze({
+          k3Verdict: r.k3_verdict,
+          value: r.value,
+          fuelUsed: r.fuel_used,
+          remainingFuel: r.remaining_fuel,
+          wxEnforced: r.wx_enforced === true,
+          noWritableGuestPtr: r.no_writable_guest_ptr === true,
+          noUnwindAcrossFfi: r.no_unwind_across_ffi === true,
+          scrubReadbackVerified: r.scrub_readback_verified === true,
+        }),
+      ),
+    ),
     verifiedUnit: lowered.verifiedUnit,
   });
 }

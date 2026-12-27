@@ -594,3 +594,36 @@ contract {
 {
   return nabAndK3(slice94V, runtimeThermalV)
 }
+
+/// Slice 97: Never admit (+1) a run that required forced process termination.
+pure flow nabForcedKillNoAllowK3(forcedKillOccurred: Int) -> Int
+contract {
+  intent { "Return +1 only when forcedKillOccurred == 0; return 0 UNKNOWN when 1 (forced kill); otherwise -1 DENY." }
+  effects {}
+}
+{
+  match forcedKillOccurred {
+    0 => return 1
+    1 => return 0
+    _ => return -1
+  }
+}
+
+/// Master Slice 97 native AOT supervision & secret-erasure honesty gate.
+/// Requires mandatory runtime supervision, verified secret erasure, and zero forced-kill allows.
+pure flow nabSlice97SupervisionGateK3(
+  slice96V: Int,
+  selfSupervisedK3: Int,
+  erasureVerifiedK3: Int,
+  forcedKillOccurred: Int
+) -> Int
+contract {
+  intent { "Enforce mandatory runtime supervision, verified secret erasure, and honest forced-kill refusal under K3." }
+  effects {}
+}
+{
+  let supErasure: Int = nabAndK3(selfSupervisedK3, erasureVerifiedK3)
+  let killGate: Int = nabForcedKillNoAllowK3(forcedKillOccurred)
+  let s97: Int = nabAndK3(supErasure, killGate)
+  return nabAndK3(slice96V, s97)
+}

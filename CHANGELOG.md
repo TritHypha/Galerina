@@ -5,6 +5,19 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 97 mandatory default runtime thermal supervision, direct Rust self-supervision, and cooperative-stop vs forced-kill erasure honesty (`@galerina/native-aot-backend-fungi`).**
+  Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 31 pure K3 flows
+  (`native_aot_backend.wasm` 2,348 B, 0 imports, SHA-256
+  `070c1320751ab89931e711f29ab716666cf9fd631c9504191ba9a4b405252c7d`, byte-identical x2; 0 strict diagnostics
+  on Slice 94–97 flows), adding `nabForcedKillNoAllowK3` and `nabSlice97SupervisionGateK3`. Upgraded
+  `galerina-native-aot.exe` (`native/src/main.rs`, `#![forbid(unsafe_code)]`) so direct `compile_and_run`
+  invocations automatically self-supervise an isolated W^X worker child (`--worker-internal`), actively polling
+  `--thermal-feed-file` and/or live wall-clock signed freshness during and after execution. Wired
+  `verifyThreeWayNativeParity` through `executeSupervisedNativeFlow` by default and required mandatory
+  self-supervision and verified erasure in `executeVerifiedNativeFlow`. Implemented cooperative stop first
+  (`--stop-signal-file`) with explicit buffer zeroing and verified all-exit `gir.scrub` receipt, falling back
+  to bounded forced kill (`child.kill()`) with honest `secret_erasure_verified: false`
+  (`"forced_kill_os_reclaim_unverified"`) and zero result release on any stopped run.
 - **Added Slice 96 during-execution passive thermal supervision for isolated native AOT execution (`@galerina/native-aot-backend-fungi`).**
   Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 29 pure K3 flows
   (`native_aot_backend.wasm` 2,227 B, 0 imports, SHA-256

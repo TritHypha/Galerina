@@ -738,4 +738,37 @@
   )
   (export "nabSlice96AdmissionK3" (func $nabSlice96AdmissionK3))
 
+  ;; pure flow: nabForcedKillNoAllowK3
+  (func $nabForcedKillNoAllowK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabForcedKillNoAllowK3" (func $nabForcedKillNoAllowK3))
+
+  ;; pure flow: nabSlice97SupervisionGateK3
+  (func $nabSlice97SupervisionGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (local $supErasure i32)
+    (local $killGate i32)
+    (local $s97 i32)
+    (local.set $supErasure (call $nabAndK3 (local.get $p1) (local.get $p2)))
+    (local.set $killGate (call $nabForcedKillNoAllowK3 (local.get $p3)))
+    (local.set $s97 (call $nabAndK3 (local.get $supErasure) (local.get $killGate)))
+    (call $nabAndK3 (local.get $p0) (local.get $s97))
+  )
+  (export "nabSlice97SupervisionGateK3" (func $nabSlice97SupervisionGateK3))
+
 )

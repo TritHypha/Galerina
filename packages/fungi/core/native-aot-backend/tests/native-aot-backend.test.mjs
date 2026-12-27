@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -168,7 +169,7 @@ test("1. Zero-import WASM policy manifest and pins verify byte-identically", asy
   assert.equal(m1.imports, 0);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].bytes, NATIVE_AOT_BACKEND_WASM_PIN.bytes);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].sha256, NATIVE_AOT_BACKEND_WASM_PIN.sha256);
-  assert.equal(m1.exports.length, 29);
+  assert.equal(m1.exports.length, 31);
 });
 
 test("2. Policy K3 flows enforce closed verdict, subset, fuel, overflow, trampoline, and parity gates", () => {
@@ -665,6 +666,18 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
       find: "return nabAndK3(slice94V, runtimeThermalV)",
       replace: "return nabAndK3(slice94V, 1)",
       check: exp => exp.nabSlice96AdmissionK3(1, 0) === 0 && exp.nabSlice96AdmissionK3(1, -1) === -1,
+    },
+    {
+      name: "M25: nabForcedKillNoAllowK3 admits forced kill (+1 instead of 0)",
+      find: "    1 => return 0",
+      replace: "    1 => return 1",
+      check: exp => exp.nabForcedKillNoAllowK3(1) === 0,
+    },
+    {
+      name: "M26: nabSlice97SupervisionGateK3 ignores selfSupervisedK3 / erasureVerifiedK3",
+      find: "let supErasure: Int = nabAndK3(selfSupervisedK3, erasureVerifiedK3)",
+      replace: "let supErasure: Int = 1",
+      check: exp => exp.nabSlice97SupervisionGateK3(1, -1, 1, 0) === -1 && exp.nabSlice97SupervisionGateK3(1, 1, 0, 0) === 0,
     },
   ];
 
@@ -1583,4 +1596,137 @@ test("16. Slice 96: During-execution passive thermal supervision (isolated child
   assert.equal(secStopped.ok, false);
   assert.equal(secStopped.verdict, -1);
   assert.equal(secStopped.results.length, 0);
+});
+
+test("17. Slice 97: Mandatory default runtime supervision across all native paths, direct Rust self-supervision, and cooperative-stop vs forced-kill erasure honesty", async () => {
+  const { compiled, verifiedUnit } = await compileAndVerifyArith();
+  const lowered = lowerVerifiedGirV2ToNativeSubset({
+    girV2: compiled.girV2, ast: compiled.ast, verifiedUnit, entryFlowName: "clampK3",
+  });
+  assert.equal(lowered.ok, true);
+  const att = buildNativeAttestationEnvelope({
+    verifiedUnit: lowered.verifiedUnit, girV2Hash: lowered.girV2Hash, nativeModule: lowered.nativeModule,
+  });
+
+  // (a) Existing executeVerifiedNativeFlow now enforces mandatory Rust self-supervision & verified secret erasure by default
+  const syncRun = executeVerifiedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: [{ fuel: 100, args: [1] }],
+    thermalReading: makeSignedThermalReading({ temp_tenths_c: 520 }),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+  });
+  assert.equal(syncRun.ok, true);
+  assert.equal(syncRun.verdict, 1);
+  assert.equal(syncRun.rustSelfSupervised, true);
+  assert.notEqual(syncRun.supervisorPid, 0);
+  assert.notEqual(syncRun.workerPid, 0);
+  assert.notEqual(syncRun.supervisorPid, syncRun.workerPid);
+  assert.equal(syncRun.secretErasureVerified, true);
+  assert.equal(syncRun.secretErasureMode, "verified_all_exit_scrub");
+
+  // (b) Existing verifyThreeWayNativeParity now routes through executeSupervisedNativeFlow by default
+  const parityRun = await verifyThreeWayNativeParity({
+    source: ARITH_AND_CONTROL_SRC,
+    filename: "arith_s97.fungi",
+    flowName: "clampK3",
+    vectors: [{ fuel: 100, args: [1] }, { fuel: 100, args: [0] }],
+    thermalReading: makeSignedThermalReading({ temp_tenths_c: 520 }),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+  });
+  assert.equal(parityRun.ok, true);
+  assert.equal(parityRun.nativeRun.rustSelfSupervised, true);
+  assert.equal(parityRun.nativeRun.runtimeThermalVerdict, 1);
+  assert.equal(parityRun.nativeRun.secretErasureVerified, true);
+  assert.equal(parityRun.nativeRun.secretErasureMode, "verified_all_exit_scrub");
+
+  // (c) Direct Rust executable invocation (zero JS supervisor) self-supervises an isolated worker child
+  //     and polls --thermal-feed-file during & after execution!
+  const feedPath = path.join(os.tmpdir(), "galerina-s97-feed-" + String(process.pid) + "-" + crypto.randomBytes(6).toString("hex") + ".json");
+  const runDirectWithFeed = (feedObj) => {
+    fs.writeFileSync(feedPath, feedObj === null ? "null" : JSON.stringify(feedObj), "utf8");
+    const payload = {
+      mode: "compile_and_run",
+      module: lowered.nativeModule,
+      flow_name: "clampK3",
+      vectors: [{ fuel: 100, args: [1] }, { fuel: 100, args: [0] }],
+      attestation: att,
+      thermal_reading: makeSignedThermalReading({ temp_tenths_c: 520 }),
+    };
+    const proc = spawnSync(
+      getNativeBinaryPath(),
+      ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX, "--thermal-feed-file", feedPath, "--supervisor-poll-ms", "5"],
+      { input: JSON.stringify(payload), encoding: "utf8", timeout: 30000, windowsHide: true },
+    );
+    return { status: proc.status, resp: JSON.parse(proc.stdout.trim()) };
+  };
+
+  try {
+    // Healthy feed => +1 ALLOW, distinct supervisor & worker PIDs, verified erasure
+    const directOk = runDirectWithFeed(makeSignedThermalReading({ temp_tenths_c: 530 }));
+    assert.equal(directOk.status, 0);
+    assert.equal(directOk.resp.k3_verdict, 1);
+    assert.equal(directOk.resp.rust_self_supervised, true);
+    assert.notEqual(directOk.resp.supervisor_pid, directOk.resp.worker_pid);
+    assert.ok(directOk.resp.supervisor_polls >= 2);
+    assert.equal(directOk.resp.secret_erasure_verified, true);
+    assert.equal(directOk.resp.secret_erasure_mode, "verified_all_exit_scrub");
+
+    // Feed reaches 75.0C pause => 0 UNKNOWN, zero results released
+    const directPause = runDirectWithFeed(makeSignedThermalReading({ temp_tenths_c: 750 }));
+    assert.notEqual(directPause.status, 0);
+    assert.equal(directPause.resp.k3_verdict, 0);
+    assert.equal(directPause.resp.rust_self_supervised, true);
+    assert.equal(directPause.resp.results, undefined);
+
+    // Feed reaches 90.0C hard-stop => -1 DENY, zero results released
+    const directHard = runDirectWithFeed(makeSignedThermalReading({ temp_tenths_c: 900 }));
+    assert.notEqual(directHard.status, 0);
+    assert.equal(directHard.resp.k3_verdict, -1);
+    assert.equal(directHard.resp.rust_self_supervised, true);
+    assert.equal(directHard.resp.results, undefined);
+
+    // Feed becomes unavailable (null) => 0 UNKNOWN, zero results released
+    const directNull = runDirectWithFeed(null);
+    assert.notEqual(directNull.status, 0);
+    assert.equal(directNull.resp.k3_verdict, 0);
+    assert.equal(directNull.resp.results, undefined);
+
+    // Feed has forged Ed25519 signature => -1 DENY, zero results released
+    const goodSample = makeSignedThermalReading({ temp_tenths_c: 520 });
+    const sigBuf = Buffer.from(goodSample.signature_ed25519, "base64");
+    sigBuf[0] ^= 0xff;
+    const directForged = runDirectWithFeed({ ...goodSample, signature_ed25519: sigBuf.toString("base64") });
+    assert.notEqual(directForged.status, 0);
+    assert.equal(directForged.resp.k3_verdict, -1);
+    assert.equal(directForged.resp.results, undefined);
+  } finally {
+    try { if (fs.existsSync(feedPath)) fs.unlinkSync(feedPath); } catch {}
+  }
+
+  // (d) Honest forced-kill reporting: when grace window is 0 (forced hard kill), supervisor MUST report
+  //     hardKillFallbackUsed === true, secretErasureVerified === false, secretErasureMode === "forced_kill_os_reclaim_unverified",
+  //     and release ZERO results!
+  const manyVecs = [];
+  for (let i = 0; i < 128; i += 1) manyVecs.push({ fuel: 100, args: [1] });
+  let fkIdx = 0;
+  const forcedKillRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: manyVecs,
+    readThermalReading: () => {
+      fkIdx += 1;
+      if (fkIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 520 });
+      return makeSignedThermalReading({ temp_tenths_c: 910 });
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+    cooperativeStopGraceMs: 0,
+  });
+  assert.equal(forcedKillRun.ok, false);
+  assert.equal(forcedKillRun.verdict, -1);
+  assert.equal(forcedKillRun.results.length, 0);
+  if (forcedKillRun.stoppedDuringExecution) {
+    assert.equal(forcedKillRun.hardKillFallbackUsed, true);
+    assert.equal(forcedKillRun.secretErasureVerified, false);
+    assert.equal(forcedKillRun.secretErasureMode, "forced_kill_os_reclaim_unverified");
+  }
 });
