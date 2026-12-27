@@ -28,7 +28,7 @@ import { compile } from "../../core/tensor-plugin/wasm/build.mjs";
 import { executeCraneliftNativeMemorySession } from "../host/native-aot-memory-bridge.mjs";
 import { runCompilerPipeline } from "../../core/core-compiler/host/pipeline.mjs";
 import { upgradeGirV1ToV2 } from "../../core/core-compiler/host/gir-v2.mjs";
-import { PASSIVE_THERMAL_READING_SCHEMA, compileVerifiedGirV2ToNative, mintNativeVerifiedUnit, computeSensorKeyId, computePassiveThermalReadingPreimage, computePassiveThermalReadingDigest } from "../../core/native-aot-backend/host/index.mjs";
+import { PASSIVE_THERMAL_READING_SCHEMA, compileVerifiedGirV2ToNative, executeVerifiedNativeCapMemFlow, mintNativeVerifiedUnit, computeSensorKeyId, computePassiveThermalReadingPreimage, computePassiveThermalReadingDigest } from "../../core/native-aot-backend/host/index.mjs";
 
 const FUNGI_SRC_URL = new URL("../src/secure-memory-handles.fungi", import.meta.url);
 const HOST_SRC_URL = new URL("../host/secure-memory-handles.mjs", import.meta.url);
@@ -887,4 +887,470 @@ test("15. Slice 102: Cranelift native AOT connects to the single shared Rust Mem
   assert.equal(bSrc.includes("new Set("), false);
   assert.equal(bSrc.includes("new Map("), false);
   assert.equal(bSrc.includes("packages-ts"), false);
+});
+
+test("16. Slice 103: concurrent openSharedMemoryOwner startup race is prevented & native-aot-memory-bridge is strictly fail-closed", async () => {
+  const auth = makeEphemeralAuthority();
+  const prevEnv = process.env[SMH_TRUSTED_PUBKEY_ENV];
+  process.env[SMH_TRUSTED_PUBKEY_ENV] = auth.publicKeyHex;
+  try {
+    // (a) Concurrent startup race test: Promise.allSettled must allow EXACTLY ONE owner!
+    const settled = await Promise.allSettled([
+      openSharedMemoryOwner({ ownerEpoch: 30n, programDigest: PROG_A }),
+      openSharedMemoryOwner({ ownerEpoch: 30n, programDigest: PROG_A }),
+    ]);
+    const fulfilled = settled.filter(r => r.status === "fulfilled");
+    const rejected = settled.filter(r => r.status === "rejected");
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, 1);
+    assert.equal(String(rejected[0].reason.message).includes("SMH_SINGLE_OWNER_ALREADY_ACTIVE"), true);
+    await fulfilled[0].value.shutdown();
+
+    const fungiSrc = [
+      "@version 1",
+      "",
+      "pure flow computeBridgeSize(n: Int) -> Int",
+      "contract {",
+      '  intent { "Compute bounded size for bridge verification." }',
+      "  effects {}",
+      "}",
+      "{",
+      "  if n <= 0 { return 16 } else { return n * 2 }",
+      "}",
+    ].join("\n");
+    const pipeOut = await runCompilerPipeline(fungiSrc, { file: "bridge_s103.fungi", target: "gir" });
+    assert.equal(pipeOut.ok, true);
+    const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+    const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+    const pre = compileVerifiedGirV2ToNative({ girV2, ast: pipeOut.ast, flowName: "computeBridgeSize", verifiedUnit });
+    assert.equal(pre.ok, true);
+    const nativeDigest = pre.codeSha256;
+
+    const sensorKeys = generateKeyPairSync("ed25519");
+    const makeThermal = (tag, temp = 500) => {
+      const base = {
+        schema: PASSIVE_THERMAL_READING_SCHEMA,
+        device_class: "cpu",
+        source: "linux-sysfs-thermal",
+        temp_tenths_c: temp,
+        sensor_age_ms: 100,
+        sampled_at_ms: Date.now(),
+        max_sensor_age_ms: 5000,
+        pause_tenths_c: 750,
+        hard_stop_tenths_c: 900,
+        nonce: "s103-th-" + tag,
+        sensor_key_id: computeSensorKeyId(sensorKeys.publicKey),
+      };
+      const preimage = computePassiveThermalReadingPreimage(base);
+      return Object.freeze({
+        ...base,
+        reading_sha256: computePassiveThermalReadingDigest(base),
+        signature_ed25519: cryptoSign(null, Buffer.from(preimage, "utf8"), sensorKeys.privateKey).toString("base64"),
+      });
+    };
+
+    // (b) Owner bound to WRONG programDigest -> refused BEFORE opening memory session!
+    const wrongOwner = await openSharedMemoryOwner({ ownerEpoch: 31n, programDigest: PROG_B });
+    try {
+      const wrongRes = await executeCraneliftNativeMemorySession({
+        owner: wrongOwner,
+        girV2,
+        ast: pipeOut.ast,
+        flowName: "computeBridgeSize",
+        verifiedUnit,
+        vectors: [{ fuel: 100, args: [8] }],
+        thermalReading: makeThermal("wrong-owner"),
+        sensorPublicKey: sensorKeys.publicKey,
+        async authorizeAndOperate() {
+          throw new Error("SHOULD_NOT_BE_CALLED");
+        },
+      });
+      assert.equal(wrongRes.k3, -1);
+      assert.equal(wrongRes.reason, "OWNER_PROGRAM_DIGEST_MISMATCH");
+      assert.equal(wrongRes.memorySessionOpened, false);
+    } finally {
+      await wrongOwner.shutdown();
+    }
+
+    // (c) Owner bound to exact nativeDigest: test 0-ops withhold, wrong-grant-digest deny, and refused-op non-throw deny
+    const rightOwner = await openSharedMemoryOwner({ ownerEpoch: 32n, programDigest: nativeDigest });
+    try {
+      const zeroOps = await executeCraneliftNativeMemorySession({
+        owner: rightOwner,
+        girV2,
+        ast: pipeOut.ast,
+        flowName: "computeBridgeSize",
+        verifiedUnit,
+        vectors: [{ fuel: 100, args: [8] }],
+        thermalReading: makeThermal("zero-ops"),
+        sensorPublicKey: sensorKeys.publicKey,
+        async authorizeAndOperate() {
+          return { noop: true };
+        },
+      });
+      assert.equal(zeroOps.k3, 0);
+      assert.equal(zeroOps.reason, "NO_MEMORY_OPS_EXECUTED");
+
+      const refusedOp = await executeCraneliftNativeMemorySession({
+        owner: rightOwner,
+        girV2,
+        ast: pipeOut.ast,
+        flowName: "computeBridgeSize",
+        verifiedUnit,
+        vectors: [{ fuel: 100, args: [8] }],
+        thermalReading: makeThermal("refused-op"),
+        sensorPublicKey: sensorKeys.publicKey,
+        async authorizeAndOperate({ session, sessionNonce, nativeProgramDigest }) {
+          const rev = auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 32n, programDigest: nativeProgramDigest });
+          const g = auth.signGrant(sessionNonce, { grantId: 801n, grantEpoch: 32n, programDigest: nativeProgramDigest });
+          await session.exec({ op: "revoke_sync", revocation: rev });
+          const a = await session.exec({ op: "alloc", bytes: 8, grant: g });
+          const badW = await session.exec({ op: "write", handleId: a.handle_id, handleEpoch: "32", offset: 6, dataHex: "deadbeef", grant: g });
+          return { a, badW };
+        },
+      });
+      assert.equal(refusedOp.k3, -1);
+      assert.equal(refusedOp.reason, "BOUNDS_OUT_OF_RANGE");
+      assert.equal(refusedOp.sessionCleanup.erase_verified, true);
+      assert.equal(refusedOp.sessionCleanup.erased_bytes, 8);
+
+      const wrongGrant = await executeCraneliftNativeMemorySession({
+        owner: rightOwner,
+        girV2,
+        ast: pipeOut.ast,
+        flowName: "computeBridgeSize",
+        verifiedUnit,
+        vectors: [{ fuel: 100, args: [8] }],
+        thermalReading: makeThermal("wrong-grant"),
+        sensorPublicKey: sensorKeys.publicKey,
+        async authorizeAndOperate({ session, sessionNonce }) {
+          const badG = auth.signGrant(sessionNonce, { grantId: 802n, grantEpoch: 32n, programDigest: PROG_B });
+          return session.exec({ op: "alloc", bytes: 8, grant: badG });
+        },
+      });
+      assert.equal(wrongGrant.k3, -1);
+      assert.equal(wrongGrant.reason, "GRANT_PROGRAM_DIGEST_MISMATCH");
+    } finally {
+      await rightOwner.shutdown();
+    }
+  } finally {
+    if (prevEnv !== undefined) process.env[SMH_TRUSTED_PUBKEY_ENV] = prevEnv;
+    else delete process.env[SMH_TRUSTED_PUBKEY_ENV];
+  }
+});
+
+test("17. Slice 103: GIR v2 CapPtr/SecretBuf ops lowered into Cranelift x86-64 enforce secret taint, thermal supervision, strict vector args, and erasure on every exit", async () => {
+  const auth = makeEphemeralAuthority();
+  const rogue = makeEphemeralAuthority();
+  const sensorKeys = generateKeyPairSync("ed25519");
+  const makeThermal = (tag, temp = 510) => {
+    const base = {
+      schema: PASSIVE_THERMAL_READING_SCHEMA,
+      device_class: "cpu",
+      source: "linux-sysfs-thermal",
+      temp_tenths_c: temp,
+      sensor_age_ms: 100,
+      sampled_at_ms: Date.now(),
+      max_sensor_age_ms: 5000,
+      pause_tenths_c: 750,
+      hard_stop_tenths_c: 900,
+      nonce: "s103-cap-" + tag,
+      sensor_key_id: computeSensorKeyId(sensorKeys.publicKey),
+    };
+    const preimage = computePassiveThermalReadingPreimage(base);
+    return Object.freeze({
+      ...base,
+      reading_sha256: computePassiveThermalReadingDigest(base),
+      signature_ed25519: cryptoSign(null, Buffer.from(preimage, "utf8"), sensorKeys.privateKey).toString("base64"),
+    });
+  };
+
+  const prevEnv = process.env[SMH_TRUSTED_PUBKEY_ENV];
+  process.env[SMH_TRUSTED_PUBKEY_ENV] = auth.publicKeyHex;
+  try {
+    const safeCapSrc = [
+      "@version 1",
+      "",
+      "pure flow secretCtVerify(v: Int, expected: Int) -> Bool",
+      "contract {",
+      '  intent { "Allocate SecretBuf via Cranelift hostcall, write/read i32, return constant-time equality verdict." }',
+      "  effects {}",
+      "}",
+      "{",
+      "  let h: Int = cap_alloc_secret(16)",
+      "  let w: Int = cap_write_i32(h, 0, v)",
+      "  let r: Int = cap_read_i32(h, 0)",
+      "  let isEqual: Bool = r == expected",
+      "  return isEqual",
+      "}",
+      "",
+      "pure flow secretUafAfterFree(v: Int, expected: Int) -> Bool",
+      "contract {",
+      '  intent { "Verify native x86-64 UAF after cap_free_erase is denied by Rust MemoryOwner." }',
+      "  effects {}",
+      "}",
+      "{",
+      "  let h: Int = cap_alloc_secret(16)",
+      "  let w: Int = cap_write_i32(h, 0, v)",
+      "  let f: Int = cap_free_erase(h)",
+      "  let r: Int = cap_read_i32(h, 0)",
+      "  let isEqual: Bool = r == expected",
+      "  return isEqual",
+      "}",
+      "",
+      "pure flow secretOobWrite(v: Int) -> Int",
+      "contract {",
+      '  intent { "Verify native x86-64 OOB write is denied and live SecretBuf is still erased on exit." }',
+      "  effects {}",
+      "}",
+      "{",
+      "  let h: Int = cap_alloc_secret(16)",
+      "  let w: Int = cap_write_i32(h, 14, v)",
+      "  return w",
+      "}",
+    ].join("\n");
+
+    const pipeOut = await runCompilerPipeline(safeCapSrc, { file: "cap_mem_native.fungi", target: "gir" });
+    assert.equal(pipeOut.ok, true);
+    const rawGirV2 = upgradeGirV1ToV2(pipeOut.gir);
+    const girV2 = {
+      ...rawGirV2,
+      flows: rawGirV2.flows.map(f => ({
+        ...f,
+        blocks: Array.isArray(f.blocks)
+          ? f.blocks.map(b =>
+              b && b.terminator && b.terminator.kind === "return" && Array.isArray(b.ops)
+                ? { ...b, ops: [...b.ops, "gir.scrub"] }
+                : b,
+            )
+          : f.blocks,
+      })),
+    };
+    const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+
+    // (a) Normal Cranelift x86-64 native execution calling MemoryOwner via checked W^X trampoline
+    const okRun = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretCtVerify",
+      verifiedUnit,
+      vectors: [
+        { fuel: 200, args: [42, 42] },
+        { fuel: 200, args: [42, 99] },
+      ],
+      ownerEpoch: 41,
+      thermalReading: makeThermal("ok"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 41n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9101n, grantEpoch: 41n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(okRun.ok, true, String(okRun.error));
+    assert.equal(okRun.verdict, 1);
+    assert.equal(okRun.results[0].value, 1);
+    assert.equal(okRun.results[1].value, 0);
+    assert.equal(okRun.hostcallCount, 6);
+    assert.equal(okRun.deniedCount, 0);
+    assert.equal(okRun.erasedBytes, 32);
+    assert.equal(okRun.eraseVerified, true);
+    assert.equal(okRun.liveSlots, 0);
+
+    // (b) Secret taint enforcement: returning raw cap_read_i32 OR branching on cap_read_i32 MUST be refused!
+    const leakReturnSrc = [
+      "@version 1",
+      "",
+      "pure flow leakSecretRaw(v: Int) -> Int",
+      "contract {",
+      '  intent { "Attempt to return raw secret read from SecretBuf (must be denied)." }',
+      "  effects {}",
+      "}",
+      "{",
+      "  let h: Int = cap_alloc_secret(16)",
+      "  let w: Int = cap_write_i32(h, 0, v)",
+      "  let r: Int = cap_read_i32(h, 0)",
+      "  return r",
+      "}",
+    ].join("\n");
+    const leakPipe = await runCompilerPipeline(leakReturnSrc, { file: "leak_raw.fungi", target: "gir" });
+    const leakGir = upgradeGirV1ToV2(leakPipe.gir);
+    const leakUnit = mintNativeVerifiedUnit(leakGir, "cranelift-aot");
+    const leakRun = await executeVerifiedNativeCapMemFlow({
+      girV2: leakGir,
+      ast: leakPipe.ast,
+      flowName: "leakSecretRaw",
+      verifiedUnit: leakUnit,
+      vectors: [{ fuel: 200, args: [42] }],
+      thermalReading: makeThermal("leak"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession() { throw new Error("SHOULD_NOT_REACH_GRANT"); },
+    });
+    assert.equal(leakRun.ok, false);
+    assert.equal(leakRun.verdict, -1);
+
+    const branchSecretSrc = [
+      "@version 1",
+      "",
+      "pure flow branchOnSecret(v: Int) -> Int",
+      "contract {",
+      '  intent { "Attempt secret-dependent branch on cap_read_i32 (must be denied)." }',
+      "  effects {}",
+      "}",
+      "{",
+      "  let h: Int = cap_alloc_secret(16)",
+      "  let w: Int = cap_write_i32(h, 0, v)",
+      "  let r: Int = cap_read_i32(h, 0)",
+      "  if r == 1 { return 1 } else { return 0 }",
+      "}",
+    ].join("\n");
+    const brPipe = await runCompilerPipeline(branchSecretSrc, { file: "branch_sec.fungi", target: "gir" });
+    const brGir = upgradeGirV1ToV2(brPipe.gir);
+    const brUnit = mintNativeVerifiedUnit(brGir, "cranelift-aot");
+    const brRun = await executeVerifiedNativeCapMemFlow({
+      girV2: brGir,
+      ast: brPipe.ast,
+      flowName: "branchOnSecret",
+      verifiedUnit: brUnit,
+      vectors: [{ fuel: 200, args: [1] }],
+      thermalReading: makeThermal("branch"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession() { throw new Error("SHOULD_NOT_REACH_GRANT"); },
+    });
+    assert.equal(brRun.ok, false);
+    assert.equal(brRun.verdict, -1);
+
+    // (c) Native x86-64 UAF after cap_free_erase -> -1 DENY (HANDLE_ALREADY_FREED)
+    const uafRun = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretUafAfterFree",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [77, 77] }],
+      ownerEpoch: 42,
+      thermalReading: makeThermal("uaf"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 42n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9102n, grantEpoch: 42n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(uafRun.ok, false);
+    assert.equal(uafRun.verdict, -1);
+    assert.equal(uafRun.lastMemReason, "HANDLE_ALREADY_FREED");
+    assert.equal(uafRun.eraseVerified, true);
+    assert.equal(uafRun.liveSlots, 0);
+
+    // (d) Native x86-64 OOB write -> -1 DENY (BOUNDS_OUT_OF_RANGE), AND end_session STILL erases 16 bytes!
+    const oobRun = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretOobWrite",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [99] }],
+      ownerEpoch: 43,
+      thermalReading: makeThermal("oob"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 43n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9103n, grantEpoch: 43n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(oobRun.ok, false);
+    assert.equal(oobRun.verdict, -1);
+    assert.equal(oobRun.lastMemReason, "BOUNDS_OUT_OF_RANGE");
+    assert.equal(oobRun.erasedBytes, 16);
+    assert.equal(oobRun.eraseVerified, true);
+    assert.equal(oobRun.liveSlots, 0);
+
+    // (e) Forged Ed25519 grant -> -1 DENY
+    const forgedRun = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretCtVerify",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      ownerEpoch: 44,
+      thermalReading: makeThermal("forged"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 44n, programDigest: codeSha256 }),
+          grant: rogue.signGrant(sessionNonce, { grantId: 9104n, grantEpoch: 44n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(forgedRun.ok, false);
+    assert.equal(forgedRun.verdict, -1);
+    assert.equal(forgedRun.lastMemReason, "GRANT_SIGNATURE_INVALID");
+    assert.equal(forgedRun.liveSlots, 0);
+
+    // (f) Strict vector arg validation: out-of-range i32 (> 2147483647) & non-integer arg refused!
+    const badArgRun = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretCtVerify",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [2147483648, 0] }],
+      ownerEpoch: 45,
+      thermalReading: makeThermal("badarg"),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 45n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9105n, grantEpoch: 45n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(badArgRun.ok, false);
+    assert.equal(badArgRun.verdict, -1);
+    assert.equal(String(badArgRun.error).includes("out of i32 range"), true);
+
+    // (g) Mandatory thermal supervision: missing thermal reading -> 0 UNKNOWN withhold; over-temp -> -1 DENY!
+    const noThermal = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretCtVerify",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      ownerEpoch: 46,
+      thermalReading: null,
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 46n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9106n, grantEpoch: 46n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(noThermal.ok, false);
+    assert.equal(noThermal.verdict, 0);
+
+    const hotThermal = await executeVerifiedNativeCapMemFlow({
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretCtVerify",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      ownerEpoch: 47,
+      thermalReading: makeThermal("hot", 950),
+      sensorPublicKey: sensorKeys.publicKey,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 47n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9107n, grantEpoch: 47n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(hotThermal.ok, false);
+    assert.equal(hotThermal.verdict, -1);
+  } finally {
+    if (prevEnv !== undefined) process.env[SMH_TRUSTED_PUBKEY_ENV] = prevEnv;
+    else delete process.env[SMH_TRUSTED_PUBKEY_ENV];
+  }
 });

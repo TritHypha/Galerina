@@ -456,6 +456,7 @@ function makeShortCircuitOutcome(k3, reason) {
 }
 
 let activeProductionOwner = null;
+let activeProductionOwnerOpening = false;
 
 async function createSharedOwnerInternal({
   ownerEpoch,
@@ -557,6 +558,7 @@ async function createSharedOwnerInternal({
 
   return Object.freeze({
     policySha256: policy.sha256,
+    programDigest,
     singleOwner: "rust-owner",
 
     isClosed() {
@@ -822,27 +824,35 @@ export async function openSharedMemoryOwner(options = {}) {
   const envKey = typeof process.env[SMH_TRUSTED_PUBKEY_ENV] === "string"
     ? process.env[SMH_TRUSTED_PUBKEY_ENV].trim()
     : "";
-  if (activeProductionOwner !== null && !activeProductionOwner.isClosed()) {
+  if (
+    activeProductionOwnerOpening ||
+    (activeProductionOwner !== null && !activeProductionOwner.isClosed())
+  ) {
     throw new Error("SMH_SINGLE_OWNER_ALREADY_ACTIVE");
   }
-  const owner = await createSharedOwnerInternal({
-    ownerEpoch: options.ownerEpoch ?? 1n,
-    initialHandleId: 1n,
-    maxHandleId: U64_MAX,
-    maxAllocBytes: options.maxAllocBytes ?? 1048576,
-    maxSlots: options.maxSlots ?? 256,
-    programDigest: options.programDigest,
-    trustedAuthorityPubkeyHex: envKey.length > 0 ? envKey : null,
-    nativeBinaryPath: null,
-    policyOverride: null,
-    onClose() {
-      if (activeProductionOwner === owner) {
-        activeProductionOwner = null;
-      }
-    },
-  });
-  activeProductionOwner = owner;
-  return owner;
+  activeProductionOwnerOpening = true;
+  try {
+    const owner = await createSharedOwnerInternal({
+      ownerEpoch: options.ownerEpoch ?? 1n,
+      initialHandleId: 1n,
+      maxHandleId: U64_MAX,
+      maxAllocBytes: options.maxAllocBytes ?? 1048576,
+      maxSlots: options.maxSlots ?? 256,
+      programDigest: options.programDigest,
+      trustedAuthorityPubkeyHex: envKey.length > 0 ? envKey : null,
+      nativeBinaryPath: null,
+      policyOverride: null,
+      onClose() {
+        if (activeProductionOwner === owner) {
+          activeProductionOwner = null;
+        }
+      },
+    });
+    activeProductionOwner = owner;
+    return owner;
+  } finally {
+    activeProductionOwnerOpening = false;
+  }
 }
 
 /**

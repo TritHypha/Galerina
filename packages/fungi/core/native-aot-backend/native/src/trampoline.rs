@@ -139,6 +139,56 @@ mod os_wx {
         Ok(packed_result)
     }
 
+    pub fn execute_wx_with_hostcall(
+        code: &[u8],
+        fuel: i64,
+        a0: i64,
+        a1: i64,
+        a2: i64,
+        a3: i64,
+        hostcall_fn_addr: i64,
+    ) -> Result<i64, String> {
+        if code.is_empty() || code.len() > MAX_CODE_BYTES {
+            return Err(format!("code size out of bounds: {}", code.len()));
+        }
+        if hostcall_fn_addr == 0 {
+            return Err("null hostcall trampoline address".to_string());
+        }
+        let page_size = 4096usize;
+        let alloc_size = ((code.len() + page_size - 1) / page_size) * page_size;
+        let ptr = unsafe {
+            VirtualAlloc(
+                std::ptr::null_mut(),
+                alloc_size,
+                MEM_COMMIT | MEM_RESERVE,
+                PAGE_READWRITE,
+            )
+        };
+        if ptr.is_null() {
+            return Err("VirtualAlloc(PAGE_READWRITE) failed".to_string());
+        }
+        unsafe {
+            std::ptr::copy_nonoverlapping(code.as_ptr(), ptr as *mut u8, code.len());
+        }
+        let mut old_protect: u32 = 0;
+        let prot_ok = unsafe {
+            VirtualProtect(ptr, alloc_size, PAGE_EXECUTE_READ, &mut old_protect)
+        };
+        if prot_ok == 0 {
+            unsafe { zeroize_and_free(ptr, alloc_size, false); }
+            return Err("VirtualProtect(PAGE_EXECUTE_READ) failed".to_string());
+        }
+        unsafe {
+            let proc_handle = GetCurrentProcess();
+            let _ = FlushInstructionCache(proc_handle, ptr as *const c_void, alloc_size);
+        }
+        let entry: extern "C" fn(i64, i64, i64, i64, i64, i64) -> i64 =
+            unsafe { std::mem::transmute(ptr) };
+        let packed_result = entry(fuel, a0, a1, a2, a3, hostcall_fn_addr);
+        unsafe { zeroize_and_free(ptr, alloc_size, true); }
+        Ok(packed_result)
+    }
+
     unsafe fn zeroize_and_free(ptr: *mut c_void, alloc_size: usize, need_rw: bool) {
         if need_rw {
             let mut old_protect: u32 = 0;
@@ -228,6 +278,59 @@ mod os_wx {
         }
         Ok(packed_result)
     }
+
+    pub fn execute_wx_with_hostcall(
+        code: &[u8],
+        fuel: i64,
+        a0: i64,
+        a1: i64,
+        a2: i64,
+        a3: i64,
+        hostcall_fn_addr: i64,
+    ) -> Result<i64, String> {
+        if code.is_empty() || code.len() > MAX_CODE_BYTES {
+            return Err(format!("code size out of bounds: {}", code.len()));
+        }
+        if hostcall_fn_addr == 0 {
+            return Err("null hostcall trampoline address".to_string());
+        }
+        let page_size = 4096usize;
+        let alloc_size = ((code.len() + page_size - 1) / page_size) * page_size;
+        let ptr = unsafe {
+            mmap(std::ptr::null_mut(), alloc_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)
+        };
+        if ptr.is_null() || ptr as isize == -1 {
+            return Err("mmap(RW) failed".to_string());
+        }
+        unsafe { std::ptr::copy_nonoverlapping(code.as_ptr(), ptr as *mut u8, code.len()); }
+        let rc = unsafe { mprotect(ptr, alloc_size, PROT_READ | PROT_EXEC) };
+        if rc != 0 {
+            unsafe { zeroize_and_unmap(ptr, alloc_size, false); }
+            return Err("mprotect(RX) failed".to_string());
+        }
+        let entry: extern "C" fn(i64, i64, i64, i64, i64, i64) -> i64 =
+            unsafe { std::mem::transmute(ptr) };
+        let packed_result = entry(fuel, a0, a1, a2, a3, hostcall_fn_addr);
+        unsafe { zeroize_and_unmap(ptr, alloc_size, true); }
+        Ok(packed_result)
+    }
+}
+
+pub fn run_native_code_wx_with_hostcall(
+    code: &[u8],
+    fuel: i64,
+    args: &[i32],
+    hostcall_fn_addr: i64,
+) -> Result<TrampolineExecResult, String> {
+    if args.len() > 4 {
+        return Err(format!("too many args: {}", args.len()));
+    }
+    let a0 = args.first().copied().unwrap_or(0) as i64;
+    let a1 = args.get(1).copied().unwrap_or(0) as i64;
+    let a2 = args.get(2).copied().unwrap_or(0) as i64;
+    let a3 = args.get(3).copied().unwrap_or(0) as i64;
+    let word = os_wx::execute_wx_with_hostcall(code, fuel, a0, a1, a2, a3, hostcall_fn_addr)?;
+    Ok(unpack_k3_word(word, fuel))
 }
 
 pub fn run_native_code_wx(

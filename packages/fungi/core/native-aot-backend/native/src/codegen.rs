@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use crate::ir::{
-    BinOpKind, NativeExpr, NativeFlow, NativeModule, NativeStmt, ValidatedModule, MAX_FUEL,
+    module_uses_cap_mem_ops, BinOpKind, NativeExpr, NativeFlow, NativeModule, NativeStmt, ValidatedModule, MAX_FUEL,
 };
 use crate::trampoline::{K3_TAG_ALLOW, K3_TAG_DENY, K3_TAG_UNKNOWN};
 use cranelift_codegen::ir::condcodes::IntCC;
@@ -231,8 +231,10 @@ pub fn compile_flow_cranelift(
 
     // Pure scalar register ABI: (fuel_i64, a0_i64, a1_i64, a2_i64, a3_i64) -> packed_i64
     // ZERO writable raw pointers exposed to generated code.
+    let uses_cap_mem = module_uses_cap_mem_ops(module);
     let mut sig = Signature::new(call_conv);
-    for _ in 0..5 {
+    let param_count = if uses_cap_mem { 6 } else { 5 };
+    for _ in 0..param_count {
         sig.params.push(AbiParam::new(types::I64));
     }
     sig.returns.push(AbiParam::new(types::I64));
@@ -253,6 +255,23 @@ pub fn compile_flow_cranelift(
         let params: Vec<Value> = builder.block_params(entry_block).to_vec();
         let fuel_param = params[0];
         builder.def_var(fuel_var, fuel_param);
+        let hostcall_fn_var = if uses_cap_mem {
+            let v = builder.declare_var(types::I64);
+            builder.def_var(v, params[5]);
+            Some(v)
+        } else {
+            None
+        };
+        let hostcall_sig_ref = if uses_cap_mem {
+            let mut hsig = Signature::new(call_conv);
+            for _ in 0..4 {
+                hsig.params.push(AbiParam::new(types::I64));
+            }
+            hsig.returns.push(AbiParam::new(types::I64));
+            Some(builder.import_signature(hsig))
+        } else {
+            None
+        };
 
         // Shared exit blocks for +1 ALLOW, 0 UNKNOWN (fuel exhausted), and -1 DENY (overflow/bad fuel).
         let allow_return_block = builder.create_block();
@@ -307,6 +326,8 @@ pub fn compile_flow_cranelift(
             module,
             validated,
             fuel_var,
+            hostcall_fn_var,
+            hostcall_sig_ref,
             allow_return_block,
             fuel_exhausted_block,
             deny_block,
@@ -428,6 +449,8 @@ struct Lowerer<'a> {
     module: &'a NativeModule,
     validated: &'a ValidatedModule,
     fuel_var: Variable,
+    hostcall_fn_var: Option<Variable>,
+    hostcall_sig_ref: Option<cranelift_codegen::ir::SigRef>,
     allow_return_block: Block,
     fuel_exhausted_block: Block,
     deny_block: Block,
@@ -809,6 +832,53 @@ impl<'a> Lowerer<'a> {
                 builder.switch_to_block(merge_block);
                 builder.seal_block(merge_block);
                 Ok(builder.block_params(merge_block)[0])
+            }
+            NativeExpr::CapMemOp { op, args } => {
+                self.charge_fuel(builder, 1);
+                let hostcall_var = self
+                    .hostcall_fn_var
+                    .ok_or_else(|| "cap_mem_op requires hostcall trampoline ABI".to_string())?;
+                let sig_ref = self
+                    .hostcall_sig_ref
+                    .ok_or_else(|| "cap_mem_op missing hostcall signature".to_string())?;
+
+                let mut lowered = Vec::with_capacity(args.len());
+                for a in args {
+                    let v32 = self.lower_expr(builder, a, env, secret_slot_map)?;
+                    lowered.push(builder.ins().sextend(types::I64, v32));
+                }
+                let zero64 = builder.ins().iconst(types::I64, 0);
+                let a0 = lowered.first().copied().unwrap_or(zero64);
+                let a1 = lowered.get(1).copied().unwrap_or(zero64);
+                let a2 = lowered.get(2).copied().unwrap_or(zero64);
+                let op_val = builder.ins().iconst(types::I64, op.opcode());
+
+                let fn_ptr = builder.use_var(hostcall_var);
+                let fn_nonzero = builder.ins().icmp_imm_s(IntCC::NotEqual, fn_ptr, 0);
+                let call_blk = builder.create_block();
+                builder.ins().brif(fn_nonzero, call_blk, &[], self.deny_block, &[]);
+                builder.switch_to_block(call_blk);
+                builder.seal_block(call_blk);
+
+                let call_inst = builder
+                    .ins()
+                    .call_indirect(sig_ref, fn_ptr, &[op_val, a0, a1, a2]);
+                let packed = builder.inst_results(call_inst)[0];
+                let shifted = builder.ins().ushr_imm_u(packed, 32);
+                let tag = builder.ins().band_imm_u(shifted, 0x3);
+                let is_allow = builder.ins().icmp_imm_s(IntCC::Equal, tag, 1);
+                let ok_blk = builder.create_block();
+                let fail_blk = builder.create_block();
+                builder.ins().brif(is_allow, ok_blk, &[], fail_blk, &[]);
+
+                builder.switch_to_block(fail_blk);
+                builder.seal_block(fail_blk);
+                let is_unknown = builder.ins().icmp_imm_s(IntCC::Equal, tag, 0);
+                builder.ins().brif(is_unknown, self.fuel_exhausted_block, &[], self.deny_block, &[]);
+
+                builder.switch_to_block(ok_blk);
+                builder.seal_block(ok_blk);
+                Ok(builder.ins().ireduce(types::I32, packed))
             }
         }
     }

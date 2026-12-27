@@ -2,6 +2,7 @@
 
 mod codegen;
 mod ir;
+mod mem_hostcall;
 mod thermal;
 mod trampoline;
 
@@ -897,6 +898,36 @@ fn run_self_supervised_compile_and_run(raw_input: &str, req: &Value, opts: &CliO
 }
 
 fn main() {
+    // Slice 103: interactive checked CapPtr/SecretBuf native session mode (with mandatory thermal supervision)
+    let raw_args: Vec<String> = std::env::args().skip(1).collect();
+    if raw_args.iter().any(|a| a == "--cap-mem-session") {
+        let mut cli_pubkey: Option<String> = None;
+        let mut sensor_pubkey_hex: Option<String> = None;
+        let mut i = 0usize;
+        while i < raw_args.len() {
+            if raw_args[i] == "--trusted-authority-pubkey-hex" && i + 1 < raw_args.len() {
+                cli_pubkey = Some(raw_args[i + 1].clone());
+                i += 2;
+                continue;
+            }
+            if raw_args[i] == "--trusted-sensor-pubkey-hex" && i + 1 < raw_args.len() {
+                sensor_pubkey_hex = Some(raw_args[i + 1].clone());
+                i += 2;
+                continue;
+            }
+            i += 1;
+        }
+        let trusted_pubkey = cli_pubkey.or_else(|| {
+            std::env::var("GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        });
+        let thermal_cfg = TrustedThermalConfig { trusted_sensor_pubkey_hex: sensor_pubkey_hex, expected_nonce: None };
+        let code = mem_hostcall::run_cap_mem_session_cli(trusted_pubkey, &thermal_cfg);
+        std::process::exit(code);
+    }
+
     let opts = match parse_cli_options() {
         Ok(c) => c,
         Err(e) => {

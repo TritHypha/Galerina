@@ -121,6 +121,42 @@ pub enum NativeExpr {
         target: String,
         args: Vec<NativeExpr>,
     },
+    CapMemOp {
+        op: CapMemOpKind,
+        args: Vec<NativeExpr>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CapMemOpKind {
+    AllocSecret = 1,
+    WriteI32 = 2,
+    ReadI32 = 3,
+    FreeErase = 4,
+}
+
+impl CapMemOpKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            CapMemOpKind::AllocSecret => "alloc_secret",
+            CapMemOpKind::WriteI32 => "write_i32",
+            CapMemOpKind::ReadI32 => "read_i32",
+            CapMemOpKind::FreeErase => "free_erase",
+        }
+    }
+
+    pub fn expected_arity(&self) -> usize {
+        match self {
+            CapMemOpKind::AllocSecret => 1,
+            CapMemOpKind::WriteI32 => 3,
+            CapMemOpKind::ReadI32 => 2,
+            CapMemOpKind::FreeErase => 1,
+        }
+    }
+
+    pub fn opcode(&self) -> i64 {
+        *self as i64
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -272,6 +308,33 @@ fn parse_expr(v: &Value, depth: usize) -> Result<NativeExpr, IrError> {
                 args.push(parse_expr(a, depth + 1)?);
             }
             Ok(NativeExpr::Call { target, args })
+        }
+        "cap_mem_op" => {
+            let op_str = req_str(v, "op")?;
+            let op = match op_str.as_str() {
+                "alloc_secret" => CapMemOpKind::AllocSecret,
+                "write_i32" => CapMemOpKind::WriteI32,
+                "read_i32" => CapMemOpKind::ReadI32,
+                "free_erase" => CapMemOpKind::FreeErase,
+                other => return Err(IrError::Deny(format!("unsupported cap_mem_op: {}", other))),
+            };
+            let args_val = v
+                .get("args")
+                .and_then(|x| x.as_array())
+                .ok_or_else(|| IrError::Deny("cap_mem_op missing args array".to_string()))?;
+            if args_val.len() != op.expected_arity() {
+                return Err(IrError::Deny(format!(
+                    "cap_mem_op {} expects {} args, got {}",
+                    op.as_str(),
+                    op.expected_arity(),
+                    args_val.len()
+                )));
+            }
+            let mut args = Vec::with_capacity(args_val.len());
+            for a in args_val {
+                args.push(parse_expr(a, depth + 1)?);
+            }
+            Ok(NativeExpr::CapMemOp { op, args })
         }
         other => Err(IrError::Deny(format!("unsupported expr kind: {}", other))),
     }
@@ -474,6 +537,14 @@ fn hash_expr(h: &mut Sha256, expr: &NativeExpr) {
         NativeExpr::Call { target, args } => {
             push_framed_str(h, "call");
             push_framed_str(h, target);
+            push_framed_u32(h, args.len() as u32);
+            for a in args {
+                hash_expr(h, a);
+            }
+        }
+        NativeExpr::CapMemOp { op, args } => {
+            push_framed_str(h, "cap_mem_op");
+            push_framed_str(h, op.as_str());
             push_framed_u32(h, args.len() as u32);
             for a in args {
                 hash_expr(h, a);
@@ -949,6 +1020,15 @@ fn validate_expr_structure(
             }
             Ok(())
         }
+        NativeExpr::CapMemOp { op, args } => {
+            if args.len() != op.expected_arity() {
+                return Err(IrError::Deny(format!("cap_mem_op {} arity mismatch", op.as_str())));
+            }
+            for a in args {
+                validate_expr_structure(a, scope, flows, flow_index, callees, depth + 1, nodes)?;
+            }
+            Ok(())
+        }
     }
 }
 
@@ -1024,7 +1104,72 @@ fn eval_expr_taint(
                 is_ct_verdict: cinfo.returns_ct_verdict,
             })
         }
+        NativeExpr::CapMemOp { op, args } => {
+            let mut any_tainted = false;
+            for a in args {
+                let at = eval_expr_taint(flow_name, a, taint_env, flows, flow_index, flow_taint)?;
+                if at.tainted {
+                    any_tainted = true;
+                }
+            }
+            // SecretBuf reads are ALWAYS secret-tainted: cannot be returned raw or branched on!
+            let is_secret_read = matches!(op, CapMemOpKind::ReadI32);
+            Ok(ExprTaint {
+                tainted: is_secret_read || any_tainted,
+                is_ct_verdict: false,
+            })
+        }
     }
+}
+
+fn expr_uses_cap_mem_ops(expr: &NativeExpr) -> bool {
+    match expr {
+        NativeExpr::IntLit { .. } | NativeExpr::Var { .. } => false,
+        NativeExpr::UnaryNeg { operand } => expr_uses_cap_mem_ops(operand),
+        NativeExpr::BinOp { left, right, .. } => {
+            expr_uses_cap_mem_ops(left) || expr_uses_cap_mem_ops(right)
+        }
+        NativeExpr::CtSelect { cond, then_val, else_val } => {
+            expr_uses_cap_mem_ops(cond)
+                || expr_uses_cap_mem_ops(then_val)
+                || expr_uses_cap_mem_ops(else_val)
+        }
+        NativeExpr::Call { args, .. } => args.iter().any(expr_uses_cap_mem_ops),
+        NativeExpr::CapMemOp { .. } => true,
+    }
+}
+
+fn stmts_use_cap_mem_ops(stmts: &[NativeStmt]) -> bool {
+    for s in stmts {
+        match s {
+            NativeStmt::Let { expr, .. } | NativeStmt::Return { expr } => {
+                if expr_uses_cap_mem_ops(expr) {
+                    return true;
+                }
+            }
+            NativeStmt::If { cond, then_body, else_body } => {
+                if expr_uses_cap_mem_ops(cond)
+                    || stmts_use_cap_mem_ops(then_body)
+                    || stmts_use_cap_mem_ops(else_body)
+                {
+                    return true;
+                }
+            }
+            NativeStmt::Match { scrutinee, arms, default_body } => {
+                if expr_uses_cap_mem_ops(scrutinee)
+                    || arms.iter().any(|a| stmts_use_cap_mem_ops(&a.body))
+                    || stmts_use_cap_mem_ops(default_body)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+pub fn module_uses_cap_mem_ops(module: &NativeModule) -> bool {
+    module.flows.iter().any(|f| stmts_use_cap_mem_ops(&f.body))
 }
 
 #[allow(clippy::too_many_arguments)]

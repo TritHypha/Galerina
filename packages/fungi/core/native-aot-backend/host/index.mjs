@@ -148,6 +148,13 @@ function hashNativeExprCanonical(hasher, expr) {
     for (let i = 0; i < expr.args.length; i++) {
       hashNativeExprCanonical(hasher, expr.args[i]);
     }
+  } else if (expr.kind === "cap_mem_op") {
+    pushFramedStr(hasher, "cap_mem_op");
+    pushFramedStr(hasher, expr.op);
+    pushFramedU32(hasher, expr.args.length);
+    for (let i = 0; i < expr.args.length; i++) {
+      hashNativeExprCanonical(hasher, expr.args[i]);
+    }
   } else {
     throw new Error("cannot canonical-hash unsupported expr kind: " + String(expr && expr.kind));
   }
@@ -689,6 +696,27 @@ function lowerAstExpr(node, allowedFlowNames) {
         then_val: lowerAstExpr(children[1], allowedFlowNames),
         else_val: lowerAstExpr(children[2], allowedFlowNames),
       };
+    }
+    if (
+      (target === "cap_alloc_secret" && children.length === 1) ||
+      (target === "cap_write_i32" && children.length === 3) ||
+      (target === "cap_read_i32" && children.length === 2) ||
+      (target === "cap_free_erase" && children.length === 1)
+    ) {
+      requireSubsetOp(NATIVE_SUBSET_OP.CT_SELECT, target);
+      const opName =
+        target === "cap_alloc_secret"
+          ? "alloc_secret"
+          : target === "cap_write_i32"
+            ? "write_i32"
+            : target === "cap_read_i32"
+              ? "read_i32"
+              : "free_erase";
+      const capArgs = [];
+      for (let i = 0; i < children.length; i++) {
+        capArgs.push(lowerAstExpr(children[i], allowedFlowNames));
+      }
+      return { kind: "cap_mem_op", op: opName, args: capArgs };
     }
     if (typeof target !== "string" || !Object.prototype.hasOwnProperty.call(allowedFlowNames, target)) {
       requireSubsetOp(-1, "callExpr:" + String(target));
@@ -2588,5 +2616,176 @@ export async function executeSupervisedNativeFlow({
       ),
     ),
     verifiedUnit: lowered.verifiedUnit,
+  });
+}
+
+/**
+ * Slice 103: Execute a verified GIR v2 flow containing lowered CapPtr/SecretBuf operations
+ * (cap_alloc_secret, cap_write_i32, cap_read_i32, cap_free_erase) compiled to Cranelift native
+ * x86-64 code that calls galerina_memory_owner::MemoryOwner directly through the checked W^X
+ * trampoline hostcall interface.
+ *
+ * Production zero-trust contract:
+ *   - Trusted Ed25519 authority public key comes ONLY from process.env.GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX.
+ *   - Rust compiles the flow, computes code_sha256, generates a 128-bit OS-CSPRNG session_nonce,
+ *     and awaits signed_revocation + signed_grant bound to that exact (session_nonce, code_sha256).
+ *   - Returns verdict: 1 ONLY when native execution returns k3_verdict === 1 AND
+ *     erase_verified === true AND live_slots === 0.
+ */
+export async function executeVerifiedNativeCapMemFlow({
+  girV2,
+  ast,
+  flowName,
+  verifiedUnit,
+  vectors,
+  ownerEpoch = 1,
+  maxAllocBytes = 4096,
+  maxSlots = 16,
+  thermalReading = undefined,
+  sensorPublicKey = undefined,
+  authorizeForSession,
+  trustedAuthorityPubkeyHex = undefined,
+}) {
+  if (trustedAuthorityPubkeyHex !== undefined) {
+    throw new Error("NAB_CAP_MEM_CALLER_PUBKEY_FORBIDDEN");
+  }
+  if (typeof authorizeForSession !== "function") {
+    throw new Error("NAB_CAP_MEM_AUTHORIZE_CALLBACK_REQUIRED");
+  }
+  const lowered = lowerVerifiedGirV2ToNativeSubset({ girV2, ast, verifiedUnit });
+  if (!lowered || !lowered.ok || lowered.verdict !== 1) {
+    return Object.freeze({
+      ok: false,
+      verdict: lowered?.verdict ?? -1,
+      error: lowered?.error ?? "lowering refused",
+      eraseVerified: false,
+      liveSlots: 0,
+    });
+  }
+
+  const binPath = getNativeBinaryPath();
+  const cliArgs = ["--cap-mem-session"];
+  if (sensorPublicKey) {
+    cliArgs.push("--trusted-sensor-pubkey-hex", extractEd25519RawPubkeyHex(sensorPublicKey));
+  }
+  const child = spawn(binPath, cliArgs, {
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true,
+    env: { ...process.env },
+  });
+
+  const pending = [];
+  const waiters = [];
+  let buf = "";
+  let closed = false;
+
+  child.stdout.on("data", chunk => {
+    buf += chunk.toString("utf8");
+    let nl = buf.indexOf("\n");
+    while (nl >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (line.length > 0) {
+        if (waiters.length > 0) waiters.shift()(line);
+        else pending.push(line);
+      }
+      nl = buf.indexOf("\n");
+    }
+  });
+
+  const exitPromise = new Promise(resolve => {
+    child.on("close", code => {
+      closed = true;
+      while (waiters.length > 0) waiters.shift()(null);
+      resolve(code);
+    });
+  });
+
+  function readLine() {
+    if (pending.length > 0) return Promise.resolve(pending.shift());
+    if (closed) return Promise.resolve(null);
+    return new Promise(resolve => waiters.push(resolve));
+  }
+
+  const initPayload = JSON.stringify({
+    module: lowered.nativeModule,
+    flow: flowName,
+    owner_epoch: Number(ownerEpoch),
+    max_alloc_bytes: Number(maxAllocBytes),
+    max_slots: Number(maxSlots),
+  });
+  child.stdin.write(initPayload + "\n");
+
+  const line1 = await readLine();
+  if (!line1) {
+    await exitPromise;
+    return Object.freeze({ ok: false, verdict: -1, error: "native cap-mem session exited before handshake", eraseVerified: false, liveSlots: 0 });
+  }
+  const hello = JSON.parse(line1);
+  if (!hello.ok || hello.status !== "AWAITING_GRANT") {
+    child.stdin.end();
+    await exitPromise;
+    return Object.freeze({ ok: false, verdict: hello.k3_verdict ?? -1, error: hello.error ?? "handshake refused", eraseVerified: false, liveSlots: 0 });
+  }
+
+  let authPack = null;
+  try {
+    authPack = await authorizeForSession({
+      sessionNonce: hello.session_nonce,
+      codeSha256: hello.code_sha256,
+    });
+  } catch (err) {
+    child.stdin.end();
+    const errLine = await readLine();
+    await exitPromise;
+    const errParsed = errLine ? JSON.parse(errLine) : null;
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: String(err.message ?? err),
+      codeSha256: hello.code_sha256,
+      sessionNonce: hello.session_nonce,
+      eraseVerified: errParsed?.erase_verified === true,
+      erasedBytes: errParsed?.erased_bytes ?? 0,
+      liveSlots: 0,
+    });
+  }
+
+  const serializeBigInts = obj =>
+    JSON.parse(JSON.stringify(obj, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
+
+  const grantPayload = JSON.stringify({
+    signed_revocation: serializeBigInts(authPack.revocation),
+    signed_grant: serializeBigInts(authPack.grant),
+    ...(thermalReading !== undefined && thermalReading !== null ? { thermal_reading: thermalReading } : {}),
+    vectors,
+  });
+  child.stdin.write(grantPayload + "\n");
+  child.stdin.end();
+
+  const line2 = await readLine();
+  await exitPromise;
+  if (!line2) {
+    return Object.freeze({ ok: false, verdict: -1, error: "native cap-mem session exited without receipt", eraseVerified: false, liveSlots: 0 });
+  }
+  const finalResp = JSON.parse(line2);
+  const eraseVerified = finalResp.erase_verified === true && finalResp.live_slots === 0;
+  const verdict = finalResp.ok === true && finalResp.k3_verdict === 1 && eraseVerified
+    ? 1
+    : (finalResp.k3_verdict === 0 ? 0 : -1);
+
+  return Object.freeze({
+    ok: verdict === 1,
+    verdict,
+    error: finalResp.error ?? null,
+    codeSha256: finalResp.code_sha256 ?? hello.code_sha256,
+    sessionNonce: finalResp.session_nonce ?? hello.session_nonce,
+    results: Object.freeze(Array.isArray(finalResp.results) ? finalResp.results : []),
+    hostcallCount: finalResp.hostcall_count ?? 0,
+    deniedCount: finalResp.denied_count ?? 0,
+    lastMemReason: finalResp.last_mem_reason ?? null,
+    erasedBytes: finalResp.erased_bytes ?? 0,
+    eraseVerified,
+    liveSlots: finalResp.live_slots ?? -1,
   });
 }

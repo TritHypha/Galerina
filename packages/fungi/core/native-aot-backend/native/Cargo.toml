@@ -12,6 +12,7 @@ serde_json = "1.0"
 ed25519-dalek = { version = "2.2.0", default-features = false }
 sha2 = "0.10"
 target-lexicon = "0.13.5"
+galerina-memory-owner = { path = "../../../memory/native" }
 
 [profile.release]
 opt-level = 2
