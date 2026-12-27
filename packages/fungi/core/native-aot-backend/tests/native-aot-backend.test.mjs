@@ -21,6 +21,8 @@ import {
 } from "../host/index.mjs";
 import { runCompilerPipeline } from "../../core-compiler/host/pipeline.mjs";
 import { upgradeGirV1ToV2 } from "../../core-compiler/host/gir-v2.mjs";
+import { applyCfgLoweringToGirFlow } from "../../core-compiler/host/gir-cfg-lowering.mjs";
+import { validatePostOptGirV2Rewrite } from "../../post-opt-gir-validator/host/index.mjs";
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -256,7 +258,8 @@ test("4. Closed subset refuses effectful, non-pure, and secret-bearing flows fai
   const p2 = await runCompilerPipeline(ARITH_AND_CONTROL_SRC, { file: "sec.fungi", target: "gir" });
   assert.equal(p2.ok, true);
   const g2 = upgradeGirV1ToV2(p2.gir);
-  g2.flows[0].protected_values = ["secret_key"];
+  const flowAst2 = p2.ast.children.find(c => c.value === g2.flows[0].name);
+  applyCfgLoweringToGirFlow(g2.flows[0], flowAst2, ["secret_key"]);
   const u2 = mintNativeVerifiedUnit(g2, "cranelift-aot");
   const secRes = lowerVerifiedGirV2ToNativeSubset({ girV2: g2, ast: p2.ast, verifiedUnit: u2 });
   assert.equal(secRes.ok, false);
@@ -916,11 +919,21 @@ test("12. Slice 90: Compiler-derived taint refuses secret-dependent if/match bra
     const pipeOut = await runCompilerPipeline(tc.src, { file: tc.file, target: "gir" });
     assert.equal(pipeOut.ok, true);
     const girV2 = upgradeGirV1ToV2(pipeOut.gir);
-    girV2.flows[0].protected_values = tc.secrets;
-    const unit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
-    const res = lowerVerifiedGirV2ToNativeSubset({ girV2, ast: pipeOut.ast, verifiedUnit: unit });
-    assert.equal(res.ok, false, "expected refusal for " + tc.file);
-    assert.equal(res.verdict, -1);
-    assert.equal(res.taintVerdict, -1);
+    const flowAst = pipeOut.ast.children.find(c => c.value === tc.flow);
+    applyCfgLoweringToGirFlow(girV2.flows[0], flowAst, tc.secrets);
+    if (tc.file === "bad_branch.fungi" || tc.file === "bad_match.fungi") {
+      // Slice 92: secret-dependent branches are refused at GIR v2 CFG placement before native lowering.
+      const vRes = validatePostOptGirV2Rewrite(girV2, girV2, [{ kind: "identity", flow: "*" }], { backendTarget: "cranelift-aot" });
+      assert.equal(vRes.ok, false, "expected GIR v2 CFG refusal for " + tc.file);
+      assert.equal(vRes.verdict, -1);
+      assert.equal(vRes.verifiedUnit, null);
+      assert.ok(vRes.diagnostics.some(d => d.code === "FUNGI-OPT-005" && d.message.includes("secret-dependent branch")), "expected secret-dependent branch diagnostic for " + tc.file);
+    } else {
+      const unit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+      const res = lowerVerifiedGirV2ToNativeSubset({ girV2, ast: pipeOut.ast, verifiedUnit: unit });
+      assert.equal(res.ok, false, "expected refusal for " + tc.file);
+      assert.equal(res.verdict, -1);
+      assert.equal(res.taintVerdict, -1);
+    }
   }
 });

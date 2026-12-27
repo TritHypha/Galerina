@@ -6,14 +6,14 @@ import fs from "node:fs";
 import { isProxy } from "node:util/types";
 
 export const POST_OPT_GIR_VALIDATOR_WASM_PIN = Object.freeze({
-  bytes: 1276,
-  sha256: "c8d974a557faba940ac6e7231750c795b973ed8655a01b744e8b47e996bf1a8c",
+  bytes: 1333,
+  sha256: "97bdfac63d58c806f014bb2fea8d789e690e2bfb561c8556a1397e1527bad866",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/post_opt_gir_validator.fungi": "546136fa34938b0230db1662efe03831d0e0263d9d07a99bee14a8bb1d0a19a2",
-  "wasm/post_opt_gir_validator.wat": "0e451e675cb8809ca609d7be3575d866093ef419dcda0a52ad678976a670d525",
+  "src/post_opt_gir_validator.fungi": "578280e418fbcce594eab474c630edfe47c694b93993af0f4943413c7d133b17",
+  "wasm/post_opt_gir_validator.wat": "5cbd8be40495932d7608d29565b07d6b716c255c68ec86b29aeb87cd8b9ea042",
   "wasm/post_opt_gir_validator.wasm": POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256,
 });
 
@@ -156,6 +156,7 @@ export function loadPostOptGirValidatorPolicy() {
     "pogvCfgGuardPlacementK3",
     "pogvIntervalCertBindingK3",
     "pogvSecurityInvariantV2K3",
+    "pogvFullBlockLoweringGateK3",
   ];
   for (let i = 0; i < required.length; i++) {
     if (typeof exp[required[i]] !== "function") {
@@ -176,6 +177,7 @@ export function loadPostOptGirValidatorPolicy() {
     pogvCfgGuardPlacementK3: exp.pogvCfgGuardPlacementK3,
     pogvIntervalCertBindingK3: exp.pogvIntervalCertBindingK3,
     pogvSecurityInvariantV2K3: exp.pogvSecurityInvariantV2K3,
+    pogvFullBlockLoweringGateK3: exp.pogvFullBlockLoweringGateK3,
   });
 }
 
@@ -570,12 +572,13 @@ function classifyBlockOp(op) {
   const isThermal = opName.includes("thermal") || opName.includes("temp") || guard === "thermal";
   const isCt = fam === "ct_pq" || opName.includes("ct_") || opName.includes("const_time");
   const isSecretAlloc =
-    opName.includes("secret_alloc") ||
-    opName.includes("secret_buf") ||
-    opName.includes("secretbuf") ||
-    opName.includes("secret_copy") ||
-    opName.includes("secret_load") ||
-    taint === "secret";
+    !isScrub &&
+    (opName.includes("secret_alloc") ||
+      opName.includes("secret_buf") ||
+      opName.includes("secretbuf") ||
+      opName.includes("secret_copy") ||
+      opName.includes("secret_load") ||
+      taint === "secret");
   return { isScrub, isFuel, isThermal, isCt, isSecretAlloc, slot };
 }
 
@@ -685,9 +688,11 @@ function analyzeFlowCfg(flow) {
     flagsById[id] = { hasScrub, hasFuel, hasThermal, hasCt, hasSecretAlloc };
   }
 
+  const entryId = order.length > 0
+    ? (flow.entryBlockId !== undefined && byId[String(flow.entryBlockId)] ? String(flow.entryBlockId) : order[0])
+    : null;
   const reachable = Object.create(null);
-  if (order.length > 0) {
-    const entryId = flow.entryBlockId !== undefined && byId[String(flow.entryBlockId)] ? String(flow.entryBlockId) : order[0];
+  if (entryId !== null) {
     const queue = [entryId];
     reachable[entryId] = true;
     let head = 0;
@@ -704,12 +709,12 @@ function analyzeFlowCfg(flow) {
     }
   }
 
-  return { order, indexById, byId, succsById, predsById, opsById, flagsById, exits, reachable };
+  return { entryId, order, indexById, byId, succsById, predsById, opsById, flagsById, exits, reachable };
 }
 
 function checkMustGuardAllExitsAndLoops(cfg, guardKey) {
-  if (cfg.order.length === 0) return true;
-  const entryId = cfg.order[0];
+  if (cfg.order.length === 0 || cfg.entryId === null) return true;
+  const entryId = cfg.entryId;
   const mustIn = Object.create(null);
   const mustOut = Object.create(null);
 
@@ -756,6 +761,14 @@ function checkMustGuardAllExitsAndLoops(cfg, guardKey) {
     const eid = cfg.exits[i];
     if (cfg.reachable[eid] && !mustOut[eid]) return false;
   }
+
+  // Secret erasure is required at every exit. Secrets may remain live during loops;
+  // named-slot liveness separately checks that no live secret reaches an exit.
+  // Fuel and thermal guards must still occur on every loop cycle.
+  if (guardKey === "hasScrub") return true;
+
+  // Fuel and thermal guards must dominate from the entry block (no unguarded entry work).
+  if (!cfg.flagsById[entryId][guardKey]) return false;
 
   for (let i = 0; i < cfg.order.length; i++) {
     const u = cfg.order[i];
@@ -1018,6 +1031,199 @@ export function checkCfgGuardPlacement(before, after, diagnostics = [], file = "
   }
 
   return { scrubAllExitsK3, fuelDominatesK3, thermalDominatesK3, ctNoSecretBranchK3, noDeadRelocationK3 };
+}
+
+
+// --- Slice 92: Full block-level CFG lowering completeness & legacy summary-only refusal ---
+
+function isFlowSecuritySensitive(flow) {
+  if (!flow || typeof flow !== "object") return false;
+  if (flow.hasSecrets === true || flow.scrubOnExit === true) return true;
+  if (flow.requireFuelDominance === true || flow.requireThermalDominance === true) return true;
+  if (Array.isArray(flow.protected_values) && flow.protected_values.length > 0) return true;
+  const g = countFlowSecurityGuards(flow);
+  return g.scrub > 0 || g.fuel > 0 || g.thermal > 0 || g.ct > 0;
+}
+
+export function checkFullBlockLowering(before, after, diagnostics = [], file = "input.fungi") {
+  let hasBlocksK3 = 1;
+  let loweringCompleteK3 = 1;
+  let guardsMaterializedK3 = 1;
+
+  const beforeFlows = Array.isArray(before?.flows) ? before.flows : [];
+  const afterFlows = Array.isArray(after?.flows) ? after.flows : [];
+
+  const checkPresence = (flows, sideLabel, otherFlows) => {
+    for (let i = 0; i < flows.length; i++) {
+      const f = flows[i];
+      const other = otherFlows[i];
+      const flowName = String(f?.name || i);
+      if (!Array.isArray(f?.blocks) || f.blocks.length === 0) {
+        const sensitive =
+          isFlowSecuritySensitive(f) ||
+          Array.isArray(f?.blocks) ||
+          (Array.isArray(other?.blocks) && other.blocks.length > 0);
+        if (sensitive) {
+          hasBlocksK3 = -1;
+        } else if (hasBlocksK3 === 1) {
+          hasBlocksK3 = 0;
+        }
+        diagnostics.push(
+          makeDiagnostic(
+            "FUNGI-OPT-007",
+            "GIR v2 " + sideLabel + " refused legacy summary-only flow without CFG blocks: " + flowName + ".",
+            file,
+          ),
+        );
+      }
+    }
+  };
+
+  checkPresence(beforeFlows, "pre-opt", afterFlows);
+  checkPresence(afterFlows, "post-opt", beforeFlows);
+
+  for (let i = 0; i < afterFlows.length; i++) {
+    const fa = afterFlows[i];
+    const flowName = String(fa?.name || i);
+
+    if (fa?.cfgLowering !== undefined) {
+      if (!isPlainRecord(fa.cfgLowering) || typeof fa.cfgLowering.complete !== "boolean") {
+        loweringCompleteK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 has malformed cfgLowering metadata in flow " + flowName + ".", file),
+        );
+      } else if (fa.cfgLowering.complete === false) {
+        if (loweringCompleteK3 === 1) loweringCompleteK3 = 0;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 CFG lowering incomplete (unsupported construct) in flow " + flowName + ".", file),
+        );
+      }
+    }
+
+    if (!Array.isArray(fa?.blocks) || fa.blocks.length === 0) continue;
+
+    const cfgA = analyzeFlowCfg(fa);
+    for (let b = 0; b < fa.blocks.length; b++) {
+      const blk = fa.blocks[b];
+      if (!blk || typeof blk !== "object" || !Array.isArray(blk.ops)) {
+        loweringCompleteK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 contains malformed basic block in flow " + flowName + ".", file),
+        );
+        break;
+      }
+      if (!blk.terminator || typeof blk.terminator !== "object" || typeof blk.terminator.kind !== "string" || blk.terminator.kind.length === 0) {
+        loweringCompleteK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 block missing valid terminator in flow " + flowName + ".", file),
+        );
+        break;
+      }
+      const rawSuccs = getBlockSuccessors(blk);
+      for (let s = 0; s < rawSuccs.length; s++) {
+        if (!cfgA.byId[rawSuccs[s]]) {
+          loweringCompleteK3 = -1;
+          diagnostics.push(
+            makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 block has dangling successor target " + rawSuccs[s] + " in flow " + flowName + ".", file),
+          );
+          break;
+        }
+      }
+    }
+
+    let reachableScrubCount = 0;
+    let reachableFuelCount = 0;
+    let reachableThermalCount = 0;
+    let reachableCtCount = 0;
+    const materializedSecretSlots = Object.create(null);
+
+    for (let b = 0; b < cfgA.order.length; b++) {
+      const id = cfgA.order[b];
+      if (!cfgA.reachable[id]) continue;
+      const ops = cfgA.opsById[id];
+      for (let j = 0; j < ops.length; j++) {
+        if (ops[j].isScrub) reachableScrubCount += 1;
+        if (ops[j].isFuel) reachableFuelCount += 1;
+        if (ops[j].isThermal) reachableThermalCount += 1;
+        if (ops[j].isCt) reachableCtCount += 1;
+        if (ops[j].isSecretAlloc && ops[j].slot.length > 0) {
+          materializedSecretSlots[ops[j].slot] = true;
+        }
+      }
+    }
+    const anyReachableScrub = reachableScrubCount > 0;
+    const anyReachableFuel = reachableFuelCount > 0;
+    const anyReachableThermal = reachableThermalCount > 0;
+    const anyReachableCt = reachableCtCount > 0;
+
+    const ga = countFlowSecurityGuards(fa);
+    if ((ga.fuel > 0 || fa.requireFuelDominance === true) && !anyReachableFuel) {
+      guardsMaterializedK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 declared fuel guard without reachable block-level gir.fuel_check in flow " + flowName + ".", file),
+      );
+    }
+    if ((ga.thermal > 0 || fa.requireThermalDominance === true) && !anyReachableThermal) {
+      guardsMaterializedK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 declared thermal guard without reachable block-level gir.thermal_check in flow " + flowName + ".", file),
+      );
+    }
+    const hasProtected = Array.isArray(fa.protected_values) && fa.protected_values.length > 0;
+    if ((ga.scrub > 0 || fa.hasSecrets === true || hasProtected) && !anyReachableScrub) {
+      guardsMaterializedK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 declared secrets/scrub guard without reachable block-level gir.scrub in flow " + flowName + ".", file),
+      );
+    }
+    if (ga.ct > 0 && !anyReachableCt) {
+      guardsMaterializedK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 declared constant-time guard without reachable block-level ct_pq op in flow " + flowName + ".", file),
+      );
+    }
+    const sg = fa.securityGuards;
+    if (sg && typeof sg === "object") {
+      if (typeof sg.fuel === "number" && Number.isInteger(sg.fuel) && sg.fuel > reachableFuelCount) {
+        guardsMaterializedK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 securityGuards.fuel exceeds reachable block-level gir.fuel_check ops in flow " + flowName + ".", file),
+        );
+      }
+      if (typeof sg.thermal === "number" && Number.isInteger(sg.thermal) && sg.thermal > reachableThermalCount) {
+        guardsMaterializedK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 securityGuards.thermal exceeds reachable block-level gir.thermal_check ops in flow " + flowName + ".", file),
+        );
+      }
+      if (typeof sg.scrub === "number" && Number.isInteger(sg.scrub) && sg.scrub > reachableScrubCount) {
+        guardsMaterializedK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 securityGuards.scrub exceeds reachable block-level gir.scrub ops in flow " + flowName + ".", file),
+        );
+      }
+      if (typeof sg.constantTime === "number" && Number.isInteger(sg.constantTime) && sg.constantTime > reachableCtCount) {
+        guardsMaterializedK3 = -1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 securityGuards.constantTime exceeds reachable block-level ct_pq ops in flow " + flowName + ".", file),
+        );
+      }
+    }
+    if (hasProtected) {
+      for (let p = 0; p < fa.protected_values.length; p++) {
+        const pv = fa.protected_values[p];
+        const pvName = typeof pv === "string" ? pv : (pv && typeof pv.name === "string" ? pv.name : "");
+        if (pvName.length > 0 && !materializedSecretSlots[pvName]) {
+          guardsMaterializedK3 = -1;
+          diagnostics.push(
+            makeDiagnostic("FUNGI-OPT-007", "Post-opt GIR v2 protected value " + pvName + " not materialized as a secret slot in flow " + flowName + ".", file),
+          );
+        }
+      }
+    }
+  }
+
+  return { hasBlocksK3, loweringCompleteK3, guardsMaterializedK3 };
 }
 
 // --- Slice 91: Program- and operation-bound Interval Certificate v2 verifier ---
@@ -1494,6 +1700,7 @@ export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, 
   let structuralK3 = -1;
   let securityK3 = -1;
   let witnessK3 = -1;
+  let fullBlockLoweringK3 = -1;
 
   if (beforeValidK3 === 1 && afterValidK3 === 1) {
     const st = checkStructuralPreservation(beforeGirV2, afterGirV2, witnesses, diagnostics, file);
@@ -1515,6 +1722,13 @@ export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, 
       cfgP.ctNoSecretBranchK3,
       cfgP.noDeadRelocationK3,
     );
+    const fullBlk = checkFullBlockLowering(beforeGirV2, afterGirV2, diagnostics, file);
+    fullBlockLoweringK3 = policy.pogvFullBlockLoweringGateK3(
+      fullBlk.hasBlocksK3,
+      fullBlk.loweringCompleteK3,
+      fullBlk.guardsMaterializedK3,
+    );
+    const cfgPlacementCombinedK3 = policy.pogvAndK3(cfgPlacementK3, fullBlockLoweringK3);
     const intervalCertK3 = checkAttachedIntervalCertificates(policy, afterGirV2, afterHash, diagnostics, file);
     securityK3 = policy.pogvSecurityInvariantV2K3(
       sec.scrubPreservedK3,
@@ -1522,7 +1736,7 @@ export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, 
       sec.thermalPreservedK3,
       sec.ctPreservedK3,
       sec.budgetMonotoneK3,
-      cfgPlacementK3,
+      cfgPlacementCombinedK3,
       intervalCertK3,
     );
 
@@ -1582,6 +1796,7 @@ export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, 
     witnessDigest,
     structuralK3,
     securityK3,
+    fullBlockLoweringK3,
     witnessK3,
     reverifyAfterK3,
     diagnostics: Object.freeze(diagnostics),

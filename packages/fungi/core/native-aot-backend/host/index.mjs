@@ -19,6 +19,7 @@ import {
   computeGIRV2Hash,
 } from "../../core-compiler/host/gir-v2.mjs";
 import { runCompilerPipeline } from "../../core-compiler/host/pipeline.mjs";
+import { applyCfgLoweringToGirFlow } from "../../core-compiler/host/gir-cfg-lowering.mjs";
 import {
   buildClifLoweringPlan,
   buildSlsaAotProvenance,
@@ -1323,10 +1324,27 @@ export async function verifyThreeWayNativeParity({
   }
   const girV2 = upgradeGirV1ToV2(pipeOut.gir);
   if (secretParamsByFlow && typeof secretParamsByFlow === "object" && Array.isArray(girV2.flows)) {
+    const findAstFlow = (node, targetName) => {
+      if (!node || typeof node !== "object") return null;
+      if (
+        (node.kind === "pureFlowDecl" || node.kind === "flowDecl" || node.kind === "governedFlowDecl") &&
+        node.value === targetName
+      ) {
+        return node;
+      }
+      if (Array.isArray(node.children)) {
+        for (let c = 0; c < node.children.length; c++) {
+          const found = findAstFlow(node.children[c], targetName);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
     for (let i = 0; i < girV2.flows.length; i++) {
       const f = girV2.flows[i];
       if (Object.prototype.hasOwnProperty.call(secretParamsByFlow, f.name)) {
-        f.protected_values = secretParamsByFlow[f.name];
+        const flowAst = findAstFlow(pipeOut.ast, f.name);
+        applyCfgLoweringToGirFlow(f, flowAst, secretParamsByFlow[f.name]);
       }
     }
   }

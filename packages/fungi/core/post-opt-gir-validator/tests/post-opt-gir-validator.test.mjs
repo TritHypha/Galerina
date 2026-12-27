@@ -24,6 +24,7 @@ import {
   computeBoundIntervalCertificateV2Digest,
   verifyBoundIntervalCertificateV2,
   checkCfgGuardPlacement,
+  checkFullBlockLowering,
 } from "../host/index.mjs";
 import {
   DEFAULT_GIR_V2_BUDGET_ENVELOPE,
@@ -37,6 +38,9 @@ import {
   evaluateVerifiedNativeAotAdmission,
   emitGIR,
   emitVerifiedUnoptimizedGIR,
+  parseProgram,
+  lowerFlowAstToCfg,
+  applyCfgLoweringToGirFlow,
 } from "../../core-compiler/host/index.mjs";
 
 const PKG_ROOT = path.resolve(new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
@@ -58,8 +62,8 @@ function makeBaseGirV2() {
         scrubOnExit: true,
         ownership: { slot0: "maybe", slot1: "init" },
         blocks: [
-          { id: 0, ops: ["load_slot0", "add_i32"], terminator: { kind: "jump", target: 1 } },
-          { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+          { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", "load_slot0", "add_i32"], terminator: { kind: "jump", target: 1 } },
+          { id: 1, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
         ],
         v2Nodes: [
           { opcode: "gir.scrub", family: "region_cap", isPureOnly: 1, hasRequiredProof: 1, hasScrubOnAllExits: 1, hasValidBudget: 1, isAcyclicLink: 1 },
@@ -79,6 +83,9 @@ function makeBaseGirV2() {
         allowedEffectsMask: 0,
         effects: { status: "compliant", declared: [] },
         capabilities: {},
+        blocks: [
+          { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "return_reg0"], terminator: { kind: "return" } },
+        ],
         v2Nodes: [],
       },
     ],
@@ -100,7 +107,8 @@ test("1. Zero-import WASM build is byte-identical and matches pinned manifest", 
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].bytes, POST_OPT_GIR_VALIDATOR_WASM_PIN.bytes);
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].sha256, POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256);
   const pol = loadPostOptGirValidatorPolicy();
-  assert.equal(Object.keys(pol).length, 13);
+  assert.equal(Object.keys(pol).length, 14);
+  assert.equal(typeof pol.pogvFullBlockLoweringGateK3, "function");
   assert.equal(typeof pol.pogvBoundBackendGateK3, "function");
   assert.equal(typeof pol.pogvCfgGuardPlacementK3, "function");
   assert.equal(typeof pol.pogvIntervalCertBindingK3, "function");
@@ -159,7 +167,7 @@ test("3. Valid witnessed rewrites mint unforgeable VerifiedUnit across all backe
   const before = makeBaseGirV2();
   const after = deepClone(before);
   // Witnessed SROA split on computeSafe + monotonic ownership narrowing maybe -> init
-  after.flows[0].blocks[0].ops = ["load_slot0_f0", "load_slot0_f1", "add_i32"];
+  after.flows[0].blocks[0].ops = ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", "load_slot0_f0", "load_slot0_f1", "add_i32"];
   after.flows[0].ownership.slot0 = "init";
 
   const backends = ["wasm-standalone", "cranelift-aot", "gir", "slide", "lyth-weaver", "interpreter", "check-only"];
@@ -209,6 +217,24 @@ test("3. Valid witnessed rewrites mint unforgeable VerifiedUnit across all backe
     });
     assert.equal(wrongTarget.ok, false);
     assert.equal(wrongTarget.verdict, -1);
+  }
+
+  // The same witnessed rewrite must be refused if it removes any security guard.
+  for (const removed of ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", "gir.scrub"]) {
+    const stripped = deepClone(after);
+    for (const block of stripped.flows[0].blocks) {
+      block.ops = block.ops.filter(op => op !== removed);
+    }
+    const refused = validatePostOptGirV2Rewrite(
+      before,
+      stripped,
+      [{ kind: "sroa", flow: "computeSafe", block: 0, slot: "slot0" }],
+      { backendTarget: "gir", reverifyGirV2: validateGirV2ProgramInvariantsK3 },
+    );
+    assert.equal(refused.ok, false, "expected refusal after removing " + removed);
+    assert.equal(refused.verdict, -1);
+    assert.equal(refused.verifiedUnit, null);
+    assert.ok(refused.diagnostics.some(d => d.code === "FUNGI-OPT-007"), "expected block guard diagnostic for " + removed);
   }
 
   // Missing VerifiedUnit => 0 UNKNOWN withheld
@@ -630,7 +656,7 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.equal(hygiene.setMapCount, 0);
 });
 
-test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0 survivors)", async () => {
+test("8. Security mutation kills: 26/26 critical host & policy mutants go RED (0 survivors)", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-pogv-mut-"));
   try {
     const tmpPkg = path.join(tmpDir, "post-opt-gir-validator");
@@ -708,7 +734,7 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
         replace: "else if (false) {",
         probe: async (mod) => {
           const after = deepClone(before);
-          after.flows[0].blocks[0].ops = ["load_slot0_f0", "add_i32"];
+          after.flows[0].blocks[0].ops = ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", "load_slot0_f0", "add_i32"];
           return mod.validatePostOptGirV2Rewrite(before, after, [
             { kind: "sroa", flow: "computeSafe", block: 0, slot: "slot0" },
             { kind: "inline", flow: "computeSafe", block: 0, inst: "call0" },
@@ -798,6 +824,7 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
           const after = deepClone(before);
           after.flows[0].securityGuards.scrub = 0;
           after.flows[1].securityGuards = { scrub: 1 };
+          after.flows[1].blocks[0].ops.unshift("gir.scrub");
           return mod.validatePostOptGirV2Rewrite(before, after, [
             { kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "s0" },
             { kind: "branch_narrowing", flow: "helperPure", block: 0, site: "s1" },
@@ -812,7 +839,7 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
           const b = deepClone(before);
           b.flows[0].hasSecrets = true;
           b.flows[0].blocks = [
-            { id: 0, ops: [{ opcode: "secret_alloc", slot: "k0" }], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+            { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", { opcode: "secret_alloc", slot: "k0" }], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
             { id: 1, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "return" } },
             { id: 2, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "deny" } },
           ];
@@ -828,13 +855,13 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
         probe: async (mod) => {
           const b = deepClone(before);
           b.flows[0].blocks = [
-            { id: 0, ops: ["gir.fuel_check"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
-            { id: 1, ops: ["add_i32"], terminator: { kind: "return" } },
-            { id: 2, ops: ["sub_i32"], terminator: { kind: "return" } },
+            { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+            { id: 1, ops: ["add_i32", "gir.scrub"], terminator: { kind: "return" } },
+            { id: 2, ops: ["sub_i32", "gir.scrub"], terminator: { kind: "return" } },
           ];
           const a = deepClone(b);
-          a.flows[0].blocks[0].ops = [];
-          a.flows[0].blocks[1].ops = ["gir.fuel_check", "add_i32"];
+          a.flows[0].blocks[0].ops = ["gir.thermal_check", "gir.ct_select"];
+          a.flows[0].blocks[1].ops = ["gir.fuel_check", "add_i32", "gir.scrub"];
           return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "f0" }]).ok === false;
         },
       },
@@ -845,13 +872,13 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
         probe: async (mod) => {
           const b = deepClone(before);
           b.flows[0].blocks = [
-            { id: 0, ops: ["gir.thermal_check"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
-            { id: 1, ops: ["add_i32"], terminator: { kind: "return" } },
-            { id: 2, ops: ["sub_i32"], terminator: { kind: "return" } },
+            { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+            { id: 1, ops: ["add_i32", "gir.scrub"], terminator: { kind: "return" } },
+            { id: 2, ops: ["sub_i32", "gir.scrub"], terminator: { kind: "return" } },
           ];
           const a = deepClone(b);
-          a.flows[0].blocks[0].ops = [];
-          a.flows[0].blocks[1].ops = ["gir.thermal_check", "add_i32"];
+          a.flows[0].blocks[0].ops = ["gir.fuel_check", "gir.ct_select"];
+          a.flows[0].blocks[1].ops = ["gir.thermal_check", "add_i32", "gir.scrub"];
           return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "th0" }]).ok === false;
         },
       },
@@ -862,9 +889,9 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
         probe: async (mod) => {
           const b = deepClone(before);
           b.flows[0].blocks = [
-            { id: 0, ops: ["add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, secretCondition: true } },
-            { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
-            { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+            { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", "add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, secretCondition: true } },
+            { id: 1, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
+            { id: 2, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
           ];
           return mod.validatePostOptGirV2Rewrite(b, b, [{ kind: "identity" }]).ok === false;
         },
@@ -875,13 +902,15 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
         replace: "false &&",
         probe: async (mod) => {
           const b = deepClone(before);
+          b.flows[0].securityGuards.constantTime = 0;
+          b.flows[0].v2Nodes = b.flows[0].v2Nodes.filter(n => n.family !== "ct_pq");
           b.flows[0].blocks = [
-            { id: 0, ops: ["gir.ct_select"], terminator: { kind: "jump", target: 1 } },
-            { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+            { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select"], terminator: { kind: "jump", target: 1 } },
+            { id: 1, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
             { id: 2, ops: [], terminator: { kind: "return" } },
           ];
           const a = deepClone(b);
-          a.flows[0].blocks[0].ops = [];
+          a.flows[0].blocks[0].ops = ["gir.fuel_check", "gir.thermal_check"];
           a.flows[0].blocks[2].ops = ["gir.ct_select"];
           return mod.validatePostOptGirV2Rewrite(b, a, [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "d0" }]).ok === false;
         },
@@ -947,6 +976,48 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
           }).ok === false;
         },
       },
+      {
+        name: "M23: bypass Slice 92 missing-blocks legacy summary-only refusal",
+        needle: "      if (!Array.isArray(f?.blocks) || f.blocks.length === 0) {",
+        replace: "      if (false) {",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          delete g.flows[1].blocks;
+          return mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }]).ok === false;
+        },
+      },
+      {
+        name: "M24: bypass Slice 92 incomplete CFG lowering refusal",
+        needle: "      } else if (fa.cfgLowering.complete === false) {",
+        replace: "      } else if (false) {",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          g.flows[0].cfgLowering = { version: "fungi.gir.cfg.v1", complete: false, unsupportedKinds: ["futureStmt"] };
+          return mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }]).ok === false;
+        },
+      },
+      {
+        name: "M25: bypass Slice 92 materialized security guards check",
+        needle: "    if ((ga.fuel > 0 || fa.requireFuelDominance === true) && !anyReachableFuel) {",
+        replace: "    if (false) {",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          g.flows[0].securityGuards.fuel = 0;
+          g.flows[0].blocks[0].ops = ["gir.thermal_check", "gir.ct_select", "load_slot0"];
+          g.flows[0].requireFuelDominance = false;
+          return mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }]).ok === false;
+        },
+      },
+      {
+        name: "M26: bypass Slice 92 fullBlockLoweringK3 combination in validatePostOptGirV2Rewrite",
+        needle: "    const cfgPlacementCombinedK3 = policy.pogvAndK3(cfgPlacementK3, fullBlockLoweringK3);",
+        replace: "    const cfgPlacementCombinedK3 = cfgPlacementK3;",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          delete g.flows[1].blocks;
+          return mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }]).ok === false;
+        },
+      },
     ];
 
     let killed = 0;
@@ -962,7 +1033,7 @@ test("8. Security mutation kills: 22/22 critical host & policy mutants go RED (0
       killed += 1;
       fs.writeFileSync(hostPath, originalHost, "utf8");
     }
-    assert.equal(killed, 22);
+    assert.equal(killed, 26);
     assert.ok(validRes.ok);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -998,7 +1069,7 @@ test("10. Slice 91 CFG placement verifier enforces all-exit secret scrub, fuel/t
   const secretCfg = makeBaseGirV2();
   secretCfg.flows[0].hasSecrets = true;
   secretCfg.flows[0].blocks = [
-    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", { opcode: "secret_alloc", slot: "k0" }], terminator: { kind: "match", targets: [1, 2, 3], defaultTarget: 4 } },
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", { opcode: "secret_alloc", slot: "k0" }], terminator: { kind: "match", targets: [1, 2, 3], defaultTarget: 4 } },
     { id: 1, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "return" } },
     { id: 2, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "withhold" } },
     { id: 3, ops: [{ opcode: "gir.scrub", slot: "k0" }], terminator: { kind: "deny" } },
@@ -1027,11 +1098,67 @@ test("10. Slice 91 CFG placement verifier enforces all-exit secret scrub, fuel/t
   // 10b. Loop fuel & thermal guard dominance
   const loopGood = makeBaseGirV2();
   loopGood.flows[0].blocks = [
-    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2 } },
     { id: 1, ops: ["add_i32"], terminator: { kind: "jump", target: 0 } },
-    { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+    { id: 2, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
   ];
   assert.equal(validatePostOptGirV2Rewrite(loopGood, loopGood, [{ kind: "identity" }]).ok, true);
+
+  // A secret may remain live across loop iterations, but every exit must erase it.
+  const secretLoop = deepClone(loopGood);
+  secretLoop.flows[0].hasSecrets = true;
+  secretLoop.flows[0].blocks[0].ops.push({ opcode: "gir.secret_load", secretSlot: "k0", taint: "secret" });
+  secretLoop.flows[0].blocks[2].ops = [{ opcode: "gir.scrub", secretSlot: "k0" }, "return_reg0"];
+  assert.equal(validatePostOptGirV2Rewrite(secretLoop, secretLoop, [{ kind: "identity" }]).ok, true);
+
+  for (const exitKind of ["return", "withhold", "deny", "trap", "budget_stop", "thermal_stop"]) {
+    const missingScrub = deepClone(secretLoop);
+    missingScrub.flows[0].blocks[2].terminator = { kind: exitKind };
+    missingScrub.flows[0].blocks[2].ops = ["return_reg0"];
+    const refused = validatePostOptGirV2Rewrite(secretLoop, missingScrub, [{ kind: "branch_narrowing", flow: "computeSafe", block: 2, site: "loop-scrub" }]);
+    assert.equal(refused.ok, false, "expected refusal for loop exit without scrub: " + exitKind);
+    assert.equal(refused.verdict, -1);
+    assert.equal(refused.verifiedUnit, null);
+    assert.ok(refused.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+  }
+
+  // Reloading a secret inside the loop after an earlier scrub must still be refused at exit
+  // (both when the loop body exits directly after reload and when the header reloads after scrub).
+  const reloadedLoop = deepClone(secretLoop);
+  reloadedLoop.flows[0].blocks[0].ops.push({ opcode: "gir.scrub", secretSlot: "k0" });
+  reloadedLoop.flows[0].blocks[1].ops.push({ opcode: "gir.secret_load", secretSlot: "k0", taint: "secret" });
+  reloadedLoop.flows[0].blocks[1].terminator = { kind: "branch", thenTarget: 0, elseTarget: 2 };
+  reloadedLoop.flows[0].blocks[2].ops = ["return_reg0"];
+  const refusedReload = validatePostOptGirV2Rewrite(reloadedLoop, reloadedLoop, [{ kind: "identity" }]);
+  assert.equal(refusedReload.ok, false);
+  assert.equal(refusedReload.verdict, -1);
+  assert.ok(refusedReload.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+
+  const reloadedHeader = deepClone(secretLoop);
+  reloadedHeader.flows[0].blocks[0].ops = [
+    "gir.fuel_check",
+    "gir.thermal_check",
+    "gir.ct_select",
+    { opcode: "gir.scrub", secretSlot: "k0" },
+    { opcode: "gir.secret_load", secretSlot: "k0", taint: "secret" },
+  ];
+  reloadedHeader.flows[0].blocks[2].ops = ["return_reg0"];
+  const refusedHeaderReload = validatePostOptGirV2Rewrite(reloadedHeader, reloadedHeader, [{ kind: "identity" }]);
+  assert.equal(refusedHeaderReload.ok, false);
+  assert.equal(refusedHeaderReload.verdict, -1);
+  assert.ok(refusedHeaderReload.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+
+  // Removing either loop-header resource guard must be refused.
+  for (const removed of ["gir.fuel_check", "gir.thermal_check"]) {
+    const unguarded = deepClone(secretLoop);
+    unguarded.flows[0].blocks[0].ops = unguarded.flows[0].blocks[0].ops.filter(op => op !== removed);
+    unguarded.flows[0].blocks.unshift({ id: 3, ops: [removed], terminator: { kind: "jump", target: 0 } });
+    unguarded.flows[0].entryBlockId = 3;
+    const refused = validatePostOptGirV2Rewrite(unguarded, unguarded, [{ kind: "identity" }]);
+    assert.equal(refused.ok, false, "expected refusal for loop without " + removed);
+    assert.equal(refused.verifiedUnit, null);
+    assert.ok(refused.diagnostics.some(d => d.code === "FUNGI-OPT-005"));
+  }
 
   // Move fuel check out of loop header into preheader (unguarded loop cycle!)
   const loopUnguarded = makeBaseGirV2();
@@ -1057,9 +1184,9 @@ test("10. Slice 91 CFG placement verifier enforces all-exit secret scrub, fuel/t
 
   const unknownBr = makeBaseGirV2();
   unknownBr.flows[0].blocks = [
-    { id: 0, ops: ["add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, condTaint: "unknown" } },
-    { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
-    { id: 2, ops: ["return_reg0"], terminator: { kind: "return" } },
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.ct_select", "add_i32"], terminator: { kind: "branch", thenTarget: 1, elseTarget: 2, condTaint: "unknown" } },
+    { id: 1, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
+    { id: 2, ops: ["gir.scrub", "return_reg0"], terminator: { kind: "return" } },
   ];
   const resUnknownBr = validatePostOptGirV2Rewrite(unknownBr, unknownBr, [{ kind: "identity" }]);
   assert.equal(resUnknownBr.ok, false);
@@ -1150,4 +1277,337 @@ test("11. Slice 91 program- and operation-bound Interval Certificates v2 prevent
   assert.equal(resBadAttached.ok, false);
   assert.equal(resBadAttached.verdict, -1);
   assert.ok(resBadAttached.diagnostics.some(d => d.code === "FUNGI-OPT-006"));
+});
+
+test("12. Slice 92 adversarial K3 boundary grid on pogvFullBlockLoweringGateK3 (1,000 triples, 0 out-of-grid allows)", () => {
+  const pol = loadPostOptGirValidatorPolicy();
+  const tokens = [-2147483648, -2, -1, 0, 1, 2, 6, 7, 8, 2147483647];
+  const closed = [-1, 0, 1];
+  let checked = 0;
+  for (const a of tokens) {
+    for (const b of tokens) {
+      for (const c of tokens) {
+        const out = pol.pogvFullBlockLoweringGateK3(a, b, c);
+        assert.ok(closed.includes(out), "out-of-domain K3 output: " + out);
+        assert.equal(out === 1, a === 1 && b === 1 && c === 1);
+        checked += 1;
+      }
+    }
+  }
+  assert.equal(checked, 1000);
+});
+
+test("13. Slice 92 compiled .fungi programs emit full block-level CFGs and pass Slice 91+92 verification end-to-end", async () => {
+  const goodSrc = [
+    "@version 1",
+    "",
+    "pure flow loopAndSecrets(n: Int, pubFlag: Int) -> Int",
+    "contract {",
+    '  intent { "Bounded loop with protected secret and multi-exit scrub." }',
+    "  effects {}",
+    "}",
+    "{",
+    "  let sec: protected Int = n",
+    "  mut i: Int = 0",
+    "  while i < 4 {",
+    "    i = i + 1",
+    "  }",
+    "  if pubFlag == 1 {",
+    "    return i",
+    "  } else {",
+    "    return 0",
+    "  }",
+    "}",
+  ].join("\n");
+
+  const pipeOut = await runCompilerPipeline(goodSrc, { file: "s92_good.fungi", target: "gir" });
+  assert.equal(pipeOut.ok, true);
+  assert.ok(pipeOut.gir);
+  assert.ok(pipeOut.verifiedUnit);
+  const f0 = pipeOut.gir.flows[0];
+  assert.equal(f0.entryBlockId, "b0");
+  assert.ok(Array.isArray(f0.blocks) && f0.blocks.length >= 6);
+  assert.equal(f0.hasSecrets, true);
+  assert.equal(f0.requireFuelDominance, true);
+  assert.equal(f0.requireThermalDominance, true);
+  assert.equal(f0.cfgLowering.complete, true);
+  assert.equal(f0.cfgLowering.hasLoop, true);
+  assert.ok(f0.cfgLowering.secretSlots.includes("sec"));
+  assert.ok(f0.securityGuards.fuel >= 2, "expected entry + loop-header gir.fuel_check");
+  assert.ok(f0.securityGuards.thermal >= 2, "expected entry + loop-header gir.thermal_check");
+  assert.ok(f0.securityGuards.scrub >= 2, "expected per-exit gir.scrub on both branches");
+
+  const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const val = validatePostOptGirV2Rewrite(girV2, girV2, [{ kind: "identity" }], {
+    backendTarget: "cranelift-aot",
+    reverifyGirV2: validateGirV2ProgramInvariantsK3,
+  });
+  assert.equal(val.ok, true);
+  assert.equal(val.verdict, 1);
+  assert.equal(val.fullBlockLoweringK3, 1);
+  assert.ok(val.verifiedUnit);
+
+  // Compiled program with secret-dependent branch MUST fail closed at GIR emission & validation!
+  const leakySrc = [
+    "@version 1",
+    "",
+    "pure flow leakyCompiled(x: Int) -> Int",
+    "contract {",
+    '  intent { "Secret-dependent branch must fail closed." }',
+    "  effects {}",
+    "}",
+    "{",
+    "  let sec: protected Int = x + 7",
+    "  if sec == 0 {",
+    "    return 1",
+    "  } else {",
+    "    return 0",
+    "  }",
+    "}",
+  ].join("\n");
+
+  const parsedLeaky = parseProgram(leakySrc, "s92_leaky.fungi", { requireVersionHeader: true });
+  const leakyCfg = lowerFlowAstToCfg(parsedLeaky.ast.children.find(c => c.value === "leakyCompiled"));
+  assert.equal(leakyCfg.hasSecrets, true);
+  assert.ok(leakyCfg.blocks.some(b => b.terminator?.condTaint === "secret" && b.terminator?.secretCondition === true));
+  assert.throws(
+    () => emitVerifiedUnoptimizedGIR(parsedLeaky.ast, parsedLeaky.flows, [], { backendTarget: "gir" }),
+    (err) => err && err.code === "FUNGI-OPT-005",
+  );
+});
+
+test("14. Slice 92 fail-closed refusal of legacy summary-only and incomplete GIR v2 paths (FUNGI-OPT-007)", () => {
+  // 14a. Legacy summary-only flow (missing blocks on security-sensitive flow -> -1 DENY)
+  const missingSecBlocks = makeBaseGirV2();
+  delete missingSecBlocks.flows[0].blocks;
+  const r1 = validatePostOptGirV2Rewrite(missingSecBlocks, missingSecBlocks, [{ kind: "identity" }]);
+  assert.equal(r1.ok, false);
+  assert.equal(r1.verdict, -1);
+  assert.equal(r1.fullBlockLoweringK3, -1);
+  assert.equal(r1.verifiedUnit, null);
+  assert.ok(r1.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+
+  // 14b. Legacy summary-only flow (missing blocks on non-security flow -> 0 UNKNOWN, still refused)
+  const missingPlainBlocks = makeBaseGirV2();
+  delete missingPlainBlocks.flows[1].blocks;
+  const r2 = validatePostOptGirV2Rewrite(missingPlainBlocks, missingPlainBlocks, [{ kind: "identity" }]);
+  assert.equal(r2.ok, false);
+  assert.equal(r2.verdict, 0);
+  assert.equal(r2.fullBlockLoweringK3, 0);
+  assert.equal(r2.exit, -1);
+  assert.equal(r2.verifiedUnit, null);
+  assert.ok(r2.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+
+  // 14c. Empty blocks array -> -1 DENY
+  const emptyBlocks = makeBaseGirV2();
+  emptyBlocks.flows[1].blocks = [];
+  const r3 = validatePostOptGirV2Rewrite(emptyBlocks, emptyBlocks, [{ kind: "identity" }]);
+  assert.equal(r3.ok, false);
+  assert.equal(r3.verdict, -1);
+  assert.equal(r3.verifiedUnit, null);
+
+  // 14d. Incomplete CFG lowering (unsupported construct -> 0 UNKNOWN, withheld)
+  const incompleteCfg = makeBaseGirV2();
+  incompleteCfg.flows[0].cfgLowering = { version: "fungi.gir.cfg.v1", complete: false, unsupportedKinds: ["futureStmt"] };
+  const r4 = validatePostOptGirV2Rewrite(incompleteCfg, incompleteCfg, [{ kind: "identity" }]);
+  assert.equal(r4.ok, false);
+  assert.equal(r4.verdict, 0);
+  assert.equal(r4.exit, -1);
+  assert.equal(r4.verifiedUnit, null);
+  assert.ok(r4.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+
+  // 14e. Dangling successor target -> -1 DENY
+  const dangling = makeBaseGirV2();
+  dangling.flows[0].blocks[0].terminator = { kind: "jump", target: 999 };
+  const r5 = validatePostOptGirV2Rewrite(dangling, dangling, [{ kind: "identity" }]);
+  assert.equal(r5.ok, false);
+  assert.equal(r5.verdict, -1);
+  assert.ok(r5.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+
+  // 14f. Summary-only securityGuards without materialized block ops -> -1 DENY
+  const summaryOnlyGuards = makeBaseGirV2();
+  summaryOnlyGuards.flows[0].blocks = [
+    { id: 0, ops: ["load_slot0", "add_i32"], terminator: { kind: "jump", target: 1 } },
+    { id: 1, ops: ["return_reg0"], terminator: { kind: "return" } },
+  ];
+  const r6 = validatePostOptGirV2Rewrite(summaryOnlyGuards, summaryOnlyGuards, [{ kind: "identity" }]);
+  assert.equal(r6.ok, false);
+  assert.equal(r6.verdict, -1);
+  assert.equal(r6.fullBlockLoweringK3, -1);
+  assert.ok(r6.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+
+  // 14g. Protected value declared on flow but never materialized as a secret slot -> -1 DENY
+  const unmaterializedSecret = makeBaseGirV2();
+  unmaterializedSecret.flows[0].protected_values = [{ name: "phantomSecret", type: "Int" }];
+  const r7 = validatePostOptGirV2Rewrite(unmaterializedSecret, unmaterializedSecret, [{ kind: "identity" }]);
+  assert.equal(r7.ok, false);
+  assert.equal(r7.verdict, -1);
+  assert.ok(r7.diagnostics.some(d => d.code === "FUNGI-OPT-007"));
+});
+
+test("15. Slice 92 compiled programs refuse removal of any block-level security guard", async () => {
+  const src = [
+    "@version 1",
+    "",
+    "pure flow guardedLoop(n: Int, pubFlag: Int) -> Int",
+    "contract {",
+    '  intent { "Bounded loop with protected secret and multi-exit scrub." }',
+    "  effects {}",
+    "}",
+    "{",
+    "  let sec: protected Int = n",
+    "  mut i: Int = 0",
+    "  while i < 4 {",
+    "    i = i + 1",
+    "  }",
+    "  if pubFlag == 1 {",
+    "    return i",
+    "  } else {",
+    "    return 0",
+    "  }",
+    "}",
+  ].join("\n");
+
+  const overflowSrc = src.replace("let sec: protected Int = n", "let sec: protected Int = n + 1");
+  const overflow = await runCompilerPipeline(overflowSrc, { file: "s92_overflow.fungi", target: "gir", strictUnknownAsError: true });
+  assert.equal(overflow.ok, false);
+  assert.ok(!overflow.verifiedUnit);
+  assert.ok(overflow.diagnostics.some(d => d.code === "FUNGI-INT-OVF-002"));
+
+  const pipeOut = await runCompilerPipeline(src, { file: "s92_guarded.fungi", target: "gir" });
+  assert.equal(pipeOut.ok, true);
+  const original = upgradeGirV1ToV2(pipeOut.gir);
+  assert.equal(validatePostOptGirV2Rewrite(original, original, [{ kind: "identity" }], { backendTarget: "slide" }).ok, true);
+
+  let removedCount = 0;
+  const blocks = original.flows[0].blocks;
+  for (let b = 0; b < blocks.length; b++) {
+    for (let o = 0; o < blocks[b].ops.length; o++) {
+      const opcode = blocks[b].ops[o].opcode;
+      if (opcode !== "gir.fuel_check" && opcode !== "gir.thermal_check" && opcode !== "gir.scrub") continue;
+      const changed = deepClone(original);
+      changed.flows[0].blocks[b].ops.splice(o, 1);
+      removedCount += 1;
+      for (const backendTarget of ["wasm-standalone", "cranelift-aot", "gir", "slide"]) {
+        // Refuse both an optimized rewrite and a resubmitted program that also hides the removal in its summary.
+        const rewrite = validatePostOptGirV2Rewrite(original, changed, [
+          { kind: "branch_narrowing", flow: "guardedLoop", block: blocks[b].id, site: "removed-guard" },
+        ], { backendTarget });
+        assert.equal(rewrite.ok, false, "expected rewrite refusal after removing " + opcode);
+        assert.equal(rewrite.verifiedUnit, null);
+
+        const hidden = deepClone(changed);
+        const f = hidden.flows[0];
+        const key = opcode === "gir.fuel_check" ? "fuel" : opcode === "gir.thermal_check" ? "thermal" : "scrub";
+        f.securityGuards[key] -= 1;
+        const resubmitted = validatePostOptGirV2Rewrite(hidden, hidden, [{ kind: "identity" }], { backendTarget });
+        assert.equal(resubmitted.ok, false, "expected resubmission refusal after removing " + opcode + " in " + blocks[b].id);
+        assert.equal(resubmitted.verifiedUnit, null);
+        assert.ok(resubmitted.diagnostics.some(d => d.code === "FUNGI-OPT-005" || d.code === "FUNGI-OPT-007"));
+      }
+    }
+  }
+  assert.equal(removedCount, 6);
+});
+
+test("16. Slice 92 lowering tracks loop-carried taint, postfix secret types, and conditional trap continuations", () => {
+  const lower = (body) => {
+    const src = [
+      "@version 1",
+      "",
+      "pure flow f(n: Int) -> Int",
+      "contract {",
+      '  intent { "Lowering security regression." }',
+      "  effects {}",
+      "}",
+      "{",
+      ...body.map(line => "  " + line),
+      "}",
+    ].join("\n");
+    const parsed = parseProgram(src, "s92_lowering.fungi", { requireVersionHeader: true });
+    return lowerFlowAstToCfg(parsed.ast.children.find(c => c.value === "f"));
+  };
+  const validate = (cfg) => {
+    const g = makeBaseGirV2();
+    g.flows = [{ ...g.flows[0], ...cfg, name: "f", scrubOnExit: cfg.hasSecrets, v2Nodes: [] }];
+    g.entryPoints = ["f"];
+    return validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "gir" });
+  };
+
+  const loopCarry = lower([
+    "mut x: Int = 0",
+    "let sec: protected Int = n",
+    "mut i: Int = 0",
+    "while i < 4 {",
+    "  if x == 1 {",
+    "    return 1",
+    "  } else {",
+    "    x = sec",
+    "  }",
+    "  i = i + 1",
+    "}",
+    "return 0",
+  ]);
+  assert.ok(loopCarry.blocks.some(b => b.terminator?.condTaint === "secret"));
+  const loopResult = validate(loopCarry);
+  assert.equal(loopResult.ok, false);
+  assert.equal(loopResult.verifiedUnit, null);
+  assert.ok(loopResult.diagnostics.some(d => d.code === "FUNGI-OPT-005" && d.message.includes("secret-dependent branch")));
+
+  for (const qualifier of ["protected", "secret", "tainted"]) {
+    const postfix = lower([
+      "let sec: Int " + qualifier + " = n",
+      "if sec == 1 {",
+      "  return 1",
+      "} else {",
+      "  return 0",
+      "}",
+    ]);
+    assert.equal(postfix.hasSecrets, true);
+    const result = validate(postfix);
+    assert.equal(result.ok, false);
+    assert.equal(result.verifiedUnit, null);
+    assert.ok(result.diagnostics.some(d => d.code === "FUNGI-OPT-005" && d.message.includes("secret-dependent branch")));
+  }
+
+  const conditionalTrap = lower([
+    "let sec: protected Int = n",
+    "trap n < 0 : ERR_BAD",
+    "if sec == 1 {",
+    "  return 1",
+    "} else {",
+    "  return 0",
+    "}",
+  ]);
+  assert.ok(conditionalTrap.blocks.some(b => b.terminator?.kind === "trap"));
+  assert.equal(conditionalTrap.blocks.filter(b => b.terminator?.kind === "return").length, 2);
+  const trapResult = validate(conditionalTrap);
+  assert.equal(trapResult.ok, false);
+  assert.equal(trapResult.verifiedUnit, null);
+  assert.ok(trapResult.diagnostics.some(d => d.code === "FUNGI-OPT-005" && d.message.includes("secret-dependent branch")));
+
+  const safeTrap = lower([
+    "let sec: protected Int = n",
+    "trap n < 0 : ERR_BAD",
+    "return 0",
+  ]);
+  assert.equal(validate(safeTrap).ok, true);
+  for (const block of safeTrap.blocks) {
+    if (block.terminator.kind === "trap" || block.terminator.kind === "return") {
+      assert.ok(block.ops.some(op => op.opcode === "gir.scrub" && op.secretSlot === "sec"));
+    }
+  }
+
+  const nested = lower([
+    "let sec: protected Int = n",
+    "let y: Int = match sec {",
+    "  0 => 1",
+    "  _ => 0",
+    "}",
+    "return 0",
+  ]);
+  assert.equal(nested.cfgLowering.complete, false);
+  const nestedResult = validate(nested);
+  assert.equal(nestedResult.ok, false);
+  assert.equal(nestedResult.verifiedUnit, null);
 });

@@ -299,3 +299,19 @@ contract {
   let slice91: Int = pogvAndK3(cfgPlacementK3, intervalCertK3)
   return pogvAndK3(base, slice91)
 }
+
+/// Slice 92: Require full block-level CFG lowering for backend admission and refuse
+/// legacy summary-only flows or incomplete/unsupported CFG lowering.
+pure flow pogvFullBlockLoweringGateK3(
+  hasBlocksK3: Int,
+  loweringCompleteK3: Int,
+  guardsMaterializedK3: Int
+) -> Int
+contract {
+  intent { "Require complete block-level CFG lowering with materialized security guards and refuse legacy summary-only GIR v2 flows." }
+  effects {}
+}
+{
+  let a: Int = pogvAndK3(hasBlocksK3, loweringCompleteK3)
+  return pogvAndK3(a, guardsMaterializedK3)
+}

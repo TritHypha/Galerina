@@ -795,3 +795,10 @@ export {
   createIncrementalCacheStore,
   planSelectiveTestRerun,
 } from "../../incremental-compile/host/index.mjs";
+
+// Slice 92 — Block-Level CFG Lowering for GIR v2
+export {
+  GIR_CFG_LOWERING_VERSION,
+  lowerFlowAstToCfg,
+  applyCfgLoweringToGirFlow,
+} from "./gir-cfg-lowering.mjs";

@@ -14,20 +14,21 @@
     "pogvBoundBackendGateK3",
     "pogvCfgGuardPlacementK3",
     "pogvIntervalCertBindingK3",
-    "pogvSecurityInvariantV2K3"
+    "pogvSecurityInvariantV2K3",
+    "pogvFullBlockLoweringGateK3"
   ],
   "artifacts": {
     "src/post_opt_gir_validator.fungi": {
-      "bytes": 10171,
-      "sha256": "546136fa34938b0230db1662efe03831d0e0263d9d07a99bee14a8bb1d0a19a2"
+      "bytes": 10718,
+      "sha256": "578280e418fbcce594eab474c630edfe47c694b93993af0f4943413c7d133b17"
     },
     "wasm/post_opt_gir_validator.wat": {
-      "bytes": 12625,
-      "sha256": "0e451e675cb8809ca609d7be3575d866093ef419dcda0a52ad678976a670d525"
+      "bytes": 12990,
+      "sha256": "5cbd8be40495932d7608d29565b07d6b716c255c68ec86b29aeb87cd8b9ea042"
     },
     "wasm/post_opt_gir_validator.wasm": {
-      "bytes": 1276,
-      "sha256": "c8d974a557faba940ac6e7231750c795b973ed8655a01b744e8b47e996bf1a8c"
+      "bytes": 1333,
+      "sha256": "97bdfac63d58c806f014bb2fea8d789e690e2bfb561c8556a1397e1527bad866"
     }
   }
 }

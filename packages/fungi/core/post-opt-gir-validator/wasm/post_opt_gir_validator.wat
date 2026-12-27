@@ -362,4 +362,12 @@
   )
   (export "pogvSecurityInvariantV2K3" (func $pogvSecurityInvariantV2K3))
 
+  ;; pure flow: pogvFullBlockLoweringGateK3
+  (func $pogvFullBlockLoweringGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (local $a i32)
+    (local.set $a (call $pogvAndK3 (local.get $p0) (local.get $p1)))
+    (call $pogvAndK3 (local.get $a) (local.get $p2))
+  )
+  (export "pogvFullBlockLoweringGateK3" (func $pogvFullBlockLoweringGateK3))
+
 )

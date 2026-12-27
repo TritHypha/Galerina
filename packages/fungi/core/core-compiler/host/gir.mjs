@@ -30,6 +30,7 @@ import { copyModuleTypeDeclarations, validModuleTypeDeclarations } from "../../r
 import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
 import { copyPolicyDeclarations, validPolicyDeclarations, refusePolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
 import { refuseParseErrors } from "../../diagnostic-emission-gate/host/index.mjs";
+import { lowerFlowAstToCfg } from "./gir-cfg-lowering.mjs";
 
 const CAPABILITY_BY_ID = Object.freeze([
   "",
@@ -911,6 +912,8 @@ function lowerGIR(ast, flows, effectResults, opts, release) {
     for (const policyNode of flowPolicyNodes) emittedPolicies.push(policyNode);
     const faultHandlers = flowNode === undefined ? [] : extractFaultHandlers(flowNode);
     const hasDeclaredFault = faultHandlers.some((h) => h.source === "declared");
+    const cfgFlowNode = flowNode !== undefined ? flowNode : findGovernedFlowNode(ast, flow.name);
+    const cfg = lowerFlowAstToCfg(cfgFlowNode, { protectedValues, flowName: flow.name });
 
     return {
       name: flow.name,
@@ -932,6 +935,13 @@ function lowerGIR(ast, flows, effectResults, opts, release) {
       ...(loweringPlan.entries.length > 0 ? { typedArrayLoweringPlan: loweringPlan } : {}),
       ...(paramTypes !== undefined && paramTypes.length > 0 ? { paramTypes } : {}),
       ...(hasDeclaredFault ? { faultHandlers } : {}),
+      entryBlockId: cfg.entryBlockId,
+      blocks: cfg.blocks,
+      hasSecrets: cfg.hasSecrets,
+      requireFuelDominance: cfg.requireFuelDominance,
+      requireThermalDominance: cfg.requireThermalDominance,
+      securityGuards: cfg.securityGuards,
+      cfgLowering: cfg.cfgLowering,
     };
   });
 

@@ -5,6 +5,19 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 92 full block-level CFG lowering in GIR v2 and fail-closed refusal of legacy summary-only programs (`@galerina/core-compiler`, `@galerina/post-opt-gir-validator`, `@galerina/native-aot-backend-fungi`).**
+  Extended `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi` to 14 pure K3 flows
+  (`post_opt_gir_validator.wasm` 1,333 B, 0 imports, SHA-256
+  `97bdfac63d58c806f014bb2fea8d789e690e2bfb561c8556a1397e1527bad866`, byte-identical across 2 builds), adding
+  `pogvFullBlockLoweringGateK3`. Added `packages/fungi/core/core-compiler/host/gir-cfg-lowering.mjs` and wired
+  `emitGIR` / `upgradeGirV1ToV2` so every compiled `.fungi` flow emits full block-level CFGs containing
+  `gir.fuel_check`, `gir.thermal_check`, named secret loads/allocs/copies (including fixed-point loop-carried taint
+  and postfix secret types), taint-tracked branch and conditional-trap terminators, and all-exit `gir.scrub`.
+  Updated `post-opt-gir-validator/host/index.mjs` to refuse legacy summary-only flows without blocks, incomplete
+  lowering, unmaterialized or over-claimed `securityGuards` counts (`FUNGI-OPT-007`), and unguarded entry blocks
+  while enforcing all-exit secret erasure (including `return`, `withhold`, `deny`, `trap`, `budget_stop`,
+  `thermal_stop`) and loop-cycle fuel/thermal dominance (`FUNGI-OPT-005`). Kept GIR v2 lowering and validation
+  independent of WASM for the WASM + SLIDE/VOK hybrid and eventual full WASM replacement.
 - **Added Slice 91 CFG-placement security guard & all-exit secret scrub verifier plus program/operation-bound Interval Certificates v2 (`@galerina/post-opt-gir-validator`, `@galerina/core-compiler`).**
   Extended `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi` to 13 pure K3 flows
   (`post_opt_gir_validator.wasm` 1,276 B, 0 imports, SHA-256
