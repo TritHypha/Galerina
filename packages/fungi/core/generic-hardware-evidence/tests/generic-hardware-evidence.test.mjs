@@ -9,7 +9,7 @@ import { loadPolicy } from "../host/policy.mjs";
 import { buildGenericHardwareEvidence } from "../wasm/build-wasm.mjs";
 import {
   createLinuxAdapter, createSysfsReader, createHwinfoAdapter, createOsInventoryAdapter,
-  discoverHardware, parseHwinfoSnapshot, UNKNOWN,
+  discoverHardware, discoverHardwareAsync, parseHwinfoSnapshot, UNKNOWN,
 } from "../host/adapters.mjs";
 import {
   createCertificateAuthority, draftCertificatePolicy, policyPreimage, publicText, keyIdOf,
@@ -17,6 +17,7 @@ import {
 } from "../host/certificates.mjs";
 import { createSensorService } from "../host/service.mjs";
 import * as production from "../host/index.mjs";
+import { createSupervisorProvider } from "../host/supervisor-provider.mjs";
 import { signRegistryObject } from "../../../../../governance/revocation-registry.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
@@ -224,7 +225,7 @@ function hwinfo(now = START) {
   const ss = 264, rs = 316, so = 44, ro = so + ss * sensors.length;
   const count = sensors.reduce((n, s) => n + s.rows.length, 0);
   const b = Buffer.alloc(ro + rs * count);
-  b.writeUInt32LE(0x48576953, 0); b.writeUInt32LE(2, 4);
+  b.writeUInt32LE(0x53695748, 0); b.writeUInt32LE(2, 4);
   b.writeBigInt64LE(BigInt(Math.floor(now / 1000)), 12);
   [so, ss, sensors.length, ro, rs, count].forEach((v, i) => b.writeUInt32LE(v, 20 + i * 4));
   let j = 0;
@@ -442,7 +443,7 @@ test("production accepts no caller trust and rejects isolated test certificates"
   assert.throws(() => production.startHardwareEvidenceService({ root: t.dir }), /no overrides/);
   assert.throws(() => production.discoverProductionHardware({}), /no overrides/);
   assert.deepEqual(Object.keys(production).sort(),
-    ["certificateStatus", "discoverProductionHardware", "startHardwareEvidenceService"]);
+    ["certificateStatus", "discoverProductionHardware", "startHardwareEvidenceService", "startLiveHardwareEvidenceService"]);
   const actual = createCertificateAuthority({ root: repository });
   const issuer = t.authority.openIssuer(t.issuer.privateKey);
   const key = generateSensorKey();
@@ -460,6 +461,211 @@ test("production service withholds admission without protected issuer custody", 
   const service = production.startHardwareEvidenceService();
   services.push(service);
   assert.notEqual((await service.read("cpu")).verdict, 1);
+});
+
+function windowsSnapshot(sensors, now = START) {
+  const ss = 392, rs = 460, so = 48, ro = so + ss * sensors.length;
+  const count = sensors.reduce((n, s) => n + s.rows.length, 0);
+  const b = Buffer.alloc(ro + rs * count);
+  b.write("HWiS", 0, "ascii"); b.writeUInt32LE(2, 4);
+  b.writeBigInt64LE(BigInt(Math.floor(now / 1000)), 12);
+  [so, ss, sensors.length, ro, rs, count].forEach((v, i) => b.writeUInt32LE(v, 20 + i * 4));
+  let j = 0;
+  sensors.forEach((s, i) => {
+    const at = so + i * ss;
+    b.writeUInt32LE(s.id ?? i + 1, at);
+    b.write(s.name, at + 8, "latin1");
+    for (const [type, label, unit, value] of s.rows) {
+      const r = ro + rs * j++;
+      b.writeUInt32LE(type, r); b.writeUInt32LE(i, r + 4);
+      b.write(label, r + 12, "latin1"); b.write(unit, r + 268, "latin1"); b.writeDoubleLE(value, r + 284);
+    }
+  });
+  return b;
+}
+
+function windowsDevices(cpuName = "Qualcomm Snapdragon X") {
+  return [
+    { name: "CPU [#0]: " + cpuName, rows: [
+      [6, "Core 0 Clock", "MHz", 3000], [7, "Total CPU Usage", "%", 15]] },
+    { name: "CPU [#0]: " + cpuName + ": DTS", rows: [
+      [1, "CPU Package", "C", 55], [1, "Core Max", "C", 57], [8, "Core Thermal Throttling", "", 0]] },
+    { name: "CPU [#0]: " + cpuName + ": Enhanced", rows: [
+      [1, "CPU Package", "C", 54], [5, "CPU Package Power", "W", 30], [5, "PL1 Power Limit (Static)", "W", 95]] },
+    { name: "dGPU [#0]: NVIDIA GeForce RTX 4090", rows: [
+      [1, "GPU Temperature", "C", 50], [5, "GPU Power", "W", 60],
+      [5, "GPU Power Limit (rated)", "W", 200], [5, "GPU Power Limit (max)", "W", 240],
+      [6, "GPU Clock", "MHz", 1500], [7, "GPU Core Load", "%", 10], [8, "Performance Limit - Thermal", "", 0]] },
+    { name: "iGPU [#1]: Qualcomm Adreno", rows: [
+      [1, "GPU Temperature", "C", 45]] },
+  ];
+}
+
+async function liveFixture(model = "Qualcomm Snapdragon X", arch = "arm64") {
+  const t = trustFixture();
+  const state = { sensors: windowsDevices(model), now: START, mode: "ok" };
+  const adapter = createHwinfoAdapter({
+    system: system(model, arch), now: () => state.now,
+    snapshot: async () => {
+      if (state.mode === "stopped") throw new Error("HWiNFO shared memory is unavailable");
+      const b = windowsSnapshot(state.sensors, START);
+      if (state.mode === "partial") return b.subarray(0, b.length - 10);
+      return b;
+    },
+  });
+  const hardware = await discoverHardwareAsync({ platform: "win32", hwinfo: adapter, system: system(model, arch) });
+  const service = createSensorService({ hardware, authority: t.authority,
+    issuer: t.authority.openIssuer(t.issuer.privateKey), now: t.now });
+  services.push(service);
+  return { state, hardware, service, t };
+}
+
+for (const [model, arch, vendor] of [
+  ["Intel Core i9-9900K", "x64", "intel"],
+  ["AMD Ryzen 9 7950X", "x64", "amd"],
+  ["Qualcomm Snapdragon X", "arm64", "qualcomm"],
+]) {
+  test("asynchronous Windows discovery combines HWiNFO groups for " + model, async () => {
+    const { hardware, service } = await liveFixture(model, arch);
+    assert.deepEqual(hardware.devices.map(d => [d.kind, d.vendor]),
+      [["cpu", vendor], ["gpu", "nvidia"], ["gpu", "qualcomm"]]);
+    const c = await service.read("cpu");
+    assert.equal(c.verdict, 1, JSON.stringify(c));
+    assert.deepEqual([c.devices[0].reading.tempC, c.devices[0].reading.powerW,
+      c.devices[0].reading.ratedW, c.devices[0].reading.clockMHz], [57, 30, 95, 3000]);
+    const g = await hardware.read(hardware.devices[1].id);
+    assert.equal(g.ratedW, 200);
+    assert.equal((await service.read("gpu")).verdict, 0, "integrated GPU has missing measurements");
+  });
+}
+
+for (const mode of ["stopped", "stale", "partial", "duplicate device", "duplicate reading", "missing sensor", "removed group"]) {
+  test("Windows HWiNFO " + mode + " returns unknown and withholds admission", async () => {
+    const { state, hardware, service, t } = await liveFixture();
+    assert.equal((await service.read("cpu")).verdict, 1);
+    if (mode === "stopped" || mode === "partial") state.mode = mode;
+    if (mode === "stale") state.now = START + 1001;
+    if (mode === "duplicate device") {
+      state.sensors.push({ ...structuredClone(state.sensors[1]), id: 99 });
+    }
+    if (mode === "duplicate reading") state.sensors[1].rows.push([1, "CPU Package", "C", 40]);
+    if (mode === "missing sensor") {
+      state.sensors[1].rows = state.sensors[1].rows.filter(r => r[0] !== 1);
+      state.sensors[2].rows = state.sensors[2].rows.filter(r => r[0] !== 1);
+    }
+    if (mode === "removed group") state.sensors.splice(2, 1);
+    const result = await service.read("cpu");
+    assert.equal(result.verdict, 0, JSON.stringify(result));
+    if (mode === "missing sensor") assert.equal((await hardware.read(hardware.devices[0].id)).tempC, UNKNOWN);
+    assert.equal(t.authority.status().verdict, 1);
+  });
+}
+
+test("Windows discovery falls back to unknown inventory when HWiNFO is stopped", async () => {
+  const adapter = createHwinfoAdapter({ snapshot: async () => { throw new Error("HWiNFO stopped"); } });
+  const h = await discoverHardwareAsync({ platform: "win32", hwinfo: adapter });
+  assert.equal(h.devices.length, 1);
+  assert.equal(h.devices[0].adapter, "os-inventory");
+  assert.equal(h.errors.length, 1);
+  assert.equal((await h.read(h.devices[0].id)).tempC, UNKNOWN);
+  const dead = windowsSnapshot(windowsDevices());
+  dead.write("DEAD", 0, "ascii");
+  assert.throws(() => parseHwinfoSnapshot(dead, START), /inactive/);
+  const old = windowsSnapshot(windowsDevices());
+  old.writeUInt32LE(0x48576953, 0);
+  assert.throws(() => parseHwinfoSnapshot(old, START), /unsupported/);
+  const overlap = windowsSnapshot(windowsDevices());
+  overlap.writeUInt32LE(overlap.readUInt32LE(20), 32);
+  assert.throws(() => parseHwinfoSnapshot(overlap, START), /overlapping/);
+});
+
+test("supervisor provider forwards certified generic evidence and withholds failed evidence", async () => {
+  const { state, service } = await liveFixture();
+  let tick = 0;
+  const provider = createSupervisorProvider(async () => service, "cpu", {
+    cpus: () => { tick++; return [{ times: { user: tick * 10, idle: tick * 90 } }]; },
+    wait: async () => {},
+  });
+  const good = await provider.read();
+  assert.equal(good.ok, true);
+  assert.equal(good.verdict, 1);
+  assert.equal(good.cpu.utilPct, 15);
+  assert.ok(Number.isFinite(good.at));
+  state.mode = "stopped";
+  const bad = await provider.read();
+  assert.notEqual(bad.verdict, 1);
+  state.mode = "ok";
+  state.sensors[1].rows[0][3] = 90;
+  assert.equal((await provider.read()).verdict, -1);
+  await provider.close();
+  assert.equal((await provider.read()).verdict, 0);
+});
+
+test("live production discovery accepts no overrides and remains untrusted", async () => {
+  await assert.rejects(production.startLiveHardwareEvidenceService({}), /no overrides/);
+  const service = await production.startLiveHardwareEvidenceService();
+  services.push(service);
+  assert.ok(service.devices.some(d => d.kind === "cpu"));
+  const result = await service.read("cpu");
+  assert.notEqual(result.verdict, 1);
+  service.close();
+  assert.equal((await service.read("cpu")).verdict, 0);
+});
+
+test("default execution supervisor uses generic evidence and withholds production without an issuer", async () => {
+  const source = fs.readFileSync(new URL("../../compute-pacing/passive-supervisor.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /hardware-sensor-plugin|hasCertificatePolicy|certificate-policy\.json/);
+  assert.match(source, /providers\.set\(kind, createSupervisorProvider\(\(\) => startLiveHardwareEvidenceService\(\), kind\)\)/);
+  assert.notEqual(production.certificateStatus().verdict, 1);
+  const supervisor = await import("../../compute-pacing/passive-supervisor.mjs");
+  try {
+    for (const kind of ["cpu", "gpu"]) {
+      let called = false;
+      await assert.rejects(supervisor.runPassiveSlice(kind, () => { called = true; }), /withheld/);
+      await assert.rejects(supervisor.runPassiveSession(kind, () => { called = true; }), /withheld/);
+      assert.equal(called, false);
+    }
+  } finally {
+    await supervisor.closePassiveSupervisor();
+  }
+});
+
+test("HWiNFO ambiguity present at discovery and inventory changes withhold evidence", async () => {
+  const sensors = windowsDevices();
+  sensors.push({ ...structuredClone(sensors[1]), id: 99 });
+  const duplicate = createHwinfoAdapter({
+    system: system("Qualcomm Snapdragon X", "arm64"), now: () => START,
+    snapshot: async () => windowsSnapshot(sensors, START),
+  });
+  const devices = await duplicate.discoverAsync();
+  const cpu = devices.find(d => d.kind === "cpu");
+  await assert.rejects(duplicate.read(cpu), /duplicate or ambiguous/);
+
+  const { state, hardware, service } = await liveFixture();
+  state.sensors.splice(4, 1); // Remove an unrelated GPU; the CPU itself is unchanged.
+  await assert.rejects(hardware.read(hardware.devices[0].id), /inventory changed/);
+  assert.equal((await service.read("cpu")).verdict, 0);
+});
+
+test("supervisor provider denies high operating-system load and never starts after closing", async () => {
+  const { service } = await liveFixture();
+  let tick = 0, starts = 0;
+  const cpus = () => { tick++; return [{ times: { user: tick * 80, idle: tick * 20 } }]; };
+  const provider = createSupervisorProvider(async () => { starts++; return service; }, "cpu", {
+    cpus, wait: async () => {},
+  });
+  const high = await provider.read();
+  assert.equal(high.ok, true);
+  assert.equal(high.verdict, -1);
+  assert.equal(high.cpu.utilPct, 80);
+  await provider.close();
+
+  const closed = createSupervisorProvider(async () => { starts++; return service; }, "cpu", {
+    cpus, wait: async () => {},
+  });
+  await closed.close();
+  assert.deepEqual(await closed.read(), { ok: false, verdict: 0 });
+  assert.equal(starts, 1);
 });
 
 test("passive mutation runner kills every targeted behavioural mutant", async () => {

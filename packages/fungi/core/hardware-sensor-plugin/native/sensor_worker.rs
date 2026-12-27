@@ -223,7 +223,7 @@ fn thermal() -> Option<[i64; 5]> {
     let hdr = m.copy(44)?;
     let u = |i| u32::from_le_bytes(hdr[i..i + 4].try_into().unwrap()) as usize;
     let (pos, step, n) = (u(32), u(36), u(40));
-    if u(0) != 0x48576953
+    if u(0) != u32::from_le_bytes(*b"HWiS") as usize
         || u(4) != 2
         || pos < 44
         || !(316..=2048).contains(&step)

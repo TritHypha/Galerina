@@ -291,10 +291,11 @@ function cstr(b, start, length) {
 }
 
 // Parse a bounded copy of HWiNFO's read-only shared-memory layout.
+// The first four bytes are ASCII "HWiS", stored little-endian.
 export function parseHwinfoSnapshot(input, nowMs = Date.now()) {
   if (!Buffer.isBuffer(input) || input.length < 44 || input.length > 4194304) throw new Error("invalid HWiNFO snapshot");
   const b = input;
-  if (b.readUInt32LE(0) !== 0x48576953 || b.readUInt32LE(4) !== 2) throw new Error("unsupported HWiNFO snapshot");
+  if (b.readUInt32LE(0) !== 0x53695748 || b.readUInt32LE(4) !== 2) throw new Error("unsupported or inactive HWiNFO snapshot");
   const poll = Number(b.readBigInt64LE(12));
   const ageMs = nowMs - poll * 1000;
   if (!Number.isSafeInteger(poll) || ageMs < 0 || ageMs > 3000) throw new Error("stale HWiNFO snapshot");
@@ -304,6 +305,7 @@ export function parseHwinfoSnapshot(input, nowMs = Date.now()) {
       ro < 44 || rs < 292 || rs > 2048 || rn < 1 || rn > 4096 || ro + rs * rn > b.length) {
     throw new Error("invalid HWiNFO sections");
   }
+  if (so < ro + rs * rn && ro < so + ss * sn) throw new Error("overlapping HWiNFO sections");
   const sensors = [];
   for (let i = 0; i < sn; i++) {
     const at = so + i * ss;
@@ -317,65 +319,157 @@ export function parseHwinfoSnapshot(input, nowMs = Date.now()) {
     sensors[index].readings.push({
       type: b.readUInt32LE(at), label: cstr(b, at + 12, 128),
       unit: cstr(b, at + 268, 16), value: Number.isFinite(value) ? value : undefined,
+      group: index,
     });
   }
   return { ageMs, sensors };
 }
 
 function hwinfoKind(name) {
-  if (/^GPU\b|^(NVIDIA|AMD Radeon|Radeon|Intel\(R\) (Arc|UHD|Iris|HD)|Intel Arc)/i.test(name)) return "gpu";
-  if (/^CPU\b/i.test(name)) return "cpu";
+  if (/^(?:[di]?GPU)\b|^(NVIDIA|AMD Radeon|Radeon|Intel\(R\) (Arc|UHD|Iris|HD)|Intel Arc|Qualcomm Adreno|Adreno|ARM Mali)/i.test(name)) return "gpu";
+  if (/^(?:CPU|SoC)\b/i.test(name)) return "cpu";
   return undefined;
 }
 
-export function createHwinfoAdapter({ snapshot, system = defaultSystem, now = () => Date.now() }) {
-  function capture() {
-    if (typeof snapshot !== "function") throw new Error("HWiNFO shared memory is unavailable");
-    const parsed = parseHwinfoSnapshot(snapshot(), now());
+export function createHwinfoAdapter({ snapshot, system = defaultSystem, now = () => Date.now(),
+  monotonic = () => performance.now() }) {
+  let initial;
+  function capture(bytes, elapsed = 0) {
+    const parsed = parseHwinfoSnapshot(bytes, now());
+    parsed.ageMs += Math.ceil(elapsed);
     const cpu = cpuDescription(system);
-    const devices = [];
+    const groups = new Map();
     const seen = new Set();
     for (const s of parsed.sensors) {
       const kind = hwinfoKind(s.name);
       if (!kind) continue;
-      const id = "hwinfo:" + kind + ":" + s.id.toString(16) + ":" + s.instance.toString(16);
-      if (seen.has(id)) throw new Error("duplicate HWiNFO device");
-      seen.add(id);
-      devices.push({ device: Object.freeze({ id, kind, vendor: vendorOf(s.name) === "unknown" && kind === "cpu" ? cpu.vendor : vendorOf(s.name),
-        model: s.name, arch: cpu.arch, adapter: "hwinfo" }), sensor: s });
+      const rawId = s.id.toString(16) + ":" + s.instance.toString(16);
+      if (seen.has(rawId)) throw new Error("duplicate HWiNFO device");
+      seen.add(rawId);
+      // HWiNFO publishes one physical CPU or GPU as several indexed groups.
+      const indexed = /^(CPU|SoC|[di]?GPU)\s*\[#(\d+)\]:\s*(.+)$/i.exec(s.name);
+      const id = indexed ? "hwinfo:" + kind + ":" + indexed[1].toLowerCase() + ":" + Number(indexed[2])
+        : "hwinfo:" + kind + ":" + rawId;
+      if (!groups.has(id)) groups.set(id, { kind, sensors: [] });
+      groups.get(id).sensors.push(s);
+    }
+    const devices = [];
+    const names = new Map();
+    for (const [id, group] of groups) {
+      const sorted = [...group.sensors].sort((a, b) => a.name.length - b.name.length);
+      const model = sorted[0].name;
+      let ambiguous = sorted.some(s => s.name !== model && !s.name.toLowerCase().startsWith(model.toLowerCase() + ": "));
+      const localNames = new Map();
+      for (const s of group.sensors) {
+        const key = s.name.toLowerCase();
+        if (!localNames.has(key)) localNames.set(key, []);
+        localNames.get(key).push(s);
+      }
+      for (const same of localNames.values()) {
+        if (same.length < 2) continue;
+        // Some GPUs expose identically named auxiliary monitor chips. Keep
+        // those only when none of them supplies a measurement used by policy.
+        if (same.some(s => s.readings.some(r => relevantReading(group.kind, r)))) ambiguous = true;
+      }
+      const key = group.kind + ":" + model.toLowerCase();
+      if (names.has(key)) {
+        ambiguous = true;
+        names.get(key).ambiguous = true;
+      }
+      const vendor = vendorOf(model);
+      const device = Object.freeze({ id, kind: group.kind,
+        vendor: vendor === "unknown" && group.kind === "cpu" ? cpu.vendor : vendor,
+        model, arch: cpu.arch, adapter: "hwinfo" });
+      const entry = { device, ambiguous,
+        membership: group.sensors.map(s => s.id + ":" + s.instance + ":" + s.name).sort().join("|"),
+        sensor: { readings: group.sensors.flatMap(s => s.readings) } };
+      names.set(key, entry);
+      devices.push(entry);
     }
     return { parsed, devices };
   }
+
+  function patterns(cpu) {
+    return {
+      temp: [1, cpu ? /^(CPU Package|CPU \(Tctl\/Tdie\)|CPU \(Tctl\)|CPU Die.*|CPU Temperature|CPU.*Temperature|SoC Temperature|CPU|Core Max|Core \d+)$/i
+        : /^(GPU Temperature|GPU Hot Spot Temperature|GPU Hotspot Temperature)$/i, /C$/i],
+      power: [5, cpu ? /^(CPU Package Power|CPU PPT|Package Power|SoC Power|CPU Power)$/i
+        : /^(GPU Power|GPU Package Power|GPU ASIC Power|Total Board Power|GPU Board Power)$/i, /^W$/i],
+      rated: [5, cpu ? /^(CPU Power Limit.*|Package Power Limit.*|PPT Limit|CPU PPT Limit|PL1 Power Limit.*)$/i
+        : /^(GPU Power Limit|GPU Power Limit.*|Board Power Limit)$/i, /^W$/i],
+      clock: [6, cpu ? /^(Core Clocks|Core \d+ Clock|P-core \d+ Clock|E-core \d+ Clock|CPU Clock|SoC Clock)$/i
+        : /^GPU Clock$/i, /^MHz$/i],
+      util: [7, cpu ? /^Total CPU Usage$/i : /^GPU Core Load$/i, /^%$/],
+      throttle: [8, cpu ? /(Thermal Throttling|Power Limit Exceeded|PROCHOT|Critical Temperature|Thermal Event)/i
+        : /(Performance Limit.*|Thermal Throttling|Power Limit Exceeded)/i],
+      limit: [1, cpu ? /^(CPU Temperature Limit|TjMax)$/i : /^(GPU Temperature Limit|GPU Thermal Limit)$/i, /C$/i],
+    };
+  }
+  function relevantReading(kind, r) {
+    return Object.values(patterns(kind === "cpu")).some(([type, pattern]) => r.type === type && pattern.test(r.label));
+  }
+
+  async function acquire() {
+    if (typeof snapshot !== "function") throw new Error("HWiNFO shared memory is unavailable");
+    const start = monotonic();
+    const bytes = await snapshot();
+    const elapsed = monotonic() - start;
+    if (!Number.isFinite(elapsed) || elapsed < 0) throw new Error("invalid monotonic clock");
+    return capture(bytes, elapsed);
+  }
+
+  function remember(result) {
+    if (!initial) initial = new Map(result.devices.map(d => [d.device.id, d.membership]));
+    return result.devices.map(d => d.device);
+  }
+
   return Object.freeze({
     name: "hwinfo",
-    discover() { return capture().devices.map(d => d.device); },
+    discover() {
+      if (typeof snapshot !== "function") throw new Error("HWiNFO shared memory is unavailable");
+      const bytes = snapshot();
+      if (bytes && typeof bytes.then === "function") {
+        Promise.resolve(bytes).catch(() => {});
+        throw new Error("asynchronous HWiNFO reader requires asynchronous discovery");
+      }
+      return remember(capture(bytes));
+    },
+    async discoverAsync() { return remember(await acquire()); },
     async read(device) {
-      const { parsed, devices } = capture();
+      const { parsed, devices } = await acquire();
+      if (parsed.ageMs > 1000) throw new Error("stale HWiNFO snapshot");
       const found = devices.find(d => d.device.id === device.id);
       if (!found || found.device.model !== device.model) throw new Error("HWiNFO device disappeared or changed");
+      if (found.ambiguous) throw new Error("duplicate or ambiguous HWiNFO sensor names");
+      if (initial && (initial.size !== devices.length || initial.get(device.id) !== found.membership ||
+          devices.some(d => initial.get(d.device.id) !== d.membership))) {
+        throw new Error("HWiNFO device inventory changed");
+      }
       const rows = found.sensor.readings;
-      const pick = (type, pattern, unit) => {
+      const spec = patterns(device.kind === "cpu");
+      const pick = (name, minimum = false) => {
+        const [type, pattern, unit] = spec[name];
         const matches = rows.filter(r => r.type === type && pattern.test(r.label));
+        if (!matches.length) return UNKNOWN;
+        const labels = new Set();
+        for (const r of matches) {
+          const key = r.group + ":" + r.type + ":" + r.label.toLowerCase();
+          if (labels.has(key)) return UNKNOWN;
+          labels.add(key);
+        }
         if (matches.some(r => !finite(r.value) || r.value < 0 || (unit && !unit.test(r.unit)))) return UNKNOWN;
-        return matches.length ? Math.max(...matches.map(r => r.value)) : UNKNOWN;
+        const values = matches.map(r => r.value);
+        return minimum ? Math.min(...values) : Math.max(...values);
       };
       const cpu = device.kind === "cpu";
-      const temp = pick(1, cpu ? /^(CPU Package|CPU \(Tctl\/Tdie\)|CPU \(Tctl\)|CPU Die.*|CPU Temperature|CPU.*Temperature|SoC Temperature|CPU)$/i
-        : /^(GPU Temperature|GPU Hot Spot Temperature|GPU Hotspot Temperature)$/i, /C$/i);
-      const power = pick(5, cpu ? /^(CPU Package Power|CPU PPT|Package Power|SoC Power|CPU Power)$/i
-        : /^(GPU Power|GPU Package Power|GPU ASIC Power|Total Board Power|GPU Board Power)$/i, /^W$/i);
-      const rated = pick(5, cpu ? /^(CPU Power Limit.*|Package Power Limit.*|PPT Limit|CPU PPT Limit)$/i
-        : /^(GPU Power Limit|GPU Power Limit.*|Board Power Limit)$/i, /^W$/i);
-      const clock = pick(6, cpu ? /^(Core Clocks|Core \d+ Clock|P-core \d+ Clock|E-core \d+ Clock|CPU Clock)$/i
-        : /^GPU Clock$/i, /^MHz$/i);
-      const util = pick(7, cpu ? /^Total CPU Usage$/i : /^GPU Core Load$/i, /^%$/);
-      const throttle = pick(8, cpu ? /(Thermal Throttling|Power Limit Exceeded|PROCHOT)/i
-        : /(Performance Limit.*|Thermal Throttling|Power Limit Exceeded)/i);
-      const limit = pick(1, cpu ? /^(CPU Temperature Limit|TjMax)$/i : /^(GPU Temperature Limit|GPU Thermal Limit)$/i, /C$/i);
+      const temp = pick("temp"), power = pick("power"), rated = pick("rated", true);
+      const clock = pick("clock"), util = pick("util"), throttle = pick("throttle");
+      const limit = pick("limit", true);
+      const hasLimit = rows.some(r => r.type === spec.limit[0] && spec.limit[1].test(r.label));
       return reading(device, {
         tempC: ceilOrUnknown(temp),
         // Conservative fallback limits only tighten the generic policy; they never raise it.
-        limitC: limit === UNKNOWN ? (cpu ? 100 : 85) : Math.floor(limit),
+        limitC: limit === UNKNOWN ? (hasLimit ? UNKNOWN : (cpu ? 100 : 85)) : Math.floor(limit),
         powerW: ceilOrUnknown(power),
         ratedW: rated === UNKNOWN ? UNKNOWN : Math.floor(rated),
         clockMHz: clock === UNKNOWN ? UNKNOWN : Math.floor(clock),
@@ -425,6 +519,33 @@ export function discoverHardware({ platform = os.platform(), linux, hwinfo, syst
     errors: Object.freeze(errors),
     async read(id) {
       const found = devices.find(d => d.device.id === id);
+      if (!found) throw new Error("unknown hardware device");
+      return found.adapter.read(found.device);
+    },
+  });
+}
+
+// Asynchronous discovery for live Windows capture. The caller owns the
+// supplied reader and must close it.
+export async function discoverHardwareAsync({ platform = os.platform(), hwinfo, system = defaultSystem } = {}) {
+  if (platform !== "win32") return discoverHardware({ platform, system });
+  let devices = [], errors = [];
+  try {
+    if (!hwinfo) throw new Error("HWiNFO shared memory is unavailable");
+    devices = await hwinfo.discoverAsync();
+  } catch (e) {
+    errors.push(Object.freeze({ adapter: "hwinfo", reason: String(e?.message || e) }));
+  }
+  const entries = devices.map(device => ({ device, adapter: hwinfo }));
+  if (!devices.some(d => d.kind === "cpu")) {
+    const adapter = createOsInventoryAdapter({ system });
+    for (const device of adapter.discover()) entries.push({ device, adapter });
+  }
+  return Object.freeze({
+    devices: Object.freeze(entries.map(e => e.device)),
+    errors: Object.freeze(errors),
+    async read(id) {
+      const found = entries.find(e => e.device.id === id);
       if (!found) throw new Error("unknown hardware device");
       return found.adapter.read(found.device);
     },

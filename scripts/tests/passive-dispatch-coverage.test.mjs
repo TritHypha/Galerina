@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL('../../packages/fungi/core/', import.meta.url
 const adapters = new Map([
   ['compute-pacing/passive-worker.mjs', ["runPassiveSession(kind", 'new Worker(']],
   ['hardware-sensor-plugin/index.mjs', ['function openProbe', 'worker']],
+  ['generic-hardware-evidence/host/hwinfo-windows.mjs', ['function createWindowsHwinfoReader', 'SCRIPT_SHA256']],
   ['crypto-plugin/pipe.mjs', ['passiveNativeSession(openNative)']],
   ['compression-io-plugin/pipe.mjs', ['passiveNativeSession(openNative)']],
   ['vector-search-plugin/pipe.mjs', ['passiveNativeSession(openNative)']],

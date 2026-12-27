@@ -3,7 +3,8 @@ import { createPublicKey } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { discoverHardware } from "./adapters.mjs";
+import { discoverHardware, discoverHardwareAsync, createHwinfoAdapter } from "./adapters.mjs";
+import { createWindowsHwinfoReader } from "./hwinfo-windows.mjs";
 import { createCertificateAuthority, draftCertificatePolicy, DELEGATION_FILE } from "./certificates.mjs";
 import { createSensorService } from "./service.mjs";
 
@@ -27,10 +28,26 @@ export function discoverProductionHardware() {
   return Object.freeze({ devices: hardware.devices, errors: hardware.errors });
 }
 
+// Live discovery, including read-only Windows HWiNFO capture.
+// This still supplies no issuer: production admission remains fail-closed.
+export async function startLiveHardwareEvidenceService() {
+  if (arguments.length !== 0) throw new Error("production hardware service accepts no overrides");
+  const reader = process.platform === "win32" ? createWindowsHwinfoReader() : undefined;
+  try {
+    const hardware = reader
+      ? await discoverHardwareAsync({ hwinfo: createHwinfoAdapter({ snapshot: () => reader.snapshot() }) })
+      : discoverHardware();
+    return createSensorService({ hardware, authority, onClose: () => reader?.close() });
+  } catch (e) {
+    reader?.close();
+    throw e;
+  }
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "status") {
-    const service = startHardwareEvidenceService();
+    const service = await startLiveHardwareEvidenceService();
     try {
       const devices = [];
       for (const d of service.devices) {

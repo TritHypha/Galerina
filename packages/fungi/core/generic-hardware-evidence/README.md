@@ -1,8 +1,9 @@
 # Generic hardware evidence
 
-> This first part is not yet connected to the execution supervisor, and it does
-> not yet capture live Windows HWiNFO snapshots. It does not enable production
-> execution.
+> The live service captures Windows HWiNFO shared memory read-only. The execution
+> supervisor always uses this service for CPU and GPU execution.
+> Production execution remains disabled without a verified delegation
+> and protected issuer custody.
 
 Slice 74 provides a read-only, model-independent hardware evidence interface.
 Normalized readings use `galerina-hardware-evidence/v2`. Unavailable measurements
@@ -14,11 +15,20 @@ K3: +1 allow, 0 unknown, -1 deny.
 - Linux: discovers CPUs and GPUs through read-only sysfs hwmon, thermal zones,
   DRM and powercap files. This includes x86 and ARM CPUs and GPUs from different
   vendors when the kernel exposes the required sensors.
-- Windows: includes a bounded parser and adapter for HWiNFO shared-memory
-  snapshots. The production entry point does not yet capture those snapshots.
-- Windows in the current production entry point, macOS, and other platforms
-  without a working adapter: reports only the CPU from the operating system,
-  with unknown measurements. These fallback paths do not discover GPUs.
+- Windows: `startLiveHardwareEvidenceService()` starts a persistent,
+  hash-pinned Windows PowerShell reader that opens `Global\HWiNFO_SENS_SM2`
+  with read-only access. The same reader works on x64 and ARM64 Windows.
+  HWiNFO sensor groups belonging to the same indexed CPU or GPU are combined.
+  The reader compares two copies and uses HWiNFO's mutex when available.
+  Stopped HWiNFO, stale readings, partial writes, ambiguous duplicate sensors,
+  and missing sensors withhold admission. Duplicate auxiliary groups are
+  retained only if they contain no measurement used by the admission policy.
+  The older synchronous `startHardwareEvidenceService()` and
+  `discoverProductionHardware()` functions retain their previous behaviour
+  and do not start the Windows reader.
+- Windows when HWiNFO is unavailable, macOS, and other platforms without a
+  working adapter: reports only the CPU from the operating system, with unknown
+  measurements. These fallback paths do not discover GPUs.
 
 Missing sensors are never replaced with safe values. HWiNFO shared memory does
 not authenticate its producer. No adapter changes clocks, fans, power limits or
@@ -59,11 +69,20 @@ modify or directly execute repository files.
 
 ## Activation status
 
-This first slice is inactive for production admission. No certificate policy is
-installed and no protected issuer custody is provisioned. The production service
-still discovers hardware and creates temporary in-memory keys, but returns
-unknown. The existing compute supervisor continues to use the legacy sensor
-plugin; this package is not yet connected to execution dispatch.
+Production admission remains inactive. No certificate policy is
+installed and no protected issuer custody is provisioned. The live production service
+discovers hardware and creates temporary in-memory keys, but returns
+unknown. The compute supervisor always uses the generic live service,
+regardless of whether `certificate-policy.json` exists. If that policy or the
+dedicated issuer is absent or invalid, the supervisor refuses admission.
+It never falls back to the legacy hardware sensor plugin.
+
+The supervisor closes idle providers after one second. The first observation
+includes Windows reader startup time and may therefore be stale and withheld;
+a subsequent observation can succeed only with fresh, certified evidence.
+If HWiNFO was unavailable when the service started, that service retains the
+unknown inventory until it closes. HWiNFO timestamps have one-second precision,
+so readings can also be withheld before the next HWiNFO poll.
 
 To activate a future deployment:
 
@@ -78,8 +97,8 @@ To activate a future deployment:
    using both offline root algorithms. The signed document is the same policy
    plus `rootSignature`, stored at
    `packages/fungi/core/generic-hardware-evidence/certificate-policy.json`.
-4. Connect the protected issuer and qualify the sensor providers before wiring
-   the generic service into dispatch.
+4. Connect the protected issuer and qualify the sensor providers before relying
+   on the generic service for execution dispatch.
 
 Run `node packages/fungi/core/generic-hardware-evidence/host/index.mjs status`
 to inspect discovery and certificate status.

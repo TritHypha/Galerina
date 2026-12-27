@@ -4,6 +4,6 @@
     "wasm/hardware_sensor.wasm": "ec5d3427df3b5b6f2b70f29b50411549f9fa25900507110289b98cfee3433aac",
     "wasm/gpu_governance.wasm": "8abd044d1cffbea863e1ae606123d6f0c49a024fffdb0d93cf8fe83e7585e20f",
     "wasm/thermal_taper_controller.wasm": "148911a74b37422438ee9158c423c77a31fe0af0edf8fa6bb0fee5816886aef6",
-    "native/sensor_worker.exe": "c543d8e40f6e6354b888fc6942e98c7e970878de903e7e53e11c1ad29d770fa0"
+    "native/sensor_worker.exe": "36d0228ae37adfb4ee1ef29e846ae4dd779fb5b6c3b7feb6729221818c55be89"
   }
 }

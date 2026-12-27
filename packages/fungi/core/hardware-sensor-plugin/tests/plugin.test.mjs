@@ -136,3 +136,13 @@ test("live CPU load plus GPU readings",async t=>{
  t.diagnostic(JSON.stringify({available:x.cpuTempAvailable,cpu:x.cpu,gov:x.device,taper:x.taper,verdict:x.verdict}));
  t.diagnostic(JSON.stringify(await bench(p)));}finally{await p.close()}
 });
+
+test("legacy worker recognizes the little-endian HWiNFO active signature",()=>{
+ const rust=readFileSync(new URL("../native/sensor_worker.rs",import.meta.url),"utf8");
+ const binary=readFileSync(new URL("../native/sensor_worker.exe",import.meta.url));
+ assert.ok(rust.includes('u(0) != u32::from_le_bytes(*b"HWiS") as usize'));
+ assert.ok(!rust.includes("0x48576953"));
+ assert.equal(Buffer.from("HWiS").readUInt32LE(0),0x53695748);
+ assert.ok(binary.includes(Buffer.from([0x48,0x57,0x69,0x53])));
+ assert.ok(!binary.includes(Buffer.from([0x53,0x69,0x57,0x48])));
+});

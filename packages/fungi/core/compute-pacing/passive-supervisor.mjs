@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { isMainThread } from 'node:worker_threads';
-import { sensors } from '../hardware-sensor-plugin/index.mjs';
+import { createSupervisorProvider } from '../generic-hardware-evidence/host/supervisor-provider.mjs';
+import { startLiveHardwareEvidenceService } from '../generic-hardware-evidence/host/index.mjs';
 
 const pin = 'b6c472ae9d84032a6aa393fb8dc80929bf4aec3bc5351641397d3d5bd384afc2';
 const bytes = readFileSync(new URL('./passive_dispatch_budget.wasm', import.meta.url));
@@ -63,7 +64,11 @@ async function observe(kind) {
   if (closed) return { verdict: 0, age: -1 };
   clearTimeout(idle);
   if (!readings.has(kind)) {
-    if (!providers.has(kind)) providers.set(kind, sensors(kind));
+    if (!providers.has(kind)) {
+      // Always use hardware-independent evidence. Missing delegation withholds
+      // execution; there is no fallback to the legacy sensor plugin.
+      providers.set(kind, createSupervisorProvider(() => startLiveHardwareEvidenceService(), kind));
+    }
     const reading = providers.get(kind).read().then(sample => ({
       verdict: sample.ok === true ? sample.verdict : 0,
       load: Number.isSafeInteger(sample.cpu?.utilPct) ? sample.cpu.utilPct : -1,

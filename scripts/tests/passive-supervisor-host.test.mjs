@@ -5,11 +5,19 @@ import { availableParallelism } from 'node:os';
 import { readFileSync } from 'node:fs';
 
 let verdict = 1, age = 0, load = 0, closes = 0;
+mock.module(new URL('../../packages/fungi/core/generic-hardware-evidence/host/supervisor-provider.mjs', import.meta.url), {
+  namedExports: { createSupervisorProvider: (startService, kind) => {
+    assert.equal(typeof startService, 'function');
+    assert.ok(kind === 'cpu' || kind === 'gpu');
+    return {
+      async read() { return { ok: true, verdict, at: performance.now() - age, cpu: { utilPct: load } }; },
+      async close() { closes++; },
+    };
+  } },
+});
+// A permissive legacy provider must never admit execution through the supervisor.
 mock.module(new URL('../../packages/fungi/core/hardware-sensor-plugin/index.mjs', import.meta.url), {
-  namedExports: { sensors: () => ({
-    async read() { return { ok: true, verdict, at: performance.now() - age, cpu: { utilPct: load } }; },
-    async close() { closes++; },
-  }) },
+  namedExports: { sensors: () => { throw Error('legacy sensor provider must not be used by the supervisor'); } },
 });
 const { runPassiveSlice, runPassiveSession, closePassiveSupervisor, passiveStatus } = await import(
   '../../packages/fungi/core/compute-pacing/passive-supervisor.mjs');

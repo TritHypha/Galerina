@@ -18,7 +18,7 @@ export function evaluateReading(r, trust, extraAgeMs = 0) {
 // Injectable composition for the fixed production wrapper and isolated tests.
 // The public production entry point does not accept caller-provided trust.
 export function createSensorService({ hardware, authority, issuer, now = () => Date.now(),
-  monotonic = () => performance.now(), timeoutMs = 1000 }) {
+  monotonic = () => performance.now(), timeoutMs = 1000, onClose }) {
   const devices = [...hardware.devices];
   if (devices.length > 128 || new Set(devices.map(d => d.id)).size !== devices.length) {
     throw new Error("invalid hardware inventory");
@@ -152,6 +152,7 @@ export function createSensorService({ hardware, authority, issuer, now = () => D
   function close() {
     if (closed) return;
     closed = true;
-    for (const id of [...keys.keys()]) retire(id);
+    try { for (const id of [...keys.keys()]) retire(id); }
+    finally { onClose?.(); }
   }
 }
