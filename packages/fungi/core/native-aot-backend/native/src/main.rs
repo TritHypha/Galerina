@@ -898,33 +898,108 @@ fn run_self_supervised_compile_and_run(raw_input: &str, req: &Value, opts: &CliO
 }
 
 fn main() {
-    // Slice 103: interactive checked CapPtr/SecretBuf native session mode (with mandatory thermal supervision)
+    // Slice 104: unified shared-owner CapPtr/SecretBuf native session mode with runtime thermal supervision
     let raw_args: Vec<String> = std::env::args().skip(1).collect();
     if raw_args.iter().any(|a| a == "--cap-mem-session") {
-        let mut cli_pubkey: Option<String> = None;
-        let mut sensor_pubkey_hex: Option<String> = None;
+        let allow_test_overrides = std::env::var("GALERINA_ALLOW_UNSAFE_TEST_HELPERS")
+            .ok()
+            .as_deref()
+            == Some("1");
+        let mut cli_sensor_pubkey_hex: Option<String> = None;
+        let mut thermal_feed_file: Option<String> = None;
+        let mut stop_signal_file: Option<String> = None;
+        let mut supervisor_poll_ms: u64 = 25;
         let mut i = 0usize;
         while i < raw_args.len() {
-            if raw_args[i] == "--trusted-authority-pubkey-hex" && i + 1 < raw_args.len() {
-                cli_pubkey = Some(raw_args[i + 1].clone());
-                i += 2;
-                continue;
+            match raw_args[i].as_str() {
+                "--cap-mem-session" => {
+                    i += 1;
+                }
+                "--trusted-authority-pubkey-hex" => {
+                    println!(
+                        "{}",
+                        fail_k3(
+                            -1,
+                            "CLI_AUTHORITY_KEY_OVERRIDE_FORBIDDEN: shared MemoryOwner holds the out-of-band authority key".to_string()
+                        )
+                    );
+                    std::process::exit(1);
+                }
+                "--trusted-sensor-pubkey-hex" => {
+                    if !allow_test_overrides {
+                        println!(
+                            "{}",
+                            fail_k3(
+                                -1,
+                                "CLI_SENSOR_KEY_OVERRIDE_FORBIDDEN: use out-of-band GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX".to_string()
+                            )
+                        );
+                        std::process::exit(1);
+                    }
+                    if i + 1 < raw_args.len() {
+                        cli_sensor_pubkey_hex = Some(raw_args[i + 1].clone());
+                        i += 2;
+                    } else {
+                        println!("{}", fail_k3(-1, "--trusted-sensor-pubkey-hex requires a value".to_string()));
+                        std::process::exit(1);
+                    }
+                }
+                "--thermal-feed-file" => {
+                    if i + 1 < raw_args.len() {
+                        thermal_feed_file = Some(raw_args[i + 1].clone());
+                        i += 2;
+                    } else {
+                        println!("{}", fail_k3(-1, "--thermal-feed-file requires a path".to_string()));
+                        std::process::exit(1);
+                    }
+                }
+                "--stop-signal-file" => {
+                    if i + 1 < raw_args.len() {
+                        stop_signal_file = Some(raw_args[i + 1].clone());
+                        i += 2;
+                    } else {
+                        println!("{}", fail_k3(-1, "--stop-signal-file requires a path".to_string()));
+                        std::process::exit(1);
+                    }
+                }
+                "--supervisor-poll-ms" => {
+                    if i + 1 < raw_args.len() {
+                        match raw_args[i + 1].parse::<u64>() {
+                            Ok(ms) if ms >= 5 => {
+                                supervisor_poll_ms = ms;
+                                i += 2;
+                            }
+                            _ => {
+                                println!("{}", fail_k3(-1, "--supervisor-poll-ms must be an integer >= 5".to_string()));
+                                std::process::exit(1);
+                            }
+                        }
+                    } else {
+                        println!("{}", fail_k3(-1, "--supervisor-poll-ms requires an integer".to_string()));
+                        std::process::exit(1);
+                    }
+                }
+                other => {
+                    println!("{}", fail_k3(-1, format!("UNKNOWN_CAP_MEM_CLI_ARG: {}", other)));
+                    std::process::exit(1);
+                }
             }
-            if raw_args[i] == "--trusted-sensor-pubkey-hex" && i + 1 < raw_args.len() {
-                sensor_pubkey_hex = Some(raw_args[i + 1].clone());
-                i += 2;
-                continue;
-            }
-            i += 1;
         }
-        let trusted_pubkey = cli_pubkey.or_else(|| {
-            std::env::var("GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX")
-                .ok()
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-        });
-        let thermal_cfg = TrustedThermalConfig { trusted_sensor_pubkey_hex: sensor_pubkey_hex, expected_nonce: None };
-        let code = mem_hostcall::run_cap_mem_session_cli(trusted_pubkey, &thermal_cfg);
+        // Out-of-band env key takes precedence; CLI override is isolated to GALERINA_ALLOW_UNSAFE_TEST_HELPERS=1
+        let env_sensor_pubkey_hex = std::env::var("GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let thermal_cfg = TrustedThermalConfig {
+            trusted_sensor_pubkey_hex: env_sensor_pubkey_hex.or(cli_sensor_pubkey_hex),
+            expected_nonce: None,
+        };
+        let sup_opts = mem_hostcall::CapMemThermalSupervisorOpts {
+            thermal_feed_file,
+            stop_signal_file,
+            supervisor_poll_ms,
+        };
+        let code = mem_hostcall::run_cap_mem_session_cli(&thermal_cfg, &sup_opts);
         std::process::exit(code);
     }
 

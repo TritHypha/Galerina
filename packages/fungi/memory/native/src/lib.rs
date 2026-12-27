@@ -16,6 +16,7 @@
 //! 6. Explicit per-session erasure on END_SESSION + full scrub on SHUTDOWN and Drop.
 
 use ed25519_dalek::{Signature, VerifyingKey};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::hint::black_box;
 use std::sync::atomic::{compiler_fence, Ordering};
@@ -157,6 +158,7 @@ pub struct MemoryOwner {
     expected_program_digest: String,
     trusted_verifying_key: Option<VerifyingKey>,
     active_session_nonce: Option<String>,
+    active_session_program_digest: Option<String>,
     used_session_nonces: BTreeSet<String>,
     revocation_high_water_seq: u64,
     revocation_state: Option<VerifiedRevocationState>,
@@ -171,6 +173,61 @@ pub fn now_unix_ms() -> Option<u64> {
 
 pub fn is_valid_sha256_hex(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+pub fn generate_os_ipc_token() -> Result<String, &'static str> {
+    let mut raw = [0u8; 32];
+    getrandom::getrandom(&mut raw).map_err(|_| "OS_CSPRNG_UNAVAILABLE")?;
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(64);
+    for &b in &raw {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    Ok(out)
+}
+
+/// Explicitly scrub a temporary secret byte buffer without unsafe code.
+pub fn scrub_bytes(buf: &mut [u8]) {
+    for b in buf.iter_mut() {
+        *b = 0;
+    }
+    std::hint::black_box(buf);
+}
+
+/// Compute a domain-separated SHA-256 mutual-authentication MAC for loopback IPC.
+/// Neither side ever sends `ipc_token` in plaintext over the socket.
+pub fn compute_ipc_auth_mac(role: &str, ipc_token: &str, client_nonce: &str, server_nonce: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"galerina.memory-owner.ipc-mutual-auth.v1|");
+    hasher.update(role.as_bytes());
+    hasher.update(b"|");
+    hasher.update(ipc_token.as_bytes());
+    hasher.update(b"|");
+    hasher.update(client_nonce.as_bytes());
+    hasher.update(b"|");
+    hasher.update(server_nonce.as_bytes());
+    let digest = hasher.finalize();
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(64);
+    for &b in digest.iter() {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    out
+}
+
+pub fn constant_time_eq_str(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for i in 0..ab.len() {
+        diff |= ab[i] ^ bb[i];
+    }
+    diff == 0
 }
 
 pub fn generate_os_session_nonce() -> Result<String, &'static str> {
@@ -301,6 +358,7 @@ impl MemoryOwner {
             expected_program_digest,
             trusted_verifying_key,
             active_session_nonce: None,
+            active_session_program_digest: None,
             used_session_nonces: BTreeSet::new(),
             revocation_high_water_seq: 0,
             revocation_state: None,
@@ -332,12 +390,28 @@ impl MemoryOwner {
 
     /// Generate a fresh 128-bit session nonce from the OS CSPRNG (caller cannot choose nonces).
     pub fn begin_session(&mut self) -> OwnerOutcome {
+        self.begin_session_for_program(None)
+    }
+
+    /// Generate a fresh 128-bit OS-CSPRNG session nonce bound to an explicit 64-hex program_digest
+    /// (or the owner's default program_digest when None), allowing ONE shared owner to serve
+    /// multiple distinct programs without weakening per-session program binding.
+    pub fn begin_session_for_program(&mut self, program_digest: Option<&str>) -> OwnerOutcome {
         if self.active_session_nonce.is_some() {
             return OwnerOutcome::deny("SESSION_ALREADY_ACTIVE");
         }
         if self.used_session_nonces.len() >= MAX_TRACKED_SESSIONS {
             return OwnerOutcome::deny("SESSION_LIMIT_EXCEEDED");
         }
+        let bound_prog = match program_digest {
+            Some(pd) => {
+                if !is_valid_sha256_hex(pd) {
+                    return OwnerOutcome::deny("SESSION_PROGRAM_DIGEST_INVALID");
+                }
+                pd.to_string()
+            }
+            None => self.expected_program_digest.clone(),
+        };
         let nonce = match generate_os_session_nonce() {
             Ok(n) => n,
             Err(reason) => return OwnerOutcome::unknown(reason),
@@ -347,6 +421,7 @@ impl MemoryOwner {
         }
         self.used_session_nonces.insert(nonce.clone());
         self.active_session_nonce = Some(nonce.clone());
+        self.active_session_program_digest = Some(bound_prog);
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "SESSION_BEGIN_OK",
@@ -386,6 +461,7 @@ impl MemoryOwner {
             }
         }
         self.active_session_nonce = None;
+        self.active_session_program_digest = None;
         if !all_verified {
             return OwnerOutcome::deny("SESSION_SCRUB_VERIFICATION_FAILED");
         }
@@ -444,7 +520,8 @@ impl MemoryOwner {
         if snap.revocation_epoch != self.owner_epoch {
             return OwnerOutcome::deny("REVOCATION_EPOCH_MISMATCH");
         }
-        if snap.program_digest != self.expected_program_digest {
+        let bound_prog = self.active_session_program_digest.as_deref().unwrap_or(&self.expected_program_digest);
+        if snap.program_digest != bound_prog {
             return OwnerOutcome::deny("REVOCATION_PROGRAM_MISMATCH");
         }
         if snap.revocation_seq < self.revocation_high_water_seq {
@@ -523,7 +600,8 @@ impl MemoryOwner {
         if vk.verify_strict(payload.as_bytes(), &sig).is_err() {
             return (K3_DENY, "GRANT_SIGNATURE_INVALID");
         }
-        if grant.program_digest != self.expected_program_digest {
+        let bound_prog = self.active_session_program_digest.as_deref().unwrap_or(&self.expected_program_digest);
+        if grant.program_digest != bound_prog {
             return (K3_DENY, "GRANT_PROGRAM_MISMATCH");
         }
         if grant.grant_epoch != self.owner_epoch {
@@ -867,6 +945,7 @@ impl MemoryOwner {
         }
         self.live_slots = 0;
         self.active_session_nonce = None;
+        self.active_session_program_digest = None;
         if !all_verified {
             return OwnerOutcome::deny("SESSION_SCRUB_VERIFICATION_FAILED");
         }
@@ -1030,5 +1109,37 @@ mod tests {
         let a = owner.alloc_at(8, &g, Some(now));
         assert_eq!(a.k3, K3_UNKNOWN);
         assert_eq!(a.reason, "TRUSTED_KEY_UNCONFIGURED");
+    }
+
+    #[test]
+    fn multi_program_sessions_enforce_strict_per_session_program_binding() {
+        let (sk, pk_hex) = ephemeral_key(44);
+        let now = 1_700_000_000_000u64;
+        let prog_b = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let mut owner = MemoryOwner::with_config(7, 1, u64::MAX, 4096, 16, TEST_PROG.to_string(), Some(&pk_hex)).unwrap();
+
+        // Session bound to prog_b refuses TEST_PROG grant and accepts prog_b grant
+        let b1 = owner.begin_session_for_program(Some(prog_b));
+        assert_eq!(b1.k3, K3_ALLOW);
+        let n1 = b1.session_nonce.unwrap();
+
+        let mut rev_b = make_rev(&sk, &n1, 1, 7, vec![], now);
+        rev_b.program_digest = prog_b.to_string();
+        let rev_payload = canonical_revocation_payload(&rev_b);
+        rev_b.signature_hex = to_hex(&sk.sign(rev_payload.as_bytes()).to_bytes());
+        assert_eq!(owner.sync_revocation_at(&rev_b, Some(now)).k3, K3_ALLOW);
+
+        let g_wrong = make_grant(&sk, &n1, 1, 10, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        assert_eq!(owner.alloc_at(16, &g_wrong, Some(now)).reason, "GRANT_PROGRAM_MISMATCH");
+
+        let mut g_b = make_grant(&sk, &n1, 2, 10, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        g_b.program_digest = prog_b.to_string();
+        let g_payload = canonical_grant_payload(&g_b);
+        g_b.signature_hex = to_hex(&sk.sign(g_payload.as_bytes()).to_bytes());
+        assert_eq!(owner.alloc_at(16, &g_b, Some(now)).k3, K3_ALLOW);
+
+        let end = owner.end_session(&n1);
+        assert_eq!(end.erased_bytes, 16);
+        assert!(end.erase_verified);
     }
 }

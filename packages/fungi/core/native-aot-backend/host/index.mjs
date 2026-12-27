@@ -2633,31 +2633,51 @@ export async function executeSupervisedNativeFlow({
  *     erase_verified === true AND live_slots === 0.
  */
 export async function executeVerifiedNativeCapMemFlow({
+  owner,
   girV2,
   ast,
   flowName,
   verifiedUnit,
   vectors,
-  ownerEpoch = 1,
-  maxAllocBytes = 4096,
-  maxSlots = 16,
   thermalReading = undefined,
   sensorPublicKey = undefined,
+  thermalFeedFile = undefined,
+  stopSignalFile = undefined,
+  supervisorPollMs = undefined,
   authorizeForSession,
   trustedAuthorityPubkeyHex = undefined,
 }) {
   if (trustedAuthorityPubkeyHex !== undefined) {
     throw new Error("NAB_CAP_MEM_CALLER_PUBKEY_FORBIDDEN");
   }
+  if (sensorPublicKey !== undefined && sensorPublicKey !== null && process.env.GALERINA_ALLOW_UNSAFE_TEST_HELPERS !== "1") {
+    throw new Error("NAB_CAP_MEM_CALLER_SENSOR_KEY_FORBIDDEN");
+  }
   if (typeof authorizeForSession !== "function") {
     throw new Error("NAB_CAP_MEM_AUTHORIZE_CALLBACK_REQUIRED");
   }
+  // Slice 104: REQUIRE the single shared Rust MemoryOwner — ZERO fallback to a separate owner!
+  const ipcCreds = owner && typeof owner.getNativeIpcCredentials === "function"
+    ? owner.getNativeIpcCredentials()
+    : null;
+  if (!ipcCreds || !ipcCreds.ipcAddr || !ipcCreds.ipcTokenHex) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: "SHARED_MEMORY_OWNER_REQUIRED: live shared MemoryOwner with IPC credentials is required (no fallback)",
+      sharedOwnerIpc: false,
+      eraseVerified: false,
+      liveSlots: 0,
+    });
+  }
+
   const lowered = lowerVerifiedGirV2ToNativeSubset({ girV2, ast, verifiedUnit });
   if (!lowered || !lowered.ok || lowered.verdict !== 1) {
     return Object.freeze({
       ok: false,
       verdict: lowered?.verdict ?? -1,
       error: lowered?.error ?? "lowering refused",
+      sharedOwnerIpc: false,
       eraseVerified: false,
       liveSlots: 0,
     });
@@ -2668,10 +2688,24 @@ export async function executeVerifiedNativeCapMemFlow({
   if (sensorPublicKey) {
     cliArgs.push("--trusted-sensor-pubkey-hex", extractEd25519RawPubkeyHex(sensorPublicKey));
   }
+  if (typeof thermalFeedFile === "string" && thermalFeedFile.length > 0) {
+    cliArgs.push("--thermal-feed-file", thermalFeedFile);
+  }
+  if (typeof stopSignalFile === "string" && stopSignalFile.length > 0) {
+    cliArgs.push("--stop-signal-file", stopSignalFile);
+  }
+  if (Number.isInteger(supervisorPollMs) && supervisorPollMs >= 5) {
+    cliArgs.push("--supervisor-poll-ms", String(supervisorPollMs));
+  }
+
   const child = spawn(binPath, cliArgs, {
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
-    env: { ...process.env },
+    env: {
+      ...process.env,
+      GALERINA_MEMORY_OWNER_IPC_ADDR: ipcCreds.ipcAddr,
+      GALERINA_MEMORY_OWNER_IPC_TOKEN: ipcCreds.ipcTokenHex,
+    },
   });
 
   const pending = [];
@@ -2707,25 +2741,39 @@ export async function executeVerifiedNativeCapMemFlow({
     return new Promise(resolve => waiters.push(resolve));
   }
 
-  const initPayload = JSON.stringify({
+  const step1Payload = JSON.stringify({
     module: lowered.nativeModule,
-    flow: flowName,
-    owner_epoch: Number(ownerEpoch),
-    max_alloc_bytes: Number(maxAllocBytes),
-    max_slots: Number(maxSlots),
+    flow_name: flowName,
+    vectors,
+    ...(thermalReading !== undefined && thermalReading !== null ? { thermal_reading: thermalReading } : {}),
   });
-  child.stdin.write(initPayload + "\n");
+  child.stdin.write(step1Payload + "\n");
 
   const line1 = await readLine();
   if (!line1) {
     await exitPromise;
-    return Object.freeze({ ok: false, verdict: -1, error: "native cap-mem session exited before handshake", eraseVerified: false, liveSlots: 0 });
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: "native cap-mem session exited before handshake",
+      sharedOwnerIpc: false,
+      eraseVerified: false,
+      liveSlots: 0,
+    });
   }
   const hello = JSON.parse(line1);
-  if (!hello.ok || hello.status !== "AWAITING_GRANT") {
+  if (hello.phase !== "SESSION_READY" || hello.k3_verdict !== 1) {
     child.stdin.end();
     await exitPromise;
-    return Object.freeze({ ok: false, verdict: hello.k3_verdict ?? -1, error: hello.error ?? "handshake refused", eraseVerified: false, liveSlots: 0 });
+    return Object.freeze({
+      ok: false,
+      verdict: hello.k3_verdict ?? -1,
+      error: hello.error ?? "handshake refused",
+      sharedOwnerIpc: hello.shared_owner_ipc === true,
+      rustSelfSupervised: hello.rust_self_supervised === true,
+      eraseVerified: false,
+      liveSlots: 0,
+    });
   }
 
   let authPack = null;
@@ -2733,6 +2781,7 @@ export async function executeVerifiedNativeCapMemFlow({
     authPack = await authorizeForSession({
       sessionNonce: hello.session_nonce,
       codeSha256: hello.code_sha256,
+      ownerEpoch: hello.owner_epoch,
     });
   } catch (err) {
     child.stdin.end();
@@ -2745,6 +2794,7 @@ export async function executeVerifiedNativeCapMemFlow({
       error: String(err.message ?? err),
       codeSha256: hello.code_sha256,
       sessionNonce: hello.session_nonce,
+      sharedOwnerIpc: true,
       eraseVerified: errParsed?.erase_verified === true,
       erasedBytes: errParsed?.erased_bytes ?? 0,
       liveSlots: 0,
@@ -2754,19 +2804,49 @@ export async function executeVerifiedNativeCapMemFlow({
   const serializeBigInts = obj =>
     JSON.parse(JSON.stringify(obj, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
 
-  const grantPayload = JSON.stringify({
-    signed_revocation: serializeBigInts(authPack.revocation),
-    signed_grant: serializeBigInts(authPack.grant),
-    ...(thermalReading !== undefined && thermalReading !== null ? { thermal_reading: thermalReading } : {}),
-    vectors,
+  const normRev = r => ({
+    session_nonce: r.session_nonce ?? r.sessionNonce,
+    revocation_seq: r.revocation_seq ?? r.revocationSeq,
+    revocation_epoch: r.revocation_epoch ?? r.revocationEpoch,
+    program_digest: r.program_digest ?? r.programDigest,
+    issued_at_ms: r.issued_at_ms ?? r.issuedAtMs,
+    expires_at_ms: r.expires_at_ms ?? r.expiresAtMs,
+    revoked_grant_ids: r.revoked_grant_ids ?? r.revokedGrantIds ?? [],
+    signature_hex: r.signature_hex ?? r.signatureHex,
+    evidence: (r.evidence ?? r.evidencePresent ?? true) === 1 || (r.evidence ?? r.evidencePresent ?? true) === true,
   });
-  child.stdin.write(grantPayload + "\n");
+  const normGrant = g => ({
+    session_nonce: g.session_nonce ?? g.sessionNonce,
+    grant_id: g.grant_id ?? g.grantId,
+    caller_id: g.caller_id ?? g.callerId,
+    perm_mask: g.perm_mask ?? g.permMask,
+    grant_epoch: g.grant_epoch ?? g.grantEpoch,
+    program_digest: g.program_digest ?? g.programDigest,
+    issued_at_ms: g.issued_at_ms ?? g.issuedAtMs,
+    expires_at_ms: g.expires_at_ms ?? g.expiresAtMs,
+    effect_auth: g.effect_auth ?? g.effectAuth ?? 1,
+    signature_hex: g.signature_hex ?? g.signatureHex,
+    evidence: (g.evidence ?? g.evidencePresent ?? true) === 1 || (g.evidence ?? g.evidencePresent ?? true) === true,
+    self_pubkey_present: g.self_pubkey_present === 1 || g.self_pubkey_present === true || g.selfPubkeyPresent === 1 || g.selfPubkeyPresent === true,
+  });
+  const step2Payload = JSON.stringify({
+    revocation: serializeBigInts(normRev(authPack.revocation)),
+    grant: serializeBigInts(normGrant(authPack.grant)),
+  });
+  child.stdin.write(step2Payload + "\n");
   child.stdin.end();
 
   const line2 = await readLine();
   await exitPromise;
   if (!line2) {
-    return Object.freeze({ ok: false, verdict: -1, error: "native cap-mem session exited without receipt", eraseVerified: false, liveSlots: 0 });
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: "native cap-mem session exited without receipt",
+      sharedOwnerIpc: true,
+      eraseVerified: false,
+      liveSlots: 0,
+    });
   }
   const finalResp = JSON.parse(line2);
   const eraseVerified = finalResp.erase_verified === true && finalResp.live_slots === 0;
@@ -2780,12 +2860,17 @@ export async function executeVerifiedNativeCapMemFlow({
     error: finalResp.error ?? null,
     codeSha256: finalResp.code_sha256 ?? hello.code_sha256,
     sessionNonce: finalResp.session_nonce ?? hello.session_nonce,
+    sharedOwnerIpc: finalResp.shared_owner_ipc === true,
+    sharedOwnerAddr: finalResp.shared_owner_addr ?? hello.shared_owner_addr ?? null,
     results: Object.freeze(Array.isArray(finalResp.results) ? finalResp.results : []),
-    hostcallCount: finalResp.hostcall_count ?? 0,
-    deniedCount: finalResp.denied_count ?? 0,
+    opsExecuted: finalResp.ops_executed ?? 0,
     lastMemReason: finalResp.last_mem_reason ?? null,
     erasedBytes: finalResp.erased_bytes ?? 0,
     eraseVerified,
     liveSlots: finalResp.live_slots ?? -1,
+    rustSelfSupervised: finalResp.rust_self_supervised === true,
+    supervisorPolls: finalResp.supervisor_polls ?? 0,
+    cooperativeStopUsed: finalResp.cooperative_stop_used === true,
+    stoppedDuringExecution: finalResp.stopped_during_execution === true,
   });
 }

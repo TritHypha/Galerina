@@ -1105,13 +1105,50 @@ fn eval_expr_taint(
             })
         }
         NativeExpr::CapMemOp { op, args } => {
-            let mut any_tainted = false;
+            let mut arg_taints = Vec::with_capacity(args.len());
             for a in args {
-                let at = eval_expr_taint(flow_name, a, taint_env, flows, flow_index, flow_taint)?;
-                if at.tainted {
-                    any_tainted = true;
+                arg_taints.push(eval_expr_taint(flow_name, a, taint_env, flows, flow_index, flow_taint)?);
+            }
+            // Slice 104: Explicitly forbid secret-dependent memory handles, address offsets, and sizes
+            match op {
+                CapMemOpKind::AllocSecret => {
+                    if arg_taints.first().map(|t| t.tainted).unwrap_or(false) {
+                        return Err(IrError::Deny(format!(
+                            "flow {}: secret-dependent CapPtr allocation size is forbidden (constant-time address policy)",
+                            flow_name
+                        )));
+                    }
+                }
+                CapMemOpKind::WriteI32 => {
+                    if arg_taints.first().map(|t| t.tainted).unwrap_or(false)
+                        || arg_taints.get(1).map(|t| t.tainted).unwrap_or(false)
+                    {
+                        return Err(IrError::Deny(format!(
+                            "flow {}: secret-dependent CapPtr handle or memory address offset is forbidden in write_i32",
+                            flow_name
+                        )));
+                    }
+                }
+                CapMemOpKind::ReadI32 => {
+                    if arg_taints.first().map(|t| t.tainted).unwrap_or(false)
+                        || arg_taints.get(1).map(|t| t.tainted).unwrap_or(false)
+                    {
+                        return Err(IrError::Deny(format!(
+                            "flow {}: secret-dependent CapPtr handle or memory address offset is forbidden in read_i32",
+                            flow_name
+                        )));
+                    }
+                }
+                CapMemOpKind::FreeErase => {
+                    if arg_taints.first().map(|t| t.tainted).unwrap_or(false) {
+                        return Err(IrError::Deny(format!(
+                            "flow {}: secret-dependent CapPtr handle is forbidden in free_erase",
+                            flow_name
+                        )));
+                    }
                 }
             }
+            let any_tainted = arg_taints.iter().any(|t| t.tainted);
             // SecretBuf reads are ALWAYS secret-tainted: cannot be returned raw or branched on!
             let is_secret_read = matches!(op, CapMemOpKind::ReadI32);
             Ok(ExprTaint {

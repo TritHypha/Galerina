@@ -482,7 +482,7 @@ async function createSharedOwnerInternal({
     throw new Error("SMH_INIT_PARAMS_INVALID");
   }
 
-  const cliArgs = [];
+  const cliArgs = ["--ipc-listen"];
   if (typeof trustedAuthorityPubkeyHex === "string" && trustedAuthorityPubkeyHex.length > 0) {
     cliArgs.push("--trusted-authority-pubkey-hex", trustedAuthorityPubkeyHex);
   }
@@ -551,6 +551,15 @@ async function createSharedOwnerInternal({
     throw new Error("SMH_RUST_OWNER_INIT_FAILED:" + initResp.reason);
   }
 
+  const ipcInfoResp = await sendLine("IPC_INFO");
+  if (ipcInfoResp.k3 !== 1 || typeof ipcInfoResp.ipc_addr !== "string" || typeof ipcInfoResp.ipc_token_hex !== "string") {
+    child.stdin.end();
+    await exitPromise;
+    throw new Error("SMH_RUST_OWNER_IPC_INIT_FAILED:" + (ipcInfoResp.reason ?? "UNKNOWN"));
+  }
+  const ipcAddr = ipcInfoResp.ipc_addr;
+  const ipcTokenHex = ipcInfoResp.ipc_token_hex;
+
   // Owner-wide JS mirror of monotonic revocation high-water mark and used session nonces
   // (null-prototype object, zero Set/Map!).
   const usedNonces = Object.create(null);
@@ -560,9 +569,15 @@ async function createSharedOwnerInternal({
     policySha256: policy.sha256,
     programDigest,
     singleOwner: "rust-owner",
+    ipcAddr,
 
     isClosed() {
       return closed;
+    },
+
+    getNativeIpcCredentials() {
+      if (closed) return null;
+      return Object.freeze({ ipcAddr, ipcTokenHex });
     },
 
     async stats() {
@@ -583,7 +598,11 @@ async function createSharedOwnerInternal({
       ) {
         throw new Error("SMH_CALLER_SUPPLIED_SESSION_NONCE_REFUSED");
       }
-      const { backend = "rust-owner", secondaryAllocator = false } = opts;
+      const { backend = "rust-owner", secondaryAllocator = false, programDigest: requestedProgramDigest = null } = opts;
+      const sessionProgramDigest = requestedProgramDigest ?? programDigest;
+      if (!isLowerHexOfLength(sessionProgramDigest, 64)) {
+        throw new Error("SMH_SESSION_PROGRAM_DIGEST_INVALID");
+      }
       const backendCode = backendCodeFor(backend);
       const backendGate = ex.smhBackendAdapterGateK3(
         backendCode,
@@ -596,7 +615,10 @@ async function createSharedOwnerInternal({
         throw new Error("SMH_SINGLE_OWNER_GATE_REFUSED:" + backend + ":" + backendGate);
       }
 
-      const beginResp = await sendLine("BEGIN_SESSION");
+      const beginCmd = requestedProgramDigest !== null
+        ? ["BEGIN_SESSION_FOR_PROGRAM", sessionProgramDigest].join("\t")
+        : "BEGIN_SESSION";
+      const beginResp = await sendLine(beginCmd);
       if (beginResp.k3 !== 1) {
         throw new Error("SMH_BEGIN_SESSION_REFUSED:" + beginResp.reason);
       }
@@ -624,7 +646,7 @@ async function createSharedOwnerInternal({
           const rv = verifySignedRevocationJs(
             cmd.revocation,
             trustedAuthorityPubkeyHex,
-            programDigest,
+            sessionProgramDigest,
             epoch,
             nonce,
             highWaterRevSeq,
@@ -653,7 +675,7 @@ async function createSharedOwnerInternal({
           const gv = verifySignedGrantJs(
             cmd.grant,
             trustedAuthorityPubkeyHex,
-            programDigest,
+            sessionProgramDigest,
             epoch,
             nonce,
             Date.now(),
@@ -766,8 +788,9 @@ async function createSharedOwnerInternal({
         commands = [],
         buildCommands = null,
         secondaryAllocator = false,
+        programDigest: sessionProgramDigest = null,
       } = opts;
-      const session = await this.openSession({ backend, secondaryAllocator });
+      const session = await this.openSession({ backend, secondaryAllocator, programDigest: sessionProgramDigest });
       const results = [];
       let sessionCleanup = null;
       try {
