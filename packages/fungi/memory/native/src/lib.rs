@@ -74,6 +74,7 @@ pub struct SignedRevocationSnapshot {
 pub struct OwnerOutcome {
     pub k3: i8,
     pub reason: &'static str,
+    pub session_nonce: Option<String>,
     pub handle_id: Option<u64>,
     pub handle_epoch: Option<u64>,
     pub data: Vec<u8>,
@@ -87,6 +88,7 @@ impl OwnerOutcome {
         Self {
             k3: K3_DENY,
             reason,
+            session_nonce: None,
             handle_id: None,
             handle_epoch: None,
             data: Vec::new(),
@@ -100,6 +102,7 @@ impl OwnerOutcome {
         Self {
             k3: K3_UNKNOWN,
             reason,
+            session_nonce: None,
             handle_id: None,
             handle_epoch: None,
             data: Vec::new(),
@@ -168,6 +171,18 @@ pub fn now_unix_ms() -> Option<u64> {
 
 pub fn is_valid_sha256_hex(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+pub fn generate_os_session_nonce() -> Result<String, &'static str> {
+    let mut raw = [0u8; 16];
+    getrandom::getrandom(&mut raw).map_err(|_| "OS_CSPRNG_UNAVAILABLE")?;
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(32);
+    for &b in &raw {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    Ok(out)
 }
 
 pub fn is_valid_session_nonce(s: &str) -> bool {
@@ -315,24 +330,27 @@ impl MemoryOwner {
         }
     }
 
-    pub fn begin_session(&mut self, session_nonce: &str) -> OwnerOutcome {
-        if !is_valid_session_nonce(session_nonce) {
-            return OwnerOutcome::deny("SESSION_NONCE_INVALID");
-        }
+    /// Generate a fresh 128-bit session nonce from the OS CSPRNG (caller cannot choose nonces).
+    pub fn begin_session(&mut self) -> OwnerOutcome {
         if self.active_session_nonce.is_some() {
             return OwnerOutcome::deny("SESSION_ALREADY_ACTIVE");
-        }
-        if self.used_session_nonces.contains(session_nonce) {
-            return OwnerOutcome::deny("SESSION_NONCE_REPLAYED");
         }
         if self.used_session_nonces.len() >= MAX_TRACKED_SESSIONS {
             return OwnerOutcome::deny("SESSION_LIMIT_EXCEEDED");
         }
-        self.used_session_nonces.insert(session_nonce.to_string());
-        self.active_session_nonce = Some(session_nonce.to_string());
+        let nonce = match generate_os_session_nonce() {
+            Ok(n) => n,
+            Err(reason) => return OwnerOutcome::unknown(reason),
+        };
+        if self.used_session_nonces.contains(&nonce) {
+            return OwnerOutcome::deny("SESSION_NONCE_REPLAYED");
+        }
+        self.used_session_nonces.insert(nonce.clone());
+        self.active_session_nonce = Some(nonce.clone());
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "SESSION_BEGIN_OK",
+            session_nonce: Some(nonce),
             handle_id: None,
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -374,6 +392,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "SESSION_SCRUBBED_OK",
+            session_nonce: None,
             handle_id: None,
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -455,6 +474,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "REVOKE_SYNC_OK",
+            session_nonce: None,
             handle_id: None,
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -616,6 +636,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "ALLOC_OK",
+            session_nonce: None,
             handle_id: Some(handle_id),
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -701,6 +722,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "WRITE_OK",
+            session_nonce: None,
             handle_id: Some(handle_id),
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -758,6 +780,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "READ_OK",
+            session_nonce: None,
             handle_id: Some(handle_id),
             handle_epoch: Some(self.owner_epoch),
             data: slot.bytes[offset..end].to_vec(),
@@ -813,6 +836,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "FREE_ERASED_OK",
+            session_nonce: None,
             handle_id: Some(handle_id),
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -849,6 +873,7 @@ impl MemoryOwner {
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "SESSION_SCRUBBED_OK",
+            session_nonce: None,
             handle_id: None,
             handle_epoch: Some(self.owner_epoch),
             data: Vec::new(),
@@ -878,8 +903,6 @@ mod tests {
     use ed25519_dalek::{Signer, SigningKey};
 
     const TEST_PROG: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const NONCE_1: &str = "11111111111111111111111111111111";
-    const NONCE_2: &str = "22222222222222222222222222222222";
 
     fn to_hex(bytes: &[u8]) -> String {
         const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -952,32 +975,34 @@ mod tests {
         let now = 1_700_000_000_000u64;
         let mut owner = MemoryOwner::with_config(7, 1, u64::MAX, 4096, 16, TEST_PROG.to_string(), Some(&pk_hex)).unwrap();
 
-        // Session 1: sync rev seq=2 revoking grant 50
-        assert_eq!(owner.begin_session(NONCE_1).k3, K3_ALLOW);
-        let g1 = make_grant(&sk, NONCE_1, 50, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
+        // Session 1: owner generates fresh 128-bit OS-CSPRNG nonce
+        let b1 = owner.begin_session();
+        assert_eq!(b1.k3, K3_ALLOW);
+        let n1 = b1.session_nonce.unwrap();
+        assert!(is_valid_session_nonce(&n1));
+
+        let g1 = make_grant(&sk, &n1, 50, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, &n1, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
         assert_eq!(owner.alloc_at(16, &g1, Some(now)).k3, K3_ALLOW);
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
-        let end1 = owner.end_session(NONCE_1);
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, &n1, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
+        let end1 = owner.end_session(&n1);
         assert_eq!(end1.k3, K3_ALLOW);
         assert_eq!(end1.erased_bytes, 16);
         assert!(end1.erase_verified);
 
-        // Replaying NONCE_1 is refused (-1 DENY)
-        assert_eq!(owner.begin_session(NONCE_1).reason, "SESSION_NONCE_REPLAYED");
+        // Session 2 on SAME shared owner generates a DISTINCT OS-CSPRNG nonce
+        let b2 = owner.begin_session();
+        assert_eq!(b2.k3, K3_ALLOW);
+        let n2 = b2.session_nonce.unwrap();
+        assert_ne!(n1, n2);
 
-        // Session 2 on SAME shared owner:
-        assert_eq!(owner.begin_session(NONCE_2).k3, K3_ALLOW);
-        // Replaying Session 1's older rev (seq=1) for NONCE_2 fails rollback check (-1 DENY)!
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_2, 1, 7, vec![], now), Some(now)).reason, "REVOCATION_SEQ_ROLLBACK");
-        // Replaying Session 1's rev (bound to NONCE_1) fails session check (-1 DENY)!
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 3, 7, vec![], now), Some(now)).reason, "REVOCATION_SESSION_MISMATCH");
-        // Valid seq=2 for NONCE_2 succeeds
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_2, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
-        // Replaying Session 1's grant g1 in Session 2 is refused (-1 DENY)!
+        // Older rev seq=1 (< high-water 2) refused; Session 1's rev (bound to n1) refused
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, &n2, 1, 7, vec![], now), Some(now)).reason, "REVOCATION_SEQ_ROLLBACK");
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, &n1, 3, 7, vec![], now), Some(now)).reason, "REVOCATION_SESSION_MISMATCH");
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, &n2, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
+        // Replaying Session 1's grant g1 in Session 2 refused
         assert_eq!(owner.alloc_at(16, &g1, Some(now)).reason, "GRANT_SESSION_MISMATCH");
-        // Fresh grant for NONCE_2 gets handle_id=2 (shared monotonic counter!)
-        let g2 = make_grant(&sk, NONCE_2, 51, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        let g2 = make_grant(&sk, &n2, 51, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
         assert_eq!(owner.alloc_at(8, &g2, Some(now)).handle_id, Some(2));
     }
 
@@ -986,10 +1011,10 @@ mod tests {
         let (sk, pk_hex) = ephemeral_key(11);
         let now = 1_700_000_000_000u64;
         let mut owner = MemoryOwner::with_config(7, u64::MAX - 1, u64::MAX, 4096, 8, TEST_PROG.to_string(), Some(&pk_hex)).unwrap();
-        assert_eq!(owner.begin_session(NONCE_1).k3, K3_ALLOW);
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
+        let n1 = owner.begin_session().session_nonce.unwrap();
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, &n1, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
 
-        let g = make_grant(&sk, NONCE_1, 1, 101, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        let g = make_grant(&sk, &n1, 1, 101, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
         assert_eq!(owner.alloc_at(16, &g, Some(now)).handle_id, Some(u64::MAX - 1));
         assert_eq!(owner.alloc_at(16, &g, Some(now)).handle_id, Some(u64::MAX));
         assert_eq!(owner.alloc_at(16, &g, Some(now)).reason, "HANDLE_COUNTER_EXHAUSTED");
@@ -1000,8 +1025,8 @@ mod tests {
         let (sk, _) = ephemeral_key(33);
         let now = 1_700_000_000_000u64;
         let mut owner = MemoryOwner::with_config(1, 1, u64::MAX, 4096, 8, TEST_PROG.to_string(), None).unwrap();
-        assert_eq!(owner.begin_session(NONCE_1).k3, K3_ALLOW);
-        let g = make_grant(&sk, NONCE_1, 1, 7, PERM_READ | PERM_WRITE | PERM_FREE, 1, now);
+        let n1 = owner.begin_session().session_nonce.unwrap();
+        let g = make_grant(&sk, &n1, 1, 7, PERM_READ | PERM_WRITE | PERM_FREE, 1, now);
         let a = owner.alloc_at(8, &g, Some(now));
         assert_eq!(a.k3, K3_UNKNOWN);
         assert_eq!(a.reason, "TRUSTED_KEY_UNCONFIGURED");

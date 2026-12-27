@@ -1,4 +1,4 @@
-// Phase 3 Memory (Slices 99-101): Shared Single-Owner Secure Memory Handle Host Adapter.
+// Phase 3 Memory (Slices 99-102): Shared Single-Owner Secure Memory Handle Host Adapter.
 // Zero JS regexes. Zero Set/Map. Zero legacy-TS imports. Zero cached authorization.
 //
 // Production architecture:
@@ -6,13 +6,17 @@
 //   rust-owner, wasm-hybrid, and slide-vok-bridge sessions.
 // - Out-of-band authority Ed25519 public key comes ONLY from process.env.GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX
 //   in production (never caller-supplied; unconfigured -> 0 UNKNOWN withhold).
-// - Every session has a unique 128-bit sessionNonce bound into v2 signed grants and v2 signed
+// - Every session nonce is generated exclusively by the Rust owner from the OS CSPRNG (getrandom)
+//   on BEGIN_SESSION; caller-chosen nonces are refused on both Rust and host production paths.
+// - openSharedMemoryOwner enforces a single active production owner per host process (cross-process
+//   mutual exclusion requires an OS-level lockfile/mutex if multiple host processes run concurrently).
+// - Every session has a unique 128-bit owner-issued sessionNonce bound into v2 signed grants and v2 signed
 //   revocation snapshots, closing cross-session grant and older-revocation replay.
 // - JS precheck short-circuits fail-closed: operations with jsPrecheckK3 !== 1 are NEVER
 //   dispatched to Rust (rust_executed: false).
 // - Test-only overrides are strictly isolated behind UNSAFE_TEST_ONLY_* helpers.
 
-import { createHash, createPublicKey, randomBytes, verify as cryptoVerify } from "node:crypto";
+import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -22,6 +26,16 @@ export const SMH_SCHEMA_VERSION = "galerina.secure-memory-handle.v1";
 export const SMH_GRANT_SCHEMA = "galerina.secure-memory-grant.v2";
 export const SMH_REVOCATION_SCHEMA = "galerina.secure-memory-revocation.v2";
 export const SMH_TRUSTED_PUBKEY_ENV = "GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX";
+export const SMH_UNSAFE_TEST_HELPERS_ENV = "GALERINA_ALLOW_UNSAFE_MEMORY_TEST_HELPERS";
+
+function assertUnsafeTestHelperAllowed() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SMH_UNSAFE_TEST_HELPER_FORBIDDEN_IN_PRODUCTION");
+  }
+  if (process.env[SMH_UNSAFE_TEST_HELPERS_ENV] !== "1") {
+    throw new Error("SMH_UNSAFE_TEST_HELPER_REQUIRES_EXPLICIT_TEST_ENV");
+  }
+}
 
 export const SMH_PERM = Object.freeze({
   READ: 1,
@@ -126,10 +140,6 @@ function verifyEd25519Hex(payloadStr, sigHex, pubKeyObj) {
   if (!pubKeyObj || !isHexOfLength(sigHex, 128)) return false;
   const sigBuf = Buffer.from(sigHex, "hex");
   return cryptoVerify(null, Buffer.from(payloadStr, "utf8"), pubKeyObj, sigBuf);
-}
-
-export function generateSessionNonce() {
-  return randomBytes(16).toString("hex");
 }
 
 export function canonicalGrantPayload(grant) {
@@ -445,6 +455,8 @@ function makeShortCircuitOutcome(k3, reason) {
   });
 }
 
+let activeProductionOwner = null;
+
 async function createSharedOwnerInternal({
   ownerEpoch,
   initialHandleId,
@@ -455,6 +467,7 @@ async function createSharedOwnerInternal({
   trustedAuthorityPubkeyHex,
   nativeBinaryPath,
   policyOverride,
+  onClose = null,
 }) {
   const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
   const ex = policy.exports;
@@ -498,6 +511,7 @@ async function createSharedOwnerInternal({
   const exitPromise = new Promise(resolve => {
     child.on("close", code => {
       closed = true;
+      if (typeof onClose === "function") onClose();
       while (lineWaiters.length > 0) {
         const w = lineWaiters.shift();
         w(null);
@@ -545,16 +559,29 @@ async function createSharedOwnerInternal({
     policySha256: policy.sha256,
     singleOwner: "rust-owner",
 
+    isClosed() {
+      return closed;
+    },
+
     async stats() {
       return Object.freeze(await sendLine("STATS"));
     },
 
-    async runSession({
-      backend = "rust-owner",
-      sessionNonce = null,
-      commands = [],
-      secondaryAllocator = false,
-    }) {
+    /**
+     * Production stepwise session API: Rust owner opens the session and returns its fresh
+     * 128-bit OS-CSPRNG sessionNonce; the authority then signs grants/revocations bound to
+     * that nonce; caller runs exec(cmd) and MUST call close() (typically in finally) to erase
+     * all live allocations.
+     */
+    async openSession(opts = {}) {
+      if (
+        Object.prototype.hasOwnProperty.call(opts, "sessionNonce") &&
+        opts.sessionNonce !== undefined &&
+        opts.sessionNonce !== null
+      ) {
+        throw new Error("SMH_CALLER_SUPPLIED_SESSION_NONCE_REFUSED");
+      }
+      const { backend = "rust-owner", secondaryAllocator = false } = opts;
       const backendCode = backendCodeFor(backend);
       const backendGate = ex.smhBackendAdapterGateK3(
         backendCode,
@@ -567,166 +594,149 @@ async function createSharedOwnerInternal({
         throw new Error("SMH_SINGLE_OWNER_GATE_REFUSED:" + backend + ":" + backendGate);
       }
 
-      const nonce = sessionNonce ?? generateSessionNonce();
+      const beginResp = await sendLine("BEGIN_SESSION");
+      if (beginResp.k3 !== 1) {
+        throw new Error("SMH_BEGIN_SESSION_REFUSED:" + beginResp.reason);
+      }
+      const nonce = beginResp.session_nonce;
       if (!isLowerHexOfLength(nonce, 32)) {
-        throw new Error("SMH_SESSION_NONCE_INVALID");
+        throw new Error("SMH_OWNER_SESSION_NONCE_INVALID");
       }
       if (Object.prototype.hasOwnProperty.call(usedNonces, nonce)) {
-        return Object.freeze({
-          schema: SMH_SCHEMA_VERSION,
-          backend,
-          singleOwner: "rust-owner",
-          sessionNonce: nonce,
-          k3: -1,
-          reason: "SESSION_NONCE_REPLAYED",
-          rust_executed: false,
-          results: Object.freeze([]),
-        });
-      }
-
-      const beginResp = await sendLine(["BEGIN_SESSION", nonce].join("\t"));
-      if (beginResp.k3 !== 1) {
-        return Object.freeze({
-          schema: SMH_SCHEMA_VERSION,
-          backend,
-          singleOwner: "rust-owner",
-          sessionNonce: nonce,
-          k3: beginResp.k3,
-          reason: beginResp.reason,
-          rust_executed: true,
-          results: Object.freeze([]),
-        });
+        await sendLine(["END_SESSION", nonce].join("\t"));
+        throw new Error("SMH_SESSION_NONCE_REPLAYED");
       }
       usedNonces[nonce] = true;
 
       let sessionHasRev = false;
       let sessionRevExpires = 0n;
       let sessionRevIds = [];
-      const results = [];
-      let sessionCleanup = null;
+      let sessionClosed = false;
+      let cleanupOutcome = null;
 
-      try {
-        for (let i = 0; i < commands.length; i += 1) {
-          const cmd = commands[i];
-          if (cmd.op === "revoke_sync") {
-            const rv = verifySignedRevocationJs(
-              cmd.revocation,
-              trustedAuthorityPubkeyHex,
-              programDigest,
-              epoch,
-              nonce,
-              highWaterRevSeq,
-              Date.now(),
-              policy,
-            );
-            // SHORT-CIRCUIT: if JS precheck fails, DO NOT dispatch to Rust!
-            if (rv.k3 !== 1) {
-              const dispatchVerdict = ex.smhPrecheckDispatchGateK3(rv.k3, 0, 1);
-              results.push(makeShortCircuitOutcome(dispatchVerdict, rv.reason));
-              continue;
-            }
-            const rustResp = await sendLine(["REVOKE_SYNC", formatRevocationFields(cmd.revocation)].join("\t"));
-            if (rustResp.k3 === 1) {
-              sessionHasRev = true;
-              highWaterRevSeq = rv.revocationSeq;
-              sessionRevExpires = rv.expiresAtMs;
-              sessionRevIds = rv.revokedIds;
-            }
-            results.push(Object.freeze({
-              ...rustResp,
-              k3: ex.smhK3And(rv.k3, rustResp.k3),
-              js_precheck_k3: rv.k3,
-              rust_executed: true,
-            }));
-          } else if (cmd.op === "alloc" || cmd.op === "write" || cmd.op === "read" || cmd.op === "free") {
-            const gv = verifySignedGrantJs(
-              cmd.grant,
-              trustedAuthorityPubkeyHex,
-              programDigest,
-              epoch,
-              nonce,
-              Date.now(),
-              policy,
-            );
-            let revK3 = 0;
-            let revReason = "REVOCATION_STATE_MISSING";
-            if (sessionHasRev) {
-              const gid = toBigUint64(cmd.grant?.grantId);
-              const isRevoked = gid !== null && sessionRevIds.includes(gid) ? 1 : 0;
-              const revFresh = BigInt(Date.now()) <= sessionRevExpires ? 1 : 0;
-              revK3 = ex.smhRevocationGateK3(1, 1, revFresh, 1, 1, 1, isRevoked, 1);
-              if (isRevoked === 1) revReason = "GRANT_REVOKED";
-              else if (revFresh === 0) revReason = "REVOCATION_STATE_STALE";
-              else revReason = "OK";
-            }
-            const jsK3 = ex.smhK3And(gv.k3, revK3);
-            // SHORT-CIRCUIT: if JS precheck fails (0 or -1), DO NOT dispatch to Rust!
-            if (jsK3 !== 1) {
-              const dispatchVerdict = ex.smhPrecheckDispatchGateK3(jsK3, 0, 1);
-              const reason = gv.k3 !== 1 ? gv.reason : revReason;
-              results.push(makeShortCircuitOutcome(dispatchVerdict, reason));
-              continue;
-            }
-
-            let line = "";
-            if (cmd.op === "alloc") {
-              line = ["ALLOC", String(cmd.bytes), formatSignedGrantFields(cmd.grant)].join("\t");
-            } else if (cmd.op === "write") {
-              line = [
-                "WRITE",
-                String(cmd.handleId),
-                String(cmd.handleEpoch),
-                String(cmd.offset),
-                String(cmd.dataHex ?? ""),
-                formatSignedGrantFields(cmd.grant),
-              ].join("\t");
-            } else if (cmd.op === "read") {
-              line = [
-                "READ",
-                String(cmd.handleId),
-                String(cmd.handleEpoch),
-                String(cmd.offset),
-                String(cmd.reqLen),
-                formatSignedGrantFields(cmd.grant),
-              ].join("\t");
-            } else {
-              line = [
-                "FREE",
-                String(cmd.handleId),
-                String(cmd.handleEpoch),
-                formatSignedGrantFields(cmd.grant),
-              ].join("\t");
-            }
-            const rustResp = await sendLine(line);
-            const combinedK3 = ex.smhK3And(jsK3, rustResp.k3);
-            if (combinedK3 !== 1) {
-              results.push(Object.freeze({
-                ...rustResp,
-                k3: combinedK3,
-                handle_id: null,
-                handle_epoch: null,
-                data_hex: "",
-                written_bytes: 0,
-                js_precheck_k3: jsK3,
-                rust_executed: true,
-              }));
-            } else {
-              results.push(Object.freeze({
-                ...rustResp,
-                k3: combinedK3,
-                js_precheck_k3: jsK3,
-                rust_executed: true,
-              }));
-            }
-          } else if (cmd.op === "stats") {
-            const rustResp = await sendLine("STATS");
-            results.push(Object.freeze({ ...rustResp, js_precheck_k3: 1, rust_executed: true }));
-          } else {
-            results.push(makeShortCircuitOutcome(-1, "UNKNOWN_COMMAND"));
-          }
+      async function exec(cmd) {
+        if (sessionClosed) {
+          return makeShortCircuitOutcome(-1, "SESSION_ALREADY_CLOSED");
         }
-      } finally {
-        sessionCleanup = Object.freeze(await sendLine(["END_SESSION", nonce].join("\t")));
+        if (cmd.op === "revoke_sync") {
+          const rv = verifySignedRevocationJs(
+            cmd.revocation,
+            trustedAuthorityPubkeyHex,
+            programDigest,
+            epoch,
+            nonce,
+            highWaterRevSeq,
+            Date.now(),
+            policy,
+          );
+          if (rv.k3 !== 1) {
+            const dispatchVerdict = ex.smhPrecheckDispatchGateK3(rv.k3, 0, 1);
+            return makeShortCircuitOutcome(dispatchVerdict, rv.reason);
+          }
+          const rustResp = await sendLine(["REVOKE_SYNC", formatRevocationFields(cmd.revocation)].join("\t"));
+          if (rustResp.k3 === 1) {
+            sessionHasRev = true;
+            highWaterRevSeq = rv.revocationSeq;
+            sessionRevExpires = rv.expiresAtMs;
+            sessionRevIds = rv.revokedIds;
+          }
+          return Object.freeze({
+            ...rustResp,
+            k3: ex.smhK3And(rv.k3, rustResp.k3),
+            js_precheck_k3: rv.k3,
+            rust_executed: true,
+          });
+        }
+        if (cmd.op === "alloc" || cmd.op === "write" || cmd.op === "read" || cmd.op === "free") {
+          const gv = verifySignedGrantJs(
+            cmd.grant,
+            trustedAuthorityPubkeyHex,
+            programDigest,
+            epoch,
+            nonce,
+            Date.now(),
+            policy,
+          );
+          let revK3 = 0;
+          let revReason = "REVOCATION_STATE_MISSING";
+          if (sessionHasRev) {
+            const gid = toBigUint64(cmd.grant?.grantId);
+            const isRevoked = gid !== null && sessionRevIds.includes(gid) ? 1 : 0;
+            const revFresh = BigInt(Date.now()) <= sessionRevExpires ? 1 : 0;
+            revK3 = ex.smhRevocationGateK3(1, 1, revFresh, 1, 1, 1, isRevoked, 1);
+            if (isRevoked === 1) revReason = "GRANT_REVOKED";
+            else if (revFresh === 0) revReason = "REVOCATION_STATE_STALE";
+            else revReason = "OK";
+          }
+          const jsK3 = ex.smhK3And(gv.k3, revK3);
+          if (jsK3 !== 1) {
+            const dispatchVerdict = ex.smhPrecheckDispatchGateK3(jsK3, 0, 1);
+            const reason = gv.k3 !== 1 ? gv.reason : revReason;
+            return makeShortCircuitOutcome(dispatchVerdict, reason);
+          }
+
+          let line = "";
+          if (cmd.op === "alloc") {
+            line = ["ALLOC", String(cmd.bytes), formatSignedGrantFields(cmd.grant)].join("\t");
+          } else if (cmd.op === "write") {
+            line = [
+              "WRITE",
+              String(cmd.handleId),
+              String(cmd.handleEpoch),
+              String(cmd.offset),
+              String(cmd.dataHex ?? ""),
+              formatSignedGrantFields(cmd.grant),
+            ].join("\t");
+          } else if (cmd.op === "read") {
+            line = [
+              "READ",
+              String(cmd.handleId),
+              String(cmd.handleEpoch),
+              String(cmd.offset),
+              String(cmd.reqLen),
+              formatSignedGrantFields(cmd.grant),
+            ].join("\t");
+          } else {
+            line = [
+              "FREE",
+              String(cmd.handleId),
+              String(cmd.handleEpoch),
+              formatSignedGrantFields(cmd.grant),
+            ].join("\t");
+          }
+          const rustResp = await sendLine(line);
+          const combinedK3 = ex.smhK3And(jsK3, rustResp.k3);
+          if (combinedK3 !== 1) {
+            return Object.freeze({
+              ...rustResp,
+              k3: combinedK3,
+              handle_id: null,
+              handle_epoch: null,
+              data_hex: "",
+              written_bytes: 0,
+              js_precheck_k3: jsK3,
+              rust_executed: true,
+            });
+          }
+          return Object.freeze({
+            ...rustResp,
+            k3: combinedK3,
+            js_precheck_k3: jsK3,
+            rust_executed: true,
+          });
+        }
+        if (cmd.op === "stats") {
+          const rustResp = await sendLine("STATS");
+          return Object.freeze({ ...rustResp, js_precheck_k3: 1, rust_executed: true });
+        }
+        return makeShortCircuitOutcome(-1, "UNKNOWN_COMMAND");
+      }
+
+      async function close() {
+        if (sessionClosed) return cleanupOutcome;
+        sessionClosed = true;
+        cleanupOutcome = Object.freeze(await sendLine(["END_SESSION", nonce].join("\t")));
+        return cleanupOutcome;
       }
 
       return Object.freeze({
@@ -734,6 +744,45 @@ async function createSharedOwnerInternal({
         backend,
         singleOwner: "rust-owner",
         sessionNonce: nonce,
+        policySha256: policy.sha256,
+        liveRuntimeAuthorityGranted: false,
+        exec,
+        close,
+      });
+    },
+
+    async runSession(opts = {}) {
+      if (
+        Object.prototype.hasOwnProperty.call(opts, "sessionNonce") &&
+        opts.sessionNonce !== undefined &&
+        opts.sessionNonce !== null
+      ) {
+        throw new Error("SMH_CALLER_SUPPLIED_SESSION_NONCE_REFUSED");
+      }
+      const {
+        backend = "rust-owner",
+        commands = [],
+        buildCommands = null,
+        secondaryAllocator = false,
+      } = opts;
+      const session = await this.openSession({ backend, secondaryAllocator });
+      const results = [];
+      let sessionCleanup = null;
+      try {
+        const resolvedCommands = typeof buildCommands === "function"
+          ? await buildCommands(session.sessionNonce)
+          : commands;
+        for (let i = 0; i < resolvedCommands.length; i += 1) {
+          results.push(await session.exec(resolvedCommands[i]));
+        }
+      } finally {
+        sessionCleanup = await session.close();
+      }
+      return Object.freeze({
+        schema: SMH_SCHEMA_VERSION,
+        backend,
+        singleOwner: "rust-owner",
+        sessionNonce: session.sessionNonce,
         policySha256: policy.sha256,
         liveRuntimeAuthorityGranted: false,
         sessionCleanup,
@@ -773,7 +822,10 @@ export async function openSharedMemoryOwner(options = {}) {
   const envKey = typeof process.env[SMH_TRUSTED_PUBKEY_ENV] === "string"
     ? process.env[SMH_TRUSTED_PUBKEY_ENV].trim()
     : "";
-  return createSharedOwnerInternal({
+  if (activeProductionOwner !== null && !activeProductionOwner.isClosed()) {
+    throw new Error("SMH_SINGLE_OWNER_ALREADY_ACTIVE");
+  }
+  const owner = await createSharedOwnerInternal({
     ownerEpoch: options.ownerEpoch ?? 1n,
     initialHandleId: 1n,
     maxHandleId: U64_MAX,
@@ -783,7 +835,14 @@ export async function openSharedMemoryOwner(options = {}) {
     trustedAuthorityPubkeyHex: envKey.length > 0 ? envKey : null,
     nativeBinaryPath: null,
     policyOverride: null,
+    onClose() {
+      if (activeProductionOwner === owner) {
+        activeProductionOwner = null;
+      }
+    },
   });
+  activeProductionOwner = owner;
+  return owner;
 }
 
 /**
@@ -791,6 +850,7 @@ export async function openSharedMemoryOwner(options = {}) {
  * for deterministic unit/exhaustion tests without exposing overrides on production entrypoints.
  */
 export async function UNSAFE_TEST_ONLY_openSharedMemoryOwner(options = {}) {
+  assertUnsafeTestHelperAllowed();
   return createSharedOwnerInternal(options);
 }
 
@@ -799,6 +859,7 @@ export async function UNSAFE_TEST_ONLY_openSharedMemoryOwner(options = {}) {
  * bypassing JS prechecks so negative tests can prove Rust's independent enforcement.
  */
 export function UNSAFE_TEST_ONLY_sendRawRustLines({ lines, trustedAuthorityPubkeyHex = null }) {
+  assertUnsafeTestHelperAllowed();
   const cliArgs = [];
   if (typeof trustedAuthorityPubkeyHex === "string" && trustedAuthorityPubkeyHex.length > 0) {
     cliArgs.push("--trusted-authority-pubkey-hex", trustedAuthorityPubkeyHex);
@@ -818,8 +879,56 @@ export function UNSAFE_TEST_ONLY_sendRawRustLines({ lines, trustedAuthorityPubke
   return Object.freeze({ status: proc.status, responses: Object.freeze(parsed) });
 }
 
-export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) {
-  const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
+function hasPresentField(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key) && obj[key] !== undefined && obj[key] !== null;
+}
+
+function readRequiredBinaryField(obj, key, missing) {
+  if (!hasPresentField(obj, key)) {
+    missing.push(key);
+    return -1;
+  }
+  const v = obj[key];
+  if (v !== 0 && v !== 1) {
+    missing.push(key);
+    return -1;
+  }
+  return v;
+}
+
+function readRequiredK3Field(obj, key, missing) {
+  if (!hasPresentField(obj, key)) {
+    missing.push(key);
+    return 99;
+  }
+  const v = obj[key];
+  if (v !== -1 && v !== 0 && v !== 1) {
+    missing.push(key);
+    return 99;
+  }
+  return v;
+}
+
+function readRequiredIntField(obj, key, missing) {
+  if (!hasPresentField(obj, key)) {
+    missing.push(key);
+    return -1;
+  }
+  const v = obj[key];
+  if (!isSafeI32(v)) {
+    missing.push(key);
+    return -1;
+  }
+  return v;
+}
+
+/**
+ * Evaluate a SLIDE/VOK handle envelope under the compiled .fungi K3 policy.
+ * Fail-closed zero-trust rule (Slice 102): ZERO fail-open defaults. Every required
+ * evidence field must be explicitly provided; any missing or malformed field withholds (0 UNKNOWN).
+ */
+export function evaluateSlideVokHandleEnvelope(envelope) {
+  const policy = loadSecureMemoryHandlesPolicy();
   const ex = policy.exports;
 
   if (!envelope || typeof envelope !== "object" || envelope.schema !== SMH_SCHEMA_VERSION) {
@@ -829,52 +938,155 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
       k3: -1,
       reason: "ENVELOPE_SCHEMA_INVALID",
       liveRuntimeAuthorityGranted: false,
+      policySha256: policy.sha256,
+    });
+  }
+  if (envelope.op !== "alloc" && envelope.op !== "read" && envelope.op !== "write" && envelope.op !== "free") {
+    return Object.freeze({
+      schema: SMH_SCHEMA_VERSION,
+      backend: "slide-vok-bridge",
+      op: envelope.op ?? null,
+      k3: -1,
+      reason: "ENVELOPE_OP_INVALID",
+      liveRuntimeAuthorityGranted: false,
+      policySha256: policy.sha256,
     });
   }
 
-  const evidence = envelope.evidence === 1 ? 1 : 0;
+  const missing = [];
+  const evidence = readRequiredBinaryField(envelope, "evidence", missing);
+  const handleTablePrivate = readRequiredBinaryField(envelope, "handleTablePrivate", missing);
+  const policyVerified = readRequiredBinaryField(envelope, "policyVerified", missing);
+  const secondaryAllocatorFlag = readRequiredBinaryField(envelope, "secondaryAllocatorFlag", missing);
+
+  const trustedKeyConfigured = readRequiredBinaryField(envelope, "trustedKeyConfigured", missing);
+  const selfKeySupplied = readRequiredBinaryField(envelope, "selfKeySupplied", missing);
+  const sigPresent = readRequiredBinaryField(envelope, "sigPresent", missing);
+  const sigValid = readRequiredBinaryField(envelope, "sigValid", missing);
+  const programBound = readRequiredBinaryField(envelope, "programBound", missing);
+  const expiredFlag = readRequiredBinaryField(envelope, "expiredFlag", missing);
+  const futureSkewFlag = readRequiredBinaryField(envelope, "futureSkewFlag", missing);
+
+  const revListPresent = readRequiredBinaryField(envelope, "revListPresent", missing);
+  const revSigValid = readRequiredBinaryField(envelope, "revSigValid", missing);
+  const revFresh = readRequiredBinaryField(envelope, "revFresh", missing);
+  const revEpochMatches = readRequiredBinaryField(envelope, "revEpochMatches", missing);
+  const revProgramBound = readRequiredBinaryField(envelope, "revProgramBound", missing);
+  const revSeqMonotonic = readRequiredBinaryField(envelope, "revSeqMonotonic", missing);
+  const grantRevoked = readRequiredBinaryField(envelope, "grantRevoked", missing);
+
+  const sessionActive = readRequiredBinaryField(envelope, "sessionActive", missing);
+  const sessionNonceValid = readRequiredBinaryField(envelope, "sessionNonceValid", missing);
+  const sessionNonceReplayed = readRequiredBinaryField(envelope, "sessionNonceReplayed", missing);
+  const grantSessionMatches = readRequiredBinaryField(envelope, "grantSessionMatches", missing);
+  const revSessionMatches = readRequiredBinaryField(envelope, "revSessionMatches", missing);
+
+  const callerMatchesOwner = readRequiredBinaryField(envelope, "callerMatchesOwner", missing);
+  const grantPresent = readRequiredBinaryField(envelope, "grantPresent", missing);
+  const grantFresh = readRequiredBinaryField(envelope, "grantFresh", missing);
+  const permBitSatisfied = readRequiredBinaryField(envelope, "permBitSatisfied", missing);
+  const effectAuth = readRequiredK3Field(envelope, "effectAuth", missing);
+
+  let counterHi = 0;
+  let counterLo = 0;
+  let exhaustedFlag = -1;
+  let requestedBytes = 0;
+  let maxAllocBytes = 0;
+  let liveSlots = 0;
+  let maxSlots = 0;
+
+  let slotPresent = -1;
+  let slotState = -1;
+  let handleIdMatches = -1;
+  let ownerEpochMatches = -1;
+  let offset = -1;
+  let reqLen = -1;
+  let allocLen = -1;
+  let overflowFlag = -1;
+  let wipeCompleted = -1;
+  let readBackAllZero = -1;
+
+  if (envelope.op === "alloc") {
+    counterHi = readRequiredIntField(envelope, "counterHi", missing);
+    counterLo = readRequiredIntField(envelope, "counterLo", missing);
+    exhaustedFlag = readRequiredBinaryField(envelope, "exhaustedFlag", missing);
+    requestedBytes = readRequiredIntField(envelope, "requestedBytes", missing);
+    maxAllocBytes = readRequiredIntField(envelope, "maxAllocBytes", missing);
+    liveSlots = readRequiredIntField(envelope, "liveSlots", missing);
+    maxSlots = readRequiredIntField(envelope, "maxSlots", missing);
+  } else if (envelope.op === "read" || envelope.op === "write") {
+    slotPresent = readRequiredBinaryField(envelope, "slotPresent", missing);
+    slotState = readRequiredIntField(envelope, "slotState", missing);
+    handleIdMatches = readRequiredBinaryField(envelope, "handleIdMatches", missing);
+    ownerEpochMatches = readRequiredBinaryField(envelope, "ownerEpochMatches", missing);
+    offset = readRequiredIntField(envelope, "offset", missing);
+    reqLen = readRequiredIntField(envelope, "reqLen", missing);
+    allocLen = readRequiredIntField(envelope, "allocLen", missing);
+    overflowFlag = readRequiredBinaryField(envelope, "overflowFlag", missing);
+  } else if (envelope.op === "free") {
+    slotPresent = readRequiredBinaryField(envelope, "slotPresent", missing);
+    slotState = readRequiredIntField(envelope, "slotState", missing);
+    handleIdMatches = readRequiredBinaryField(envelope, "handleIdMatches", missing);
+    ownerEpochMatches = readRequiredBinaryField(envelope, "ownerEpochMatches", missing);
+    wipeCompleted = readRequiredBinaryField(envelope, "wipeCompleted", missing);
+    readBackAllZero = readRequiredBinaryField(envelope, "readBackAllZero", missing);
+  }
+
+  if (missing.length > 0) {
+    return Object.freeze({
+      schema: SMH_SCHEMA_VERSION,
+      backend: "slide-vok-bridge",
+      op: envelope.op,
+      k3: 0,
+      reason: "MISSING_ENVELOPE_EVIDENCE:" + missing[0],
+      missingFields: Object.freeze(missing.slice()),
+      liveRuntimeAuthorityGranted: false,
+      policySha256: policy.sha256,
+    });
+  }
+
   const backendGate = ex.smhBackendAdapterGateK3(
     SMH_BACKEND.SLIDE_VOK_BRIDGE,
-    envelope.handleTablePrivate === 1 ? 1 : 0,
-    envelope.policyVerified === 1 ? 1 : 0,
-    envelope.secondaryAllocatorFlag ?? 0,
+    handleTablePrivate,
+    policyVerified,
+    secondaryAllocatorFlag,
     evidence,
   );
   const signedGate = ex.smhSignedGrantGateK3(
-    envelope.trustedKeyConfigured ?? 0,
-    envelope.selfKeySupplied ?? 0,
-    envelope.sigPresent ?? 0,
-    envelope.sigValid ?? 0,
-    envelope.programBound ?? 0,
-    envelope.expiredFlag ?? 0,
-    envelope.futureSkewFlag ?? 0,
+    trustedKeyConfigured,
+    selfKeySupplied,
+    sigPresent,
+    sigValid,
+    programBound,
+    expiredFlag,
+    futureSkewFlag,
     evidence,
   );
   const revGate = ex.smhRevocationGateK3(
-    envelope.revListPresent ?? 0,
-    envelope.revSigValid ?? 0,
-    envelope.revFresh ?? 0,
-    envelope.revEpochMatches ?? 0,
-    envelope.revProgramBound ?? 0,
-    envelope.revSeqMonotonic ?? 0,
-    envelope.grantRevoked ?? 0,
+    revListPresent,
+    revSigValid,
+    revFresh,
+    revEpochMatches,
+    revProgramBound,
+    revSeqMonotonic,
+    grantRevoked,
     evidence,
   );
   const sessionGate = ex.smhSessionBindingGateK3(
-    envelope.sessionActive ?? 1,
-    envelope.sessionNonceValid ?? 1,
-    envelope.sessionNonceReplayed ?? 0,
-    envelope.grantSessionMatches ?? 1,
-    envelope.revSessionMatches ?? 1,
+    sessionActive,
+    sessionNonceValid,
+    sessionNonceReplayed,
+    grantSessionMatches,
+    revSessionMatches,
     evidence,
   );
   const grantGate = ex.smhGrantCheckK3(
-    envelope.callerMatchesOwner ?? 0,
-    envelope.grantPresent ?? 0,
-    envelope.grantFresh ?? 0,
-    envelope.grantRevoked ?? 0,
-    envelope.permBitSatisfied ?? 0,
-    envelope.effectAuth ?? 0,
+    callerMatchesOwner,
+    grantPresent,
+    grantFresh,
+    grantRevoked,
+    permBitSatisfied,
+    effectAuth,
     evidence,
   );
   const authGrantGate = ex.smhK3And(
@@ -884,55 +1096,37 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
 
   let k3 = -1;
   if (envelope.op === "alloc") {
-    const counterGate = ex.smhHandleCounter64GateK3(
-      envelope.counterHi ?? 0,
-      envelope.counterLo ?? 0,
-      envelope.exhaustedFlag ?? 0,
-      evidence,
-    );
+    const counterGate = ex.smhHandleCounter64GateK3(counterHi, counterLo, exhaustedFlag, evidence);
     k3 = ex.smhAllocAdmissionK3(
       counterGate,
       authGrantGate,
       backendGate,
-      envelope.requestedBytes ?? 0,
-      envelope.maxAllocBytes ?? 0,
-      envelope.liveSlots ?? 0,
-      envelope.maxSlots ?? 0,
+      requestedBytes,
+      maxAllocBytes,
+      liveSlots,
+      maxSlots,
       evidence,
     );
   } else if (envelope.op === "read" || envelope.op === "write") {
     const stateGate = ex.smhHandleStateGateK3(
-      envelope.slotPresent ?? 0,
-      envelope.slotState ?? 0,
-      envelope.handleIdMatches ?? 0,
-      envelope.ownerEpochMatches ?? 0,
+      slotPresent,
+      slotState,
+      handleIdMatches,
+      ownerEpochMatches,
       evidence,
     );
-    const boundsGate = ex.smhBoundsCheckK3(
-      envelope.offset ?? -1,
-      envelope.reqLen ?? 0,
-      envelope.allocLen ?? 0,
-      envelope.overflowFlag ?? 0,
-      evidence,
-    );
+    const boundsGate = ex.smhBoundsCheckK3(offset, reqLen, allocLen, overflowFlag, evidence);
     k3 = ex.smhUseAdmissionK3(stateGate, authGrantGate, boundsGate, backendGate, evidence);
   } else if (envelope.op === "free") {
     const stateGate = ex.smhHandleStateGateK3(
-      envelope.slotPresent ?? 0,
-      envelope.slotState ?? 0,
-      envelope.handleIdMatches ?? 0,
-      envelope.ownerEpochMatches ?? 0,
+      slotPresent,
+      slotState,
+      handleIdMatches,
+      ownerEpochMatches,
       evidence,
     );
-    const eraseGate = ex.smhFreeEraseGateK3(
-      envelope.slotState ?? 0,
-      envelope.wipeCompleted ?? 0,
-      envelope.readBackAllZero ?? 0,
-      evidence,
-    );
+    const eraseGate = ex.smhFreeEraseGateK3(slotState, wipeCompleted, readBackAllZero, evidence);
     k3 = ex.smhFreeAdmissionK3(stateGate, authGrantGate, eraseGate, backendGate, evidence);
-  } else {
-    k3 = -1;
   }
 
   return Object.freeze({

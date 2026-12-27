@@ -6,7 +6,7 @@
 //!
 //! Commands:
 //!   INIT	<epoch>	<initial_handle_id>	<max_handle_id>	<max_alloc_bytes>	<max_slots>	<program_digest>
-//!   BEGIN_SESSION	<session_nonce_32hex>
+//!   BEGIN_SESSION   (owner generates 128-bit OS-CSPRNG session_nonce; caller-supplied nonce refused)
 //!   END_SESSION	<session_nonce_32hex>
 //!   REVOKE_SYNC	<session_nonce>	<seq>	<epoch>	<program_digest>	<issued_ms>	<expires_ms>	<revoked_ids_csv>	<sig_hex>	<evidence>
 //!   ALLOC	<bytes>	<grant_fields(12)>
@@ -105,6 +105,10 @@ fn encode_hex(data: &[u8]) -> String {
 }
 
 fn format_outcome(o: &OwnerOutcome) -> String {
+    let sn = match &o.session_nonce {
+        Some(v) => format!("\"{}\"", v),
+        None => "null".to_string(),
+    };
     let hid = match o.handle_id {
         Some(v) => format!("\"{}\"", v),
         None => "null".to_string(),
@@ -114,9 +118,10 @@ fn format_outcome(o: &OwnerOutcome) -> String {
         None => "null".to_string(),
     };
     format!(
-        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"handle_id\":{},\"handle_epoch\":{},\"data_hex\":\"{}\",\"written_bytes\":{},\"erased_bytes\":{},\"erase_verified\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
+        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"session_nonce\":{},\"handle_id\":{},\"handle_epoch\":{},\"data_hex\":\"{}\",\"written_bytes\":{},\"erased_bytes\":{},\"erase_verified\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
         o.k3,
         o.reason,
+        sn,
         hid,
         hep,
         encode_hex(&o.data),
@@ -128,7 +133,7 @@ fn format_outcome(o: &OwnerOutcome) -> String {
 
 fn format_err(k3: i8, reason: &str) -> String {
     format!(
-        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"handle_id\":null,\"handle_epoch\":null,\"data_hex\":\"\",\"written_bytes\":0,\"erased_bytes\":0,\"erase_verified\":false,\"handle_table_private\":true,\"single_owner_enforced\":true}}",
+        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"session_nonce\":null,\"handle_id\":null,\"handle_epoch\":null,\"data_hex\":\"\",\"written_bytes\":0,\"erased_bytes\":0,\"erase_verified\":false,\"handle_table_private\":true,\"single_owner_enforced\":true}}",
         k3, reason
     )
 }
@@ -254,10 +259,10 @@ fn main() {
             "BEGIN_SESSION" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 2 {
-                        format_err(K3_DENY, "BEGIN_SESSION_BAD_ARITY")
+                    if parts.len() > 1 {
+                        format_err(K3_DENY, "CALLER_SUPPLIED_SESSION_NONCE_REFUSED")
                     } else {
-                        format_outcome(&m.begin_session(parts[1]))
+                        format_outcome(&m.begin_session())
                     }
                 }
             },
