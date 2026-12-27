@@ -85,7 +85,7 @@ function parameterInfo(child) {
   return { name: p.name, type: ref && typeof ref.value === "string" ? ref.value : p.type };
 }
 
-export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment, decideComposite = decideRecord) {
+export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment, decideComposite = decideRecord, decideCall = decideComposite) {
   const diagnostics = [];
   const aliases = dict();
   const nominal = dict();
@@ -594,6 +594,70 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     });
   }
 
+  // Every parameter of a known local flow must receive exactly one argument.
+  function checkCallBinding(n, s, name, callee, params) {
+    const names = params.map(p => p.name);
+    // An unresolved or malformed signature remains UNKNOWN.
+    if (names.some((p, i) => p === "" || names.indexOf(p) !== i)) return;
+    const args = children(n);
+    const bound = params.map(() => false);
+    const problems = [];
+    const report = (node, code, label, message) => {
+      problems.push({ node, code, label, message });
+    };
+    let positional = 0;
+    let extra = false;
+    let unknown = false;
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      let index;
+      if (arg?.kind === "identifier" && children(arg).length === 1) {
+        index = names.indexOf(arg.value);
+        if (index < 0) {
+          unknown = true;
+          report(arg, "FUNGI-TYPE-005", "INVALID_ARGUMENT",
+            "Call to '" + name + "' has unknown named argument '" + String(arg.value) + "'.");
+          continue;
+        }
+      } else {
+        index = positional++;
+        if (index >= params.length) {
+          extra = true;
+          continue;
+        }
+      }
+      if (bound[index]) {
+        report(arg, "FUNGI-TYPE-005", "INVALID_ARGUMENT",
+          "Call to '" + name + "' supplies parameter '" + names[index] + "' more than once.");
+        continue;
+      }
+      bound[index] = true;
+    }
+    const missing = [];
+    for (let i = 0; i < params.length; i++) {
+      if (!bound[i]) missing.push("'" + names[i] + "'");
+    }
+    if (extra) {
+      report(n, "FUNGI-TYPE-007", "INVALID_ARGUMENT_COUNT",
+        "Flow '" + name + "' expects " + String(params.length) + " argument" + (params.length === 1 ? "" : "s") +
+        " but received " + String(args.length) + ".");
+    }
+    // An unknown label already explains why its intended parameter may be unbound.
+    if (missing.length > 0 && !unknown) {
+      report(n, "FUNGI-TYPE-007", "INVALID_ARGUMENT_COUNT",
+        "Call to '" + name + "' is missing required argument" + (missing.length === 1 ? " " : "s ") + missing.join(", ") + ".");
+    }
+    for (const problem of problems) {
+      const verdict = decideCall ? decideCall(-1) : -1;
+      if (verdict === 1 || verdict === 0) continue;
+      diagnostics.push({
+        code: problem.code, name: problem.label, severity: "error", message: problem.message,
+        location: problem.node?.location ?? n.location ?? s.flow?.node.location ?? { file, line: 1, column: 1 },
+        suggestedFix: "Supply each declared parameter of '" + name + "' exactly once.",
+      });
+    }
+  }
+
   function checkCallArguments(n, s) {
     if (typeof n.value !== "string" || n.callStyle === "method") return;
     const name = n.value.startsWith("step:") ? n.value.slice(5) : n.value;
@@ -605,6 +669,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     if (!callee) return;
     const params = children(callee).filter(c => c?.kind === "paramDecl").map(parameterInfo);
     const args = children(n);
+    checkCallBinding(n, s, name, callee, params);
     let positional = 0;
     for (let i = 0; i < args.length; i++) {
       let expr = args[i];

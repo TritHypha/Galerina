@@ -12,20 +12,21 @@
     "dpReturnTypeK3",
     "dpAssignmentTypeK3",
     "dpRecordTypeK3",
-    "dpCompositeTypeK3"
+    "dpCompositeTypeK3",
+    "dpCallBindingK3"
   ],
   "artifacts": {
     "src/direct_gir_provenance.fungi": {
-      "bytes": 4224,
-      "sha256": "b70d03a9eba933e527869a21623efb0efd950e044b3c1dcdf27d5d2f3a5a0d8d"
+      "bytes": 4635,
+      "sha256": "99a1b3420620ebd140e59d45478e994cec02cf5b4ebb0a0d8e74ae4cd80046c9"
     },
     "wasm/direct_gir_provenance.wat": {
-      "bytes": 5775,
-      "sha256": "e9afa08663b4bfec99985496ce01d9056500596479eefabaa11c67fbff2a7193"
+      "bytes": 6274,
+      "sha256": "948a7212e88cebdacb17d3419b873cb59e0d00933aa1781ac714e713d7f021c7"
     },
     "wasm/direct_gir_provenance.wasm": {
-      "bytes": 626,
-      "sha256": "7d923858646b9668a7c9527f1499ab2e2028ca7900f94f6a6966e9758d07502f"
+      "bytes": 676,
+      "sha256": "937250c470e324aa8cc0d57faa4d5851e21cfb00b7a9594324cb805a8165075e"
     }
   }
 }

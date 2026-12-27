@@ -1685,6 +1685,55 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCallBindingK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -2056,6 +2105,38 @@
           "kind": "behavioral",
           "find": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
           "replace": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M47",
+          "claim": "dpCallBindingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 1\n      1 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M48",
+          "claim": "dpCallBindingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return -1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M49",
+          "claim": "dpCallBindingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return 1\n      _ => return 1\n  }\n}"
+        },
+        {
+          "id": "M50",
+          "claim": "dpCallBindingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
         }
       ]
     }

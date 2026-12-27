@@ -157,3 +157,18 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 67: argument binding for calls to known local flows.
+/// +1 compatible, 0 UNKNOWN (signature not determined), -1 definite mismatch.
+pure flow dpCallBindingK3(bindingCheck: Int) -> Int
+contract {
+  intent { "Refuse a call to a known local flow whose arguments do not bind to its parameters." }
+  effects {}
+}
+{
+  match bindingCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}

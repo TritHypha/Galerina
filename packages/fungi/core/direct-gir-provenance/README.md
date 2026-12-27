@@ -19,6 +19,8 @@ Verified provenance and validation for direct `emitGIR` calls in `packages/fungi
 
 - Both paths infer anonymous record types and the results of match expressions. An anonymous record is refused where a non-record type is expected, and accessing a field it does not contain is refused. Match arms must produce compatible values, and each arm is checked against the expected type in returns, bindings, assignments, local call arguments and record fields. These errors withhold GIR and WASM.
 
+- Both paths check argument binding for calls to known local flows, including local functions and step calls. Missing required arguments and extra arguments produce `FUNGI-TYPE-007`; unknown named arguments and duplicate arguments produce `FUNGI-TYPE-005`. Positional and named arguments remain supported. These errors withhold GIR and WASM.
+
 - Both the compiler pipeline and direct emission derive observed effects from calls with `host/effects.mjs`, following local flow calls iteratively, including recursive calls. A pure flow that performs an effect, including `print`, produces `FUNGI-EFFECT-003`. An undeclared effect in another flow produces `FUNGI-EFFECT-001`; console output remains permitted in non-pure flows without a declaration. A side effect inside a compute block produces `FUNGI-COMPUTE-009`; compute blocks still allow pure computation and model inference. These errors withhold GIR and WASM. Effects of imported or otherwise unknown calls are not resolved across modules.
 
 The policy in `src/direct_gir_provenance.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM when the policy is first loaded.
