@@ -1,18 +1,24 @@
 #![forbid(unsafe_code)]
 
-//! Minimal stdin/stdout line-protocol runner for galerina-memory-owner (Slice 100).
-//! Protocol: galerina.secure-memory-handle.v1 (TAB-delimited commands, JSON line responses).
-//! Commands:
-//!   INIT	<epoch>	<initial_handle_id>	<max_handle_id>	<max_alloc_bytes>	<max_slots>	<program_digest>	<trusted_pubkey_hex_or_NONE>
-//!   REVOKE_SYNC	<seq>	<epoch>	<program_digest>	<issued_ms>	<expires_ms>	<revoked_ids_csv>	<sig_hex>	<evidence>
-//!   ALLOC	<bytes>	<grant_fields(11)>
-//!   WRITE	<handle_id>	<handle_epoch>	<offset>	<hex_bytes>	<grant_fields(11)>
-//!   READ	<handle_id>	<handle_epoch>	<offset>	<req_len>	<grant_fields(11)>
-//!   FREE	<handle_id>	<handle_epoch>	<grant_fields(11)>
-//!   STATS
+//! Persistent single-owner stdin/stdout line-protocol runner for galerina-memory-owner (Slice 101).
+//! Out-of-band trust anchor ONLY (NEVER accepted over stdin from the untrusted caller):
+//!   --trusted-authority-pubkey-hex <64-hex> OR env GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX
 //!
-//! grant_fields(11):
-//!   grant_id, caller_id, perm_mask, grant_epoch, program_digest,
+//! Commands:
+//!   INIT	<epoch>	<initial_handle_id>	<max_handle_id>	<max_alloc_bytes>	<max_slots>	<program_digest>
+//!   BEGIN_SESSION	<session_nonce_32hex>
+//!   END_SESSION	<session_nonce_32hex>
+//!   REVOKE_SYNC	<session_nonce>	<seq>	<epoch>	<program_digest>	<issued_ms>	<expires_ms>	<revoked_ids_csv>	<sig_hex>	<evidence>
+//!   ALLOC	<bytes>	<grant_fields(12)>
+//!   WRITE	<handle_id>	<handle_epoch>	<offset>	<hex_bytes>	<grant_fields(12)>
+//!   READ	<handle_id>	<handle_epoch>	<offset>	<req_len>	<grant_fields(12)>
+//!   FREE	<handle_id>	<handle_epoch>	<grant_fields(12)>
+//!   STATS
+//!   CLOSE_SESSION
+//!   SHUTDOWN
+//!
+//! grant_fields(12):
+//!   session_nonce, grant_id, caller_id, perm_mask, grant_epoch, program_digest,
 //!   issued_at_ms, expires_at_ms, effect_auth, signature_hex, self_pubkey_present(0|1), evidence(0|1)
 
 use galerina_memory_owner::{
@@ -22,7 +28,7 @@ use std::env;
 use std::io::{self, BufRead, Write};
 
 const MAX_LINE_BYTES: usize = 262_144;
-const MAX_COMMANDS: usize = 1024;
+const MAX_COMMANDS: usize = 16_384;
 
 fn parse_bool01(s: &str) -> Option<bool> {
     match s {
@@ -33,21 +39,22 @@ fn parse_bool01(s: &str) -> Option<bool> {
 }
 
 fn parse_signed_grant(fields: &[&str]) -> Option<SignedGrant> {
-    if fields.len() != 11 {
+    if fields.len() != 12 {
         return None;
     }
     Some(SignedGrant {
-        grant_id: fields[0].parse().ok()?,
-        caller_id: fields[1].parse().ok()?,
-        perm_mask: fields[2].parse().ok()?,
-        grant_epoch: fields[3].parse().ok()?,
-        program_digest: fields[4].to_string(),
-        issued_at_ms: fields[5].parse().ok()?,
-        expires_at_ms: fields[6].parse().ok()?,
-        effect_auth: fields[7].parse().ok()?,
-        signature_hex: fields[8].to_string(),
-        self_pubkey_present: parse_bool01(fields[9])?,
-        evidence: parse_bool01(fields[10])?,
+        session_nonce: fields[0].to_string(),
+        grant_id: fields[1].parse().ok()?,
+        caller_id: fields[2].parse().ok()?,
+        perm_mask: fields[3].parse().ok()?,
+        grant_epoch: fields[4].parse().ok()?,
+        program_digest: fields[5].to_string(),
+        issued_at_ms: fields[6].parse().ok()?,
+        expires_at_ms: fields[7].parse().ok()?,
+        effect_auth: fields[8].parse().ok()?,
+        signature_hex: fields[9].to_string(),
+        self_pubkey_present: parse_bool01(fields[10])?,
+        evidence: parse_bool01(fields[11])?,
     })
 }
 
@@ -126,6 +133,24 @@ fn format_err(k3: i8, reason: &str) -> String {
     )
 }
 
+fn format_stats(reason: &str, m: &MemoryOwner) -> String {
+    let st = m.stats();
+    format!(
+        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"{}\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"trusted_key_configured\":{},\"revocation_seq\":{},\"revoked_count\":{},\"sessions_started\":{},\"total_ops_executed\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
+        reason,
+        st.owner_epoch,
+        st.live_slots,
+        st.max_slots,
+        st.max_alloc_bytes,
+        st.exhausted,
+        st.trusted_key_configured,
+        st.revocation_seq,
+        st.revoked_count,
+        st.sessions_started,
+        st.total_ops_executed
+    )
+}
+
 fn load_out_of_band_pubkey() -> Result<Option<String>, &'static str> {
     let args: Vec<String> = env::args().skip(1).collect();
     let mut cli_key: Option<String> = None;
@@ -171,14 +196,17 @@ fn main() {
         count += 1;
         if count > MAX_COMMANDS {
             let _ = writeln!(out, "{}", format_err(K3_DENY, "COMMAND_LIMIT_EXCEEDED"));
+            let _ = out.flush();
             break;
         }
         let Ok(line) = line_res else {
             let _ = writeln!(out, "{}", format_err(K3_UNKNOWN, "STDIN_READ_ERROR"));
+            let _ = out.flush();
             break;
         };
         if line.len() > MAX_LINE_BYTES {
             let _ = writeln!(out, "{}", format_err(K3_DENY, "LINE_TOO_LARGE"));
+            let _ = out.flush();
             continue;
         }
         let trimmed = line.trim_end_matches(&['\r', '\n'][..]);
@@ -186,6 +214,7 @@ fn main() {
             continue;
         }
         let parts: Vec<&str> = trimmed.split('\t').collect();
+        let mut should_exit = false;
         let response = match parts[0] {
             "INIT" => {
                 if owner.is_some() {
@@ -214,33 +243,51 @@ fn main() {
                     })();
                     match parsed {
                         Some(m) => {
-                            let st = m.stats();
+                            let s = format_stats("INIT_OK", &m);
                             owner = Some(m);
-                            format!(
-                                "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"INIT_OK\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"trusted_key_configured\":{},\"revocation_seq\":{},\"revoked_count\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
-                                st.owner_epoch, st.live_slots, st.max_slots, st.max_alloc_bytes, st.exhausted, st.trusted_key_configured, st.revocation_seq, st.revoked_count
-                            )
+                            s
                         }
                         None => format_err(K3_DENY, "INIT_PARAMS_INVALID"),
                     }
                 }
             }
+            "BEGIN_SESSION" => match owner.as_mut() {
+                None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
+                Some(m) => {
+                    if parts.len() != 2 {
+                        format_err(K3_DENY, "BEGIN_SESSION_BAD_ARITY")
+                    } else {
+                        format_outcome(&m.begin_session(parts[1]))
+                    }
+                }
+            },
+            "END_SESSION" => match owner.as_mut() {
+                None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
+                Some(m) => {
+                    if parts.len() != 2 {
+                        format_err(K3_DENY, "END_SESSION_BAD_ARITY")
+                    } else {
+                        format_outcome(&m.end_session(parts[1]))
+                    }
+                }
+            },
             "REVOKE_SYNC" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 9 {
+                    if parts.len() != 10 {
                         format_err(K3_DENY, "REVOKE_SYNC_BAD_ARITY")
                     } else {
                         let parsed = (|| -> Option<SignedRevocationSnapshot> {
                             Some(SignedRevocationSnapshot {
-                                revocation_seq: parts[1].parse().ok()?,
-                                revocation_epoch: parts[2].parse().ok()?,
-                                program_digest: parts[3].to_string(),
-                                issued_at_ms: parts[4].parse().ok()?,
-                                expires_at_ms: parts[5].parse().ok()?,
-                                revoked_grant_ids: parse_revocation_ids(parts[6])?,
-                                signature_hex: parts[7].to_string(),
-                                evidence: parse_bool01(parts[8])?,
+                                session_nonce: parts[1].to_string(),
+                                revocation_seq: parts[2].parse().ok()?,
+                                revocation_epoch: parts[3].parse().ok()?,
+                                program_digest: parts[4].to_string(),
+                                issued_at_ms: parts[5].parse().ok()?,
+                                expires_at_ms: parts[6].parse().ok()?,
+                                revoked_grant_ids: parse_revocation_ids(parts[7])?,
+                                signature_hex: parts[8].to_string(),
+                                evidence: parse_bool01(parts[9])?,
                             })
                         })();
                         match parsed {
@@ -253,10 +300,10 @@ fn main() {
             "ALLOC" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 13 {
+                    if parts.len() != 14 {
                         format_err(K3_DENY, "ALLOC_BAD_ARITY")
                     } else {
-                        match (parts[1].parse::<usize>().ok(), parse_signed_grant(&parts[2..13])) {
+                        match (parts[1].parse::<usize>().ok(), parse_signed_grant(&parts[2..14])) {
                             (Some(bytes), Some(grant)) => format_outcome(&m.alloc(bytes, &grant)),
                             _ => format_err(K3_UNKNOWN, "ALLOC_PARSE_ERROR"),
                         }
@@ -266,7 +313,7 @@ fn main() {
             "WRITE" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 16 {
+                    if parts.len() != 17 {
                         format_err(K3_DENY, "WRITE_BAD_ARITY")
                     } else {
                         match (
@@ -274,7 +321,7 @@ fn main() {
                             parts[2].parse::<u64>().ok(),
                             parts[3].parse::<usize>().ok(),
                             decode_hex(parts[4]),
-                            parse_signed_grant(&parts[5..16]),
+                            parse_signed_grant(&parts[5..17]),
                         ) {
                             (Some(hid), Some(hep), Some(off), Some(data), Some(grant)) => {
                                 format_outcome(&m.write(hid, hep, off, &data, &grant))
@@ -284,10 +331,10 @@ fn main() {
                     }
                 }
             },
-            "READ" => match owner.as_ref() {
+            "READ" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 16 {
+                    if parts.len() != 17 {
                         format_err(K3_DENY, "READ_BAD_ARITY")
                     } else {
                         match (
@@ -295,7 +342,7 @@ fn main() {
                             parts[2].parse::<u64>().ok(),
                             parts[3].parse::<usize>().ok(),
                             parts[4].parse::<usize>().ok(),
-                            parse_signed_grant(&parts[5..16]),
+                            parse_signed_grant(&parts[5..17]),
                         ) {
                             (Some(hid), Some(hep), Some(off), Some(len), Some(grant)) => {
                                 format_outcome(&m.read(hid, hep, off, len, &grant))
@@ -308,13 +355,13 @@ fn main() {
             "FREE" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 14 {
+                    if parts.len() != 15 {
                         format_err(K3_DENY, "FREE_BAD_ARITY")
                     } else {
                         match (
                             parts[1].parse::<u64>().ok(),
                             parts[2].parse::<u64>().ok(),
-                            parse_signed_grant(&parts[3..14]),
+                            parse_signed_grant(&parts[3..15]),
                         ) {
                             (Some(hid), Some(hep), Some(grant)) => {
                                 format_outcome(&m.free(hid, hep, &grant))
@@ -328,19 +375,23 @@ fn main() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => format_outcome(&m.close_and_scrub_all()),
             },
+            "SHUTDOWN" => {
+                should_exit = true;
+                match owner.as_mut() {
+                    None => format_err(K3_DENY, "SHUTDOWN_NO_OWNER"),
+                    Some(m) => format_outcome(&m.close_and_scrub_all()),
+                }
+            }
             "STATS" => match owner.as_ref() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
-                Some(m) => {
-                    let st = m.stats();
-                    format!(
-                        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"STATS_OK\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"trusted_key_configured\":{},\"revocation_seq\":{},\"revoked_count\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
-                        st.owner_epoch, st.live_slots, st.max_slots, st.max_alloc_bytes, st.exhausted, st.trusted_key_configured, st.revocation_seq, st.revoked_count
-                    )
-                }
+                Some(m) => format_stats("STATS_OK", m),
             },
             _ => format_err(K3_DENY, "UNKNOWN_COMMAND"),
         };
         let _ = writeln!(out, "{}", response);
         let _ = out.flush();
+        if should_exit {
+            break;
+        }
     }
 }

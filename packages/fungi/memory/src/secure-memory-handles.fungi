@@ -395,3 +395,51 @@ contract {
   let g2 = smhK3And(g1, eraseGate)
   return smhK3And(g2, backendGate)
 }
+
+pure flow smhSessionBindingGateK3(
+  sessionActive: Int,
+  sessionNonceValid: Int,
+  sessionNonceReplayed: Int,
+  grantSessionMatches: Int,
+  revSessionMatches: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Slice 101 anti-replay session binding gate: refuse inactive sessions, invalid/replayed session nonces, or cross-session grant/revocation replay (-1)." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(sessionNonceReplayed) != 1 { return 0 }
+  if sessionNonceReplayed == 1 { return -1 }
+  if smhIsBinaryFlag(sessionActive) != 1 { return 0 }
+  if sessionActive == 0 { return -1 }
+  if smhIsBinaryFlag(sessionNonceValid) != 1 { return 0 }
+  if sessionNonceValid == 0 { return -1 }
+  if smhIsBinaryFlag(grantSessionMatches) != 1 { return 0 }
+  if grantSessionMatches == 0 { return -1 }
+  if smhIsBinaryFlag(revSessionMatches) != 1 { return 0 }
+  if revSessionMatches == 0 { return -1 }
+  return 1
+}
+
+pure flow smhPrecheckDispatchGateK3(
+  jsPrecheckK3: Int,
+  rustDispatchAttempted: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Slice 101 precheck short-circuit gate: forbid dispatching any JS-refused operation (k3 != 1) to Rust; preserve 0 UNKNOWN withhold or -1 DENY." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(rustDispatchAttempted) != 1 { return 0 }
+  if smhK3DomainOk(jsPrecheckK3) != 1 { return 0 }
+  if jsPrecheckK3 == 1 { return 1 }
+  if rustDispatchAttempted == 1 { return -1 }
+  if jsPrecheckK3 == 0 { return 0 }
+  return -1
+}

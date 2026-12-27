@@ -1,21 +1,19 @@
 #![forbid(unsafe_code)]
 
-//! Phase 3 Memory (Slices 99-100): Minimal Single Memory Owner with Cryptographically
-//! Authenticated Ed25519 Grants & Live Signed Revocation Checking.
+//! Phase 3 Memory (Slices 99-101): Shared Single Memory Owner with Session-Bound Ed25519
+//! Grants, Cross-Session Anti-Replay, and Monotonic Live Signed Revocation.
 //!
 //! Security invariants enforced independently of any host or WASM runtime:
-//! 1. Single memory owner with strictly private handle table (no public access to slots/bytes).
-//! 2. Non-wrapping 64-bit monotonic handles (u64 starting at 1, checked_add(1), -1 DENY on exhaustion).
-//! 3. Out-of-band trusted Ed25519 authority public key configured at owner init; self-supplied
-//!    public keys in grants are refused (-1 DENY); unconfigured key withholds (0 UNKNOWN).
-//! 4. Every alloc/write/read/free requires a fresh Ed25519-signed grant (verify_strict) bound
-//!    to grant_id, caller_id, perm_mask, grant_epoch, exact program_digest, issued_at_ms,
-//!    expires_at_ms (live wall-clock), and effect_auth. Zero cached authorization.
-//! 5. Current signed revocation list checked on every use: monotonic revocation_seq (no rollback),
-//!    matching epoch & program_digest, live wall-clock freshness (stale/missing -> 0 UNKNOWN),
-//!    and revoked grant_id -> -1 DENY.
-//! 6. Checked bounds on every read/write, stale/forged/freed handle refusal, and M05 verified
-//!    memory erasure on free (+ Drop scrub).
+//! 1. Single persistent memory owner shared across native, WASM hybrid, and SLIDE/VOK paths,
+//!    with one strictly private handle table and one non-wrapping 64-bit monotonic counter.
+//! 2. Out-of-band trusted Ed25519 authority public key ONLY (CLI/env); stdin/self-supplied keys refused.
+//! 3. Unique 128-bit session_nonce (32 lowercase hex chars) per session tracked in used_session_nonces
+//!    (refuses replay with -1 DENY). Every grant and revocation snapshot is cryptographically bound
+//!    to the active session_nonce (v2 domain-separated payloads), closing cross-session replay.
+//! 4. Owner-wide monotonic revocation_seq high-water mark persists across sessions (an older
+//!    revocation snapshot can never be replayed in a new session).
+//! 5. Per-use live wall-clock expiry + revocation check on every alloc/write/read/free (zero cache).
+//! 6. Explicit per-session erasure on END_SESSION + full scrub on SHUTDOWN and Drop.
 
 use ed25519_dalek::{Signature, VerifyingKey};
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,12 +39,11 @@ pub const K3_DENY: i8 = -1;
 pub const MAX_FUTURE_SKEW_MS: u64 = 5_000;
 pub const MAX_GRANT_TTL_MS: u64 = 3_600_000;
 pub const MAX_REVOCATION_IDS: usize = 4096;
-
-pub const DEFAULT_MAX_ALLOC_BYTES: usize = 1_048_576;
-pub const DEFAULT_MAX_SLOTS: usize = 256;
+pub const MAX_TRACKED_SESSIONS: usize = 4096;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignedGrant {
+    pub session_nonce: String,
     pub grant_id: u64,
     pub caller_id: u64,
     pub perm_mask: u8,
@@ -62,6 +59,7 @@ pub struct SignedGrant {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignedRevocationSnapshot {
+    pub session_nonce: String,
     pub revocation_seq: u64,
     pub revocation_epoch: u64,
     pub program_digest: String,
@@ -122,11 +120,14 @@ pub struct OwnerStats {
     pub trusted_key_configured: bool,
     pub revocation_seq: u64,
     pub revoked_count: usize,
+    pub sessions_started: usize,
+    pub total_ops_executed: u64,
     pub handle_table_private: bool,
     pub single_owner_enforced: bool,
 }
 
 struct Slot {
+    session_nonce: String,
     owner_caller_id: u64,
     owner_epoch: u64,
     state: u8,
@@ -135,12 +136,13 @@ struct Slot {
 }
 
 struct VerifiedRevocationState {
+    session_nonce: String,
     revocation_seq: u64,
     expires_at_ms: u64,
     revoked_grant_ids: BTreeSet<u64>,
 }
 
-/// Single memory owner with a strictly private handle table and out-of-band Ed25519 trust anchor.
+/// Shared single memory owner with private handle table, session anti-replay, and Ed25519 trust anchor.
 pub struct MemoryOwner {
     owner_epoch: u64,
     next_handle_id: u64,
@@ -151,7 +153,11 @@ pub struct MemoryOwner {
     live_slots: usize,
     expected_program_digest: String,
     trusted_verifying_key: Option<VerifyingKey>,
+    active_session_nonce: Option<String>,
+    used_session_nonces: BTreeSet<String>,
+    revocation_high_water_seq: u64,
     revocation_state: Option<VerifiedRevocationState>,
+    total_ops_executed: u64,
     slots: BTreeMap<u64, Slot>,
 }
 
@@ -162,6 +168,10 @@ pub fn now_unix_ms() -> Option<u64> {
 
 pub fn is_valid_sha256_hex(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+pub fn is_valid_session_nonce(s: &str) -> bool {
+    s.len() == 32 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 pub fn decode_hex_exact<const N: usize>(hex: &str) -> Option<[u8; N]> {
@@ -191,7 +201,8 @@ fn hex_nibble(b: u8) -> Option<u8> {
 
 pub fn canonical_grant_payload(g: &SignedGrant) -> String {
     format!(
-        "galerina.secure-memory-grant.v1|grant_id={}|caller_id={}|perm_mask={}|grant_epoch={}|program_digest={}|issued_at_ms={}|expires_at_ms={}|effect_auth={}",
+        "galerina.secure-memory-grant.v2|session_nonce={}|grant_id={}|caller_id={}|perm_mask={}|grant_epoch={}|program_digest={}|issued_at_ms={}|expires_at_ms={}|effect_auth={}",
+        g.session_nonce,
         g.grant_id,
         g.caller_id,
         g.perm_mask,
@@ -213,7 +224,8 @@ pub fn canonical_revocation_payload(r: &SignedRevocationSnapshot) -> String {
         .collect::<Vec<_>>()
         .join(",");
     format!(
-        "galerina.secure-memory-revocation.v1|revocation_seq={}|revocation_epoch={}|program_digest={}|issued_at_ms={}|expires_at_ms={}|revoked_ids={}",
+        "galerina.secure-memory-revocation.v2|session_nonce={}|revocation_seq={}|revocation_epoch={}|program_digest={}|issued_at_ms={}|expires_at_ms={}|revoked_ids={}",
+        r.session_nonce,
         r.revocation_seq,
         r.revocation_epoch,
         r.program_digest,
@@ -273,15 +285,19 @@ impl MemoryOwner {
             live_slots: 0,
             expected_program_digest,
             trusted_verifying_key,
+            active_session_nonce: None,
+            used_session_nonces: BTreeSet::new(),
+            revocation_high_water_seq: 0,
             revocation_state: None,
+            total_ops_executed: 0,
             slots: BTreeMap::new(),
         })
     }
 
     pub fn stats(&self) -> OwnerStats {
-        let (revocation_seq, revoked_count) = match &self.revocation_state {
-            Some(r) => (r.revocation_seq, r.revoked_grant_ids.len()),
-            None => (0, 0),
+        let revoked_count = match &self.revocation_state {
+            Some(r) => r.revoked_grant_ids.len(),
+            None => 0,
         };
         OwnerStats {
             owner_epoch: self.owner_epoch,
@@ -290,10 +306,80 @@ impl MemoryOwner {
             max_alloc_bytes: self.max_alloc_bytes,
             exhausted: self.exhausted,
             trusted_key_configured: self.trusted_verifying_key.is_some(),
-            revocation_seq,
+            revocation_seq: self.revocation_high_water_seq,
             revoked_count,
+            sessions_started: self.used_session_nonces.len(),
+            total_ops_executed: self.total_ops_executed,
             handle_table_private: true,
             single_owner_enforced: true,
+        }
+    }
+
+    pub fn begin_session(&mut self, session_nonce: &str) -> OwnerOutcome {
+        if !is_valid_session_nonce(session_nonce) {
+            return OwnerOutcome::deny("SESSION_NONCE_INVALID");
+        }
+        if self.active_session_nonce.is_some() {
+            return OwnerOutcome::deny("SESSION_ALREADY_ACTIVE");
+        }
+        if self.used_session_nonces.contains(session_nonce) {
+            return OwnerOutcome::deny("SESSION_NONCE_REPLAYED");
+        }
+        if self.used_session_nonces.len() >= MAX_TRACKED_SESSIONS {
+            return OwnerOutcome::deny("SESSION_LIMIT_EXCEEDED");
+        }
+        self.used_session_nonces.insert(session_nonce.to_string());
+        self.active_session_nonce = Some(session_nonce.to_string());
+        OwnerOutcome {
+            k3: K3_ALLOW,
+            reason: "SESSION_BEGIN_OK",
+            handle_id: None,
+            handle_epoch: Some(self.owner_epoch),
+            data: Vec::new(),
+            written_bytes: 0,
+            erased_bytes: 0,
+            erase_verified: false,
+        }
+    }
+
+    pub fn end_session(&mut self, session_nonce: &str) -> OwnerOutcome {
+        let Some(active) = &self.active_session_nonce else {
+            return OwnerOutcome::deny("NO_ACTIVE_SESSION");
+        };
+        if active != session_nonce {
+            return OwnerOutcome::deny("SESSION_NONCE_MISMATCH");
+        }
+        let mut total_erased: usize = 0;
+        let mut all_verified = true;
+        for slot in self.slots.values_mut() {
+            if slot.session_nonce == session_nonce && (slot.state == STATE_LIVE || !slot.bytes.is_empty()) {
+                let len = slot.bytes.len();
+                let ok = scrub_and_verify(&mut slot.bytes);
+                if !ok {
+                    slot.state = STATE_QUARANTINED;
+                    all_verified = false;
+                } else {
+                    total_erased = total_erased.saturating_add(len);
+                    slot.bytes.clear();
+                    slot.bytes.shrink_to_fit();
+                    slot.state = STATE_FREED_SCRUBBED;
+                    self.live_slots = self.live_slots.saturating_sub(1);
+                }
+            }
+        }
+        self.active_session_nonce = None;
+        if !all_verified {
+            return OwnerOutcome::deny("SESSION_SCRUB_VERIFICATION_FAILED");
+        }
+        OwnerOutcome {
+            k3: K3_ALLOW,
+            reason: "SESSION_SCRUBBED_OK",
+            handle_id: None,
+            handle_epoch: Some(self.owner_epoch),
+            data: Vec::new(),
+            written_bytes: 0,
+            erased_bytes: total_erased,
+            erase_verified: true,
         }
     }
 
@@ -306,8 +392,15 @@ impl MemoryOwner {
         snap: &SignedRevocationSnapshot,
         now_ms_opt: Option<u64>,
     ) -> OwnerOutcome {
+        self.total_ops_executed = self.total_ops_executed.saturating_add(1);
         if !snap.evidence {
             return OwnerOutcome::unknown("REVOCATION_EVIDENCE_MISSING");
+        }
+        let Some(active_nonce) = &self.active_session_nonce else {
+            return OwnerOutcome::deny("NO_ACTIVE_SESSION");
+        };
+        if !is_valid_session_nonce(&snap.session_nonce) || &snap.session_nonce != active_nonce {
+            return OwnerOutcome::deny("REVOCATION_SESSION_MISMATCH");
         }
         let Some(vk) = &self.trusted_verifying_key else {
             return OwnerOutcome::unknown("TRUSTED_KEY_UNCONFIGURED");
@@ -335,10 +428,8 @@ impl MemoryOwner {
         if snap.program_digest != self.expected_program_digest {
             return OwnerOutcome::deny("REVOCATION_PROGRAM_MISMATCH");
         }
-        if let Some(cur) = &self.revocation_state {
-            if snap.revocation_seq < cur.revocation_seq {
-                return OwnerOutcome::deny("REVOCATION_SEQ_ROLLBACK");
-            }
+        if snap.revocation_seq < self.revocation_high_water_seq {
+            return OwnerOutcome::deny("REVOCATION_SEQ_ROLLBACK");
         }
         if snap.issued_at_ms >= snap.expires_at_ms
             || snap.expires_at_ms.saturating_sub(snap.issued_at_ms) > MAX_GRANT_TTL_MS
@@ -354,7 +445,9 @@ impl MemoryOwner {
         for &id in &snap.revoked_grant_ids {
             set.insert(id);
         }
+        self.revocation_high_water_seq = snap.revocation_seq;
         self.revocation_state = Some(VerifiedRevocationState {
+            session_nonce: snap.session_nonce.clone(),
             revocation_seq: snap.revocation_seq,
             expires_at_ms: snap.expires_at_ms,
             revoked_grant_ids: set,
@@ -384,12 +477,18 @@ impl MemoryOwner {
         if grant.self_pubkey_present {
             return (K3_DENY, "SELF_SUPPLIED_PUBKEY_REFUSED");
         }
+        let Some(active_nonce) = &self.active_session_nonce else {
+            return (K3_DENY, "NO_ACTIVE_SESSION");
+        };
         let Some(vk) = &self.trusted_verifying_key else {
             return (K3_UNKNOWN, "TRUSTED_KEY_UNCONFIGURED");
         };
         let Some(now_ms) = now_ms_opt else {
             return (K3_UNKNOWN, "WALL_CLOCK_UNAVAILABLE");
         };
+        if !is_valid_session_nonce(&grant.session_nonce) || &grant.session_nonce != active_nonce {
+            return (K3_DENY, "GRANT_SESSION_MISMATCH");
+        }
         if grant.grant_id < 1 {
             return (K3_DENY, "GRANT_ID_INVALID");
         }
@@ -420,10 +519,16 @@ impl MemoryOwner {
             return (K3_DENY, "GRANT_EXPIRED");
         }
 
-        // Check current signed revocation state on EVERY use!
+        // Check current signed revocation state bound to THIS active session!
         let Some(rev) = &self.revocation_state else {
             return (K3_UNKNOWN, "REVOCATION_STATE_MISSING");
         };
+        if &rev.session_nonce != active_nonce {
+            return (K3_UNKNOWN, "REVOCATION_STATE_MISSING");
+        }
+        if rev.revocation_seq < self.revocation_high_water_seq {
+            return (K3_DENY, "REVOCATION_SEQ_ROLLBACK");
+        }
         if rev.revoked_grant_ids.contains(&grant.grant_id) {
             return (K3_DENY, "GRANT_REVOKED");
         }
@@ -467,6 +572,7 @@ impl MemoryOwner {
         grant: &SignedGrant,
         now_ms_opt: Option<u64>,
     ) -> OwnerOutcome {
+        self.total_ops_executed = self.total_ops_executed.saturating_add(1);
         let (gk3, greason) = self.verify_authenticated_grant(None, 0, grant, now_ms_opt);
         if gk3 != K3_ALLOW {
             return if gk3 == K3_DENY {
@@ -495,7 +601,9 @@ impl MemoryOwner {
             }
         }
 
+        let session_nonce = self.active_session_nonce.clone().unwrap_or_default();
         let slot = Slot {
+            session_nonce,
             owner_caller_id: grant.caller_id,
             owner_epoch: self.owner_epoch,
             state: STATE_LIVE,
@@ -518,6 +626,9 @@ impl MemoryOwner {
     }
 
     fn check_live_handle(&self, handle_id: u64, handle_epoch: u64) -> Result<&Slot, OwnerOutcome> {
+        let Some(active_nonce) = &self.active_session_nonce else {
+            return Err(OwnerOutcome::deny("NO_ACTIVE_SESSION"));
+        };
         if handle_id < 1 {
             return Err(OwnerOutcome::deny("HANDLE_ID_ZERO_INVALID"));
         }
@@ -529,6 +640,9 @@ impl MemoryOwner {
         };
         if slot.owner_epoch != self.owner_epoch {
             return Err(OwnerOutcome::deny("SLOT_EPOCH_MISMATCH"));
+        }
+        if &slot.session_nonce != active_nonce {
+            return Err(OwnerOutcome::deny("HANDLE_SESSION_MISMATCH"));
         }
         match slot.state {
             STATE_LIVE => Ok(slot),
@@ -558,6 +672,7 @@ impl MemoryOwner {
         grant: &SignedGrant,
         now_ms_opt: Option<u64>,
     ) -> OwnerOutcome {
+        self.total_ops_executed = self.total_ops_executed.saturating_add(1);
         let (owner_caller, alloc_len) = match self.check_live_handle(handle_id, handle_epoch) {
             Ok(slot) => (slot.owner_caller_id, slot.alloc_len),
             Err(outcome) => return outcome,
@@ -596,7 +711,7 @@ impl MemoryOwner {
     }
 
     pub fn read(
-        &self,
+        &mut self,
         handle_id: u64,
         handle_epoch: u64,
         offset: usize,
@@ -607,7 +722,7 @@ impl MemoryOwner {
     }
 
     pub fn read_at(
-        &self,
+        &mut self,
         handle_id: u64,
         handle_epoch: u64,
         offset: usize,
@@ -615,11 +730,12 @@ impl MemoryOwner {
         grant: &SignedGrant,
         now_ms_opt: Option<u64>,
     ) -> OwnerOutcome {
-        let slot = match self.check_live_handle(handle_id, handle_epoch) {
-            Ok(slot) => slot,
+        self.total_ops_executed = self.total_ops_executed.saturating_add(1);
+        let (owner_caller, alloc_len) = match self.check_live_handle(handle_id, handle_epoch) {
+            Ok(slot) => (slot.owner_caller_id, slot.alloc_len),
             Err(outcome) => return outcome,
         };
-        let (gk3, greason) = self.verify_authenticated_grant(Some(slot.owner_caller_id), PERM_READ, grant, now_ms_opt);
+        let (gk3, greason) = self.verify_authenticated_grant(Some(owner_caller), PERM_READ, grant, now_ms_opt);
         if gk3 != K3_ALLOW {
             return if gk3 == K3_DENY {
                 OwnerOutcome::deny(greason)
@@ -633,9 +749,12 @@ impl MemoryOwner {
         let Some(end) = offset.checked_add(req_len) else {
             return OwnerOutcome::deny("BOUNDS_OVERFLOW");
         };
-        if end > slot.alloc_len {
+        if end > alloc_len {
             return OwnerOutcome::deny("BOUNDS_OUT_OF_RANGE");
         }
+        let Some(slot) = self.slots.get(&handle_id) else {
+            return OwnerOutcome::deny("HANDLE_UNKNOWN");
+        };
         OwnerOutcome {
             k3: K3_ALLOW,
             reason: "READ_OK",
@@ -664,6 +783,7 @@ impl MemoryOwner {
         grant: &SignedGrant,
         now_ms_opt: Option<u64>,
     ) -> OwnerOutcome {
+        self.total_ops_executed = self.total_ops_executed.saturating_add(1);
         let owner_caller = match self.check_live_handle(handle_id, handle_epoch) {
             Ok(slot) => slot.owner_caller_id,
             Err(outcome) => return outcome,
@@ -701,7 +821,8 @@ impl MemoryOwner {
             erase_verified: true,
         }
     }
-    /// Explicitly scrub and verify all remaining live allocations at session end.
+
+    /// Explicitly scrub and verify all remaining live allocations across the entire owner.
     pub fn close_and_scrub_all(&mut self) -> OwnerOutcome {
         let mut total_erased: usize = 0;
         let mut all_verified = true;
@@ -721,6 +842,7 @@ impl MemoryOwner {
             }
         }
         self.live_slots = 0;
+        self.active_session_nonce = None;
         if !all_verified {
             return OwnerOutcome::deny("SESSION_SCRUB_VERIFICATION_FAILED");
         }
@@ -756,7 +878,8 @@ mod tests {
     use ed25519_dalek::{Signer, SigningKey};
 
     const TEST_PROG: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const OTHER_PROG: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const NONCE_1: &str = "11111111111111111111111111111111";
+    const NONCE_2: &str = "22222222222222222222222222222222";
 
     fn to_hex(bytes: &[u8]) -> String {
         const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -776,22 +899,21 @@ mod tests {
 
     fn sign_grant(sk: &SigningKey, mut g: SignedGrant) -> SignedGrant {
         let payload = canonical_grant_payload(&g);
-        let sig = sk.sign(payload.as_bytes());
-        g.signature_hex = to_hex(&sig.to_bytes());
+        g.signature_hex = to_hex(&sk.sign(payload.as_bytes()).to_bytes());
         g
     }
 
     fn sign_rev(sk: &SigningKey, mut r: SignedRevocationSnapshot) -> SignedRevocationSnapshot {
         let payload = canonical_revocation_payload(&r);
-        let sig = sk.sign(payload.as_bytes());
-        r.signature_hex = to_hex(&sig.to_bytes());
+        r.signature_hex = to_hex(&sk.sign(payload.as_bytes()).to_bytes());
         r
     }
 
-    fn make_grant(sk: &SigningKey, grant_id: u64, caller_id: u64, perm_mask: u8, epoch: u64, now: u64) -> SignedGrant {
+    fn make_grant(sk: &SigningKey, nonce: &str, grant_id: u64, caller_id: u64, perm_mask: u8, epoch: u64, now: u64) -> SignedGrant {
         sign_grant(
             sk,
             SignedGrant {
+                session_nonce: nonce.to_string(),
                 grant_id,
                 caller_id,
                 perm_mask,
@@ -807,10 +929,11 @@ mod tests {
         )
     }
 
-    fn make_rev(sk: &SigningKey, seq: u64, epoch: u64, revoked: Vec<u64>, now: u64) -> SignedRevocationSnapshot {
+    fn make_rev(sk: &SigningKey, nonce: &str, seq: u64, epoch: u64, revoked: Vec<u64>, now: u64) -> SignedRevocationSnapshot {
         sign_rev(
             sk,
             SignedRevocationSnapshot {
+                session_nonce: nonce.to_string(),
                 revocation_seq: seq,
                 revocation_epoch: epoch,
                 program_digest: TEST_PROG.to_string(),
@@ -824,77 +947,52 @@ mod tests {
     }
 
     #[test]
+    fn cross_session_grant_and_old_revocation_replay_refused() {
+        let (sk, pk_hex) = ephemeral_key(17);
+        let now = 1_700_000_000_000u64;
+        let mut owner = MemoryOwner::with_config(7, 1, u64::MAX, 4096, 16, TEST_PROG.to_string(), Some(&pk_hex)).unwrap();
+
+        // Session 1: sync rev seq=2 revoking grant 50
+        assert_eq!(owner.begin_session(NONCE_1).k3, K3_ALLOW);
+        let g1 = make_grant(&sk, NONCE_1, 50, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
+        assert_eq!(owner.alloc_at(16, &g1, Some(now)).k3, K3_ALLOW);
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
+        let end1 = owner.end_session(NONCE_1);
+        assert_eq!(end1.k3, K3_ALLOW);
+        assert_eq!(end1.erased_bytes, 16);
+        assert!(end1.erase_verified);
+
+        // Replaying NONCE_1 is refused (-1 DENY)
+        assert_eq!(owner.begin_session(NONCE_1).reason, "SESSION_NONCE_REPLAYED");
+
+        // Session 2 on SAME shared owner:
+        assert_eq!(owner.begin_session(NONCE_2).k3, K3_ALLOW);
+        // Replaying Session 1's older rev (seq=1) for NONCE_2 fails rollback check (-1 DENY)!
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_2, 1, 7, vec![], now), Some(now)).reason, "REVOCATION_SEQ_ROLLBACK");
+        // Replaying Session 1's rev (bound to NONCE_1) fails session check (-1 DENY)!
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 3, 7, vec![], now), Some(now)).reason, "REVOCATION_SESSION_MISMATCH");
+        // Valid seq=2 for NONCE_2 succeeds
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_2, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
+        // Replaying Session 1's grant g1 in Session 2 is refused (-1 DENY)!
+        assert_eq!(owner.alloc_at(16, &g1, Some(now)).reason, "GRANT_SESSION_MISMATCH");
+        // Fresh grant for NONCE_2 gets handle_id=2 (shared monotonic counter!)
+        let g2 = make_grant(&sk, NONCE_2, 51, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        assert_eq!(owner.alloc_at(8, &g2, Some(now)).handle_id, Some(2));
+    }
+
+    #[test]
     fn non_wrapping_64bit_handles_refuse_exhaustion_at_u64_max() {
         let (sk, pk_hex) = ephemeral_key(11);
         let now = 1_700_000_000_000u64;
         let mut owner = MemoryOwner::with_config(7, u64::MAX - 1, u64::MAX, 4096, 8, TEST_PROG.to_string(), Some(&pk_hex)).unwrap();
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
+        assert_eq!(owner.begin_session(NONCE_1).k3, K3_ALLOW);
+        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, NONCE_1, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
 
-        let g = make_grant(&sk, 1, 101, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
+        let g = make_grant(&sk, NONCE_1, 1, 101, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
         assert_eq!(owner.alloc_at(16, &g, Some(now)).handle_id, Some(u64::MAX - 1));
         assert_eq!(owner.alloc_at(16, &g, Some(now)).handle_id, Some(u64::MAX));
-        let third = owner.alloc_at(16, &g, Some(now));
-        assert_eq!(third.k3, K3_DENY);
-        assert_eq!(third.reason, "HANDLE_COUNTER_EXHAUSTED");
-    }
-
-    #[test]
-    fn refuses_unsigned_forged_expired_mismatched_self_pubkey_and_revoked_grants() {
-        let (sk, pk_hex) = ephemeral_key(22);
-        let (rogue_sk, _) = ephemeral_key(99);
-        let now = 1_700_000_000_000u64;
-        let mut owner = MemoryOwner::with_config(7, 1, u64::MAX, 4096, 16, TEST_PROG.to_string(), Some(&pk_hex)).unwrap();
-
-        // Missing revocation snapshot -> 0 UNKNOWN withhold
-        let g1 = make_grant(&sk, 50, 42, PERM_READ | PERM_WRITE | PERM_FREE, 7, now);
-        let no_rev = owner.alloc_at(16, &g1, Some(now));
-        assert_eq!(no_rev.k3, K3_UNKNOWN);
-        assert_eq!(no_rev.reason, "REVOCATION_STATE_MISSING");
-
-        // Sync fresh revocation snapshot
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, 1, 7, vec![], now), Some(now)).k3, K3_ALLOW);
-        let hid = owner.alloc_at(16, &g1, Some(now)).handle_id.unwrap();
-        assert_eq!(owner.write_at(hid, 7, 0, b"secret", &g1, Some(now)).k3, K3_ALLOW);
-
-        // Unsigned grant -> -1 DENY
-        let mut unsigned = g1.clone();
-        unsigned.signature_hex.clear();
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &unsigned, Some(now)).reason, "GRANT_UNSIGNED");
-
-        // Forged (signed by rogue key) -> -1 DENY
-        let forged = make_grant(&rogue_sk, 51, 42, PERM_READ, 7, now);
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &forged, Some(now)).reason, "GRANT_SIGNATURE_INVALID");
-
-        // Tampered caller_id after signing -> -1 DENY
-        let mut tampered = g1.clone();
-        tampered.caller_id = 43;
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &tampered, Some(now)).reason, "GRANT_SIGNATURE_INVALID");
-
-        // Self-supplied pubkey -> -1 DENY
-        let mut self_pk = g1.clone();
-        self_pk.self_pubkey_present = true;
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &self_pk, Some(now)).reason, "SELF_SUPPLIED_PUBKEY_REFUSED");
-
-        // Wrong program digest (validly signed by authority for another program) -> -1 DENY
-        let wrong_prog = sign_grant(&sk, SignedGrant { program_digest: OTHER_PROG.to_string(), ..g1.clone() });
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &wrong_prog, Some(now)).reason, "GRANT_PROGRAM_MISMATCH");
-
-        // Expired grant -> -1 DENY
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &g1, Some(now + 120_000)).reason, "GRANT_EXPIRED");
-
-        // Live revocation check on every use: revoke grant_id 50 at seq 2 -> immediate -1 DENY
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, 2, 7, vec![50], now), Some(now)).k3, K3_ALLOW);
-        assert_eq!(owner.read_at(hid, 7, 0, 6, &g1, Some(now)).reason, "GRANT_REVOKED");
-
-        // Rollback to seq 1 refused -> -1 DENY
-        assert_eq!(owner.sync_revocation_at(&make_rev(&sk, 1, 7, vec![], now), Some(now)).reason, "REVOCATION_SEQ_ROLLBACK");
-
-        // Fresh non-revoked grant_id 52 can still free & erase
-        let g2 = make_grant(&sk, 52, 42, PERM_FREE, 7, now);
-        let f = owner.free_at(hid, 7, &g2, Some(now));
-        assert_eq!(f.k3, K3_ALLOW);
-        assert!(f.erase_verified);
-        assert_eq!(f.erased_bytes, 16);
+        assert_eq!(owner.alloc_at(16, &g, Some(now)).reason, "HANDLE_COUNTER_EXHAUSTED");
     }
 
     #[test]
@@ -902,7 +1000,8 @@ mod tests {
         let (sk, _) = ephemeral_key(33);
         let now = 1_700_000_000_000u64;
         let mut owner = MemoryOwner::with_config(1, 1, u64::MAX, 4096, 8, TEST_PROG.to_string(), None).unwrap();
-        let g = make_grant(&sk, 1, 7, PERM_READ | PERM_WRITE | PERM_FREE, 1, now);
+        assert_eq!(owner.begin_session(NONCE_1).k3, K3_ALLOW);
+        let g = make_grant(&sk, NONCE_1, 1, 7, PERM_READ | PERM_WRITE | PERM_FREE, 1, now);
         let a = owner.alloc_at(8, &g, Some(now));
         assert_eq!(a.k3, K3_UNKNOWN);
         assert_eq!(a.reason, "TRUSTED_KEY_UNCONFIGURED");

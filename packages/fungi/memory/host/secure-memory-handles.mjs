@@ -1,18 +1,27 @@
-// Phase 3 Memory (Slices 99-100): Backend-Independent Secure Memory Handle Host Adapter.
+// Phase 3 Memory (Slices 99-101): Shared Single-Owner Secure Memory Handle Host Adapter.
 // Zero JS regexes. Zero Set/Map. Zero legacy-TS imports. Zero cached authorization.
-// Single memory owner: Rust galerina-memory-owner.exe is the sole default live memory owner.
-// WASM hybrid (backend="wasm-hybrid") and SLIDE/VOK (backend="slide-vok-bridge") both route
-// through that single Rust owner using independently verified Ed25519 grants + live signed
-// revocation lists, and explicitly erase any remaining allocations on session close.
+//
+// Production architecture:
+// - ONE persistent Rust MemoryOwner process (galerina-memory-owner.exe) is shared across
+//   rust-owner, wasm-hybrid, and slide-vok-bridge sessions.
+// - Out-of-band authority Ed25519 public key comes ONLY from process.env.GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX
+//   in production (never caller-supplied; unconfigured -> 0 UNKNOWN withhold).
+// - Every session has a unique 128-bit sessionNonce bound into v2 signed grants and v2 signed
+//   revocation snapshots, closing cross-session grant and older-revocation replay.
+// - JS precheck short-circuits fail-closed: operations with jsPrecheckK3 !== 1 are NEVER
+//   dispatched to Rust (rust_executed: false).
+// - Test-only overrides are strictly isolated behind UNSAFE_TEST_ONLY_* helpers.
 
-import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
+import { createHash, createPublicKey, randomBytes, verify as cryptoVerify } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 export const SMH_SCHEMA_VERSION = "galerina.secure-memory-handle.v1";
-export const SMH_GRANT_SCHEMA = "galerina.secure-memory-grant.v1";
-export const SMH_REVOCATION_SCHEMA = "galerina.secure-memory-revocation.v1";
+export const SMH_GRANT_SCHEMA = "galerina.secure-memory-grant.v2";
+export const SMH_REVOCATION_SCHEMA = "galerina.secure-memory-revocation.v2";
+export const SMH_TRUSTED_PUBKEY_ENV = "GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX";
 
 export const SMH_PERM = Object.freeze({
   READ: 1,
@@ -45,8 +54,8 @@ export const SMH_NATIVE_BIN_URL = new URL(
 
 export const SMH_WASM_PIN = Object.freeze({
   file: "secure_memory_handles.wasm",
-  size: 2317,
-  sha256: "ac0bbb370afc4fc5c80b1288921f30a00d025a24571edb50c833958c2cdf872d",
+  size: 2636,
+  sha256: "043b2aaa47fb009146214a0130a20f135b085bc48e5518d10cbd14eff370cd44",
   imports: 0,
 });
 
@@ -75,9 +84,9 @@ function isHexOfLength(s, len) {
   return true;
 }
 
-function isLowerSha256Hex(s) {
-  if (typeof s !== "string" || s.length !== 64) return false;
-  for (let i = 0; i < 64; i += 1) {
+function isLowerHexOfLength(s, len) {
+  if (typeof s !== "string" || s.length !== len) return false;
+  for (let i = 0; i < len; i += 1) {
     const c = s.charCodeAt(i);
     const ok = (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
     if (!ok) return false;
@@ -119,6 +128,10 @@ function verifyEd25519Hex(payloadStr, sigHex, pubKeyObj) {
   return cryptoVerify(null, Buffer.from(payloadStr, "utf8"), pubKeyObj, sigBuf);
 }
 
+export function generateSessionNonce() {
+  return randomBytes(16).toString("hex");
+}
+
 export function canonicalGrantPayload(grant) {
   const grantId = toBigUint64(grant.grantId);
   const callerId = toBigUint64(grant.callerId);
@@ -126,6 +139,7 @@ export function canonicalGrantPayload(grant) {
   const issuedAtMs = toBigUint64(grant.issuedAtMs);
   const expiresAtMs = toBigUint64(grant.expiresAtMs);
   if (
+    !isLowerHexOfLength(grant.sessionNonce, 32) ||
     grantId === null || callerId === null || grantEpoch === null ||
     issuedAtMs === null || expiresAtMs === null ||
     !isSafeI32(grant.permMask) || !isSafeI32(grant.effectAuth) ||
@@ -135,6 +149,7 @@ export function canonicalGrantPayload(grant) {
   }
   return (
     SMH_GRANT_SCHEMA +
+    "|session_nonce=" + grant.sessionNonce +
     "|grant_id=" + grantId.toString() +
     "|caller_id=" + callerId.toString() +
     "|perm_mask=" + String(grant.permMask) +
@@ -169,6 +184,7 @@ export function canonicalRevocationPayload(rev) {
   const expiresAtMs = toBigUint64(rev.expiresAtMs);
   const ids = canonicalSortedRevokedIds(rev.revokedGrantIds ?? []);
   if (
+    !isLowerHexOfLength(rev.sessionNonce, 32) ||
     seq === null || epoch === null || issuedAtMs === null || expiresAtMs === null ||
     ids === null || typeof rev.programDigest !== "string"
   ) {
@@ -176,6 +192,7 @@ export function canonicalRevocationPayload(rev) {
   }
   return (
     SMH_REVOCATION_SCHEMA +
+    "|session_nonce=" + rev.sessionNonce +
     "|revocation_seq=" + seq.toString() +
     "|revocation_epoch=" + epoch.toString() +
     "|program_digest=" + rev.programDigest +
@@ -224,6 +241,7 @@ export function verifySignedGrantJs(
   trustedPubkeyHex,
   expectedProgramDigest,
   expectedEpoch,
+  expectedSessionNonce,
   nowMs = Date.now(),
   policyOverride = null,
 ) {
@@ -240,6 +258,12 @@ export function verifySignedGrantJs(
   const payload = canonicalGrantPayload(grant);
   const sigValid = trustedConfigured === 1 && sigPresent === 1 && payload !== null && verifyEd25519Hex(payload, sigHex, pubKeyObj) ? 1 : 0;
 
+  const sessionMatches =
+    isLowerHexOfLength(expectedSessionNonce, 32) &&
+    typeof grant.sessionNonce === "string" &&
+    grant.sessionNonce === expectedSessionNonce
+      ? 1
+      : 0;
   const grantEpoch = toBigUint64(grant.grantEpoch);
   const expEpoch = toBigUint64(expectedEpoch);
   const issuedMs = toBigUint64(grant.issuedAtMs);
@@ -264,7 +288,7 @@ export function verifySignedGrantJs(
       : 0;
   const expired = expiresMs !== null && nowBig > expiresMs ? 1 : 0;
 
-  const k3 = ex.smhSignedGrantGateK3(
+  const signedK3 = ex.smhSignedGrantGateK3(
     trustedConfigured,
     selfSupplied,
     sigPresent,
@@ -274,9 +298,12 @@ export function verifySignedGrantJs(
     futureSkew,
     1,
   );
+  const sessionK3 = ex.smhSessionBindingGateK3(1, isLowerHexOfLength(expectedSessionNonce, 32) ? 1 : 0, 0, sessionMatches, 1, 1);
+  const k3 = ex.smhK3And(signedK3, sessionK3);
   if (k3 === 1) return Object.freeze({ k3: 1, reason: "OK" });
   if (selfSupplied === 1) return Object.freeze({ k3, reason: "SELF_SUPPLIED_PUBKEY_REFUSED" });
   if (trustedConfigured === 0) return Object.freeze({ k3, reason: "TRUSTED_KEY_UNCONFIGURED" });
+  if (sessionMatches === 0) return Object.freeze({ k3, reason: "GRANT_SESSION_MISMATCH" });
   if (sigPresent === 0) return Object.freeze({ k3, reason: "GRANT_UNSIGNED" });
   if (sigValid === 0) return Object.freeze({ k3, reason: "GRANT_SIGNATURE_INVALID" });
   if (grant.programDigest !== expectedProgramDigest) return Object.freeze({ k3, reason: "GRANT_PROGRAM_MISMATCH" });
@@ -291,7 +318,8 @@ export function verifySignedRevocationJs(
   trustedPubkeyHex,
   expectedProgramDigest,
   expectedEpoch,
-  currentSeq = 0n,
+  expectedSessionNonce,
+  currentHighWaterSeq = 0n,
   nowMs = Date.now(),
   policyOverride = null,
 ) {
@@ -304,6 +332,12 @@ export function verifySignedRevocationJs(
   if (!pubKeyObj) {
     return Object.freeze({ k3: 0, reason: "TRUSTED_KEY_UNCONFIGURED" });
   }
+  const sessionMatches =
+    isLowerHexOfLength(expectedSessionNonce, 32) &&
+    typeof rev.sessionNonce === "string" &&
+    rev.sessionNonce === expectedSessionNonce
+      ? 1
+      : 0;
   const sigHex = typeof rev.signatureHex === "string" ? rev.signatureHex : "";
   const payload = canonicalRevocationPayload(rev);
   const sigValid = sigHex.length > 0 && payload !== null && verifyEd25519Hex(payload, sigHex, pubKeyObj) ? 1 : 0;
@@ -317,7 +351,7 @@ export function verifySignedRevocationJs(
 
   const epochMatches = epoch !== null && expEpoch !== null && epoch === expEpoch ? 1 : 0;
   const programBound = typeof rev.programDigest === "string" && rev.programDigest === expectedProgramDigest ? 1 : 0;
-  const monotonic = seq !== null && seq >= currentSeq ? 1 : 0;
+  const monotonic = seq !== null && seq >= currentHighWaterSeq ? 1 : 0;
   const tsValid =
     issuedMs !== null &&
     expiresMs !== null &&
@@ -326,7 +360,9 @@ export function verifySignedRevocationJs(
     issuedMs <= nowBig + BigInt(MAX_FUTURE_SKEW_MS);
   const fresh = tsValid && nowBig <= expiresMs ? 1 : 0;
 
-  const k3 = ex.smhRevocationGateK3(1, sigValid, fresh, epochMatches, programBound, monotonic, 0, 1);
+  const revK3 = ex.smhRevocationGateK3(1, sigValid, fresh, epochMatches, programBound, monotonic, 0, 1);
+  const sesK3 = ex.smhSessionBindingGateK3(1, isLowerHexOfLength(expectedSessionNonce, 32) ? 1 : 0, 0, 1, sessionMatches, 1);
+  const k3 = ex.smhK3And(revK3, sesK3);
   if (k3 === 1) {
     return Object.freeze({
       k3: 1,
@@ -336,6 +372,7 @@ export function verifySignedRevocationJs(
       revokedIds: canonicalSortedRevokedIds(rev.revokedGrantIds ?? []),
     });
   }
+  if (sessionMatches === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_SESSION_MISMATCH" });
   if (sigHex.length === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_UNSIGNED" });
   if (sigValid === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_SIGNATURE_INVALID" });
   if (epochMatches === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_EPOCH_MISMATCH" });
@@ -350,6 +387,7 @@ function formatSignedGrantFields(grant) {
   const selfPk = hasSelfSuppliedPubkey(g) ? "1" : "0";
   const ev = g.evidence === false ? "0" : "1";
   return [
+    String(g.sessionNonce ?? ""),
     String(g.grantId ?? 0),
     String(g.callerId ?? 0),
     String(g.permMask ?? 0),
@@ -370,6 +408,7 @@ function formatRevocationFields(rev) {
   const csv = ids.length > 0 ? ids.map(v => v.toString()).join(",") : "-";
   const ev = r.evidence === false ? "0" : "1";
   return [
+    String(r.sessionNonce ?? ""),
     String(r.revocationSeq ?? 0),
     String(r.revocationEpoch ?? 0),
     String(r.programDigest ?? ""),
@@ -388,184 +427,395 @@ function backendCodeFor(backend) {
   return -1;
 }
 
-/**
- * Single-memory-owner session runner.
- * Default backend is "rust-owner" (galerina-memory-owner.exe).
- * "wasm-hybrid" and "slide-vok-bridge" also execute through this SAME single Rust owner
- * using independently verified Ed25519 grants (JS + Rust) and live signed revocation lists,
- * and explicitly erase all remaining live allocations via CLOSE_SESSION at session end.
- */
-export function executeSecureMemorySession({
-  backend = "rust-owner",
-  ownerConfig = {},
-  commands = [],
-  trustedAuthorityPubkeyHex = null,
-  nativeBinaryPath = null,
-  policyOverride = null,
-  secondaryAllocator = false,
+function makeShortCircuitOutcome(k3, reason) {
+  return Object.freeze({
+    schema: SMH_SCHEMA_VERSION,
+    k3,
+    reason,
+    handle_id: null,
+    handle_epoch: null,
+    data_hex: "",
+    written_bytes: 0,
+    erased_bytes: 0,
+    erase_verified: false,
+    handle_table_private: true,
+    single_owner_enforced: true,
+    js_precheck_k3: k3,
+    rust_executed: false,
+  });
+}
+
+async function createSharedOwnerInternal({
+  ownerEpoch,
+  initialHandleId,
+  maxHandleId,
+  maxAllocBytes,
+  maxSlots,
+  programDigest,
+  trustedAuthorityPubkeyHex,
+  nativeBinaryPath,
+  policyOverride,
 }) {
   const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
   const ex = policy.exports;
 
-  const backendCode = backendCodeFor(backend);
-  const backendGate = ex.smhBackendAdapterGateK3(
-    backendCode,
-    1,
-    1,
-    secondaryAllocator ? 1 : 0,
-    1,
-  );
-  if (backendGate !== 1) {
-    throw new Error("SMH_SINGLE_OWNER_GATE_REFUSED:" + backend + ":" + backendGate);
-  }
-
-  const epoch = toBigUint64(ownerConfig.ownerEpoch ?? 1n);
-  const initId = toBigUint64(ownerConfig.initialHandleId ?? 1n);
-  const maxId = toBigUint64(ownerConfig.maxHandleId ?? U64_MAX);
-  const maxBytes = ownerConfig.maxAllocBytes ?? 1048576;
-  const maxSlots = ownerConfig.maxSlots ?? 256;
-  const programDigest = ownerConfig.programDigest;
-  if (epoch === null || initId === null || maxId === null || !isLowerSha256Hex(programDigest)) {
+  const epoch = toBigUint64(ownerEpoch ?? 1n);
+  const initId = toBigUint64(initialHandleId ?? 1n);
+  const maxId = toBigUint64(maxHandleId ?? U64_MAX);
+  const maxBytes = maxAllocBytes ?? 1048576;
+  const slotsCap = maxSlots ?? 256;
+  if (epoch === null || initId === null || maxId === null || !isLowerHexOfLength(programDigest, 64)) {
     throw new Error("SMH_INIT_PARAMS_INVALID");
   }
-
-  // Independent JS-side Ed25519 pre-verification tracking (mirrors Rust independently).
-  const jsPrechecks = [];
-  let jsRevSeq = 0n;
-  let jsRevExpires = 0n;
-  let jsRevIds = [];
-  let jsHasRev = false;
-
-  const lines = [
-    ["INIT", epoch.toString(), initId.toString(), maxId.toString(), String(maxBytes), String(maxSlots), programDigest].join("\t"),
-  ];
-
-  for (let i = 0; i < commands.length; i += 1) {
-    const cmd = commands[i];
-    if (cmd.op === "revoke_sync") {
-      const rv = verifySignedRevocationJs(
-        cmd.revocation,
-        trustedAuthorityPubkeyHex,
-        programDigest,
-        epoch,
-        jsRevSeq,
-        Date.now(),
-        policy,
-      );
-      jsPrechecks.push(rv.k3);
-      if (rv.k3 === 1) {
-        jsHasRev = true;
-        jsRevSeq = rv.revocationSeq;
-        jsRevExpires = rv.expiresAtMs;
-        jsRevIds = rv.revokedIds;
-      }
-      lines.push(["REVOKE_SYNC", formatRevocationFields(cmd.revocation)].join("\t"));
-    } else if (cmd.op === "alloc" || cmd.op === "write" || cmd.op === "read" || cmd.op === "free") {
-      const gv = verifySignedGrantJs(
-        cmd.grant,
-        trustedAuthorityPubkeyHex,
-        programDigest,
-        epoch,
-        Date.now(),
-        policy,
-      );
-      let revK3 = 0;
-      if (jsHasRev) {
-        const gid = toBigUint64(cmd.grant?.grantId);
-        const isRevoked = gid !== null && jsRevIds.includes(gid) ? 1 : 0;
-        const revFresh = BigInt(Date.now()) <= jsRevExpires ? 1 : 0;
-        revK3 = ex.smhRevocationGateK3(1, 1, revFresh, 1, 1, 1, isRevoked, 1);
-      }
-      jsPrechecks.push(ex.smhK3And(gv.k3, revK3));
-
-      if (cmd.op === "alloc") {
-        lines.push(["ALLOC", String(cmd.bytes), formatSignedGrantFields(cmd.grant)].join("\t"));
-      } else if (cmd.op === "write") {
-        lines.push([
-          "WRITE",
-          String(cmd.handleId),
-          String(cmd.handleEpoch),
-          String(cmd.offset),
-          String(cmd.dataHex ?? ""),
-          formatSignedGrantFields(cmd.grant),
-        ].join("\t"));
-      } else if (cmd.op === "read") {
-        lines.push([
-          "READ",
-          String(cmd.handleId),
-          String(cmd.handleEpoch),
-          String(cmd.offset),
-          String(cmd.reqLen),
-          formatSignedGrantFields(cmd.grant),
-        ].join("\t"));
-      } else {
-        lines.push([
-          "FREE",
-          String(cmd.handleId),
-          String(cmd.handleEpoch),
-          formatSignedGrantFields(cmd.grant),
-        ].join("\t"));
-      }
-    } else if (cmd.op === "stats") {
-      jsPrechecks.push(1);
-      lines.push("STATS");
-    } else {
-      jsPrechecks.push(-1);
-      lines.push("UNKNOWN_OP");
-    }
-  }
-
-  // Always explicitly erase any remaining live allocations at session end!
-  lines.push("CLOSE_SESSION");
 
   const cliArgs = [];
   if (typeof trustedAuthorityPubkeyHex === "string" && trustedAuthorityPubkeyHex.length > 0) {
     cliArgs.push("--trusted-authority-pubkey-hex", trustedAuthorityPubkeyHex);
   }
-
   const binPath = nativeBinaryPath ?? fileURLToPath(SMH_NATIVE_BIN_URL);
-  const proc = spawnSync(binPath, cliArgs, {
+  const child = spawn(binPath, cliArgs, {
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true,
+    env: { ...process.env, [SMH_TRUSTED_PUBKEY_ENV]: "" },
+  });
+
+  const rl = createInterface({ input: child.stdout });
+  const pendingLines = [];
+  const lineWaiters = [];
+  let closed = false;
+
+  rl.on("line", line => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (lineWaiters.length > 0) {
+      const resolve = lineWaiters.shift();
+      resolve(trimmed);
+    } else {
+      pendingLines.push(trimmed);
+    }
+  });
+
+  const exitPromise = new Promise(resolve => {
+    child.on("close", code => {
+      closed = true;
+      while (lineWaiters.length > 0) {
+        const w = lineWaiters.shift();
+        w(null);
+      }
+      resolve(code);
+    });
+  });
+
+  function readNextJson() {
+    if (pendingLines.length > 0) {
+      return Promise.resolve(JSON.parse(pendingLines.shift()));
+    }
+    if (closed) {
+      return Promise.reject(new Error("SMH_OWNER_PROCESS_CLOSED"));
+    }
+    return new Promise((resolve, reject) => {
+      lineWaiters.push(line => {
+        if (line === null) reject(new Error("SMH_OWNER_PROCESS_CLOSED"));
+        else resolve(JSON.parse(line));
+      });
+    });
+  }
+
+  async function sendLine(line) {
+    if (closed) throw new Error("SMH_OWNER_PROCESS_CLOSED");
+    child.stdin.write(line + "\n");
+    return readNextJson();
+  }
+
+  const initResp = await sendLine(
+    ["INIT", epoch.toString(), initId.toString(), maxId.toString(), String(maxBytes), String(slotsCap), programDigest].join("\t"),
+  );
+  if (initResp.k3 !== 1) {
+    child.stdin.end();
+    await exitPromise;
+    throw new Error("SMH_RUST_OWNER_INIT_FAILED:" + initResp.reason);
+  }
+
+  // Owner-wide JS mirror of monotonic revocation high-water mark and used session nonces
+  // (null-prototype object, zero Set/Map!).
+  const usedNonces = Object.create(null);
+  let highWaterRevSeq = 0n;
+
+  return Object.freeze({
+    policySha256: policy.sha256,
+    singleOwner: "rust-owner",
+
+    async stats() {
+      return Object.freeze(await sendLine("STATS"));
+    },
+
+    async runSession({
+      backend = "rust-owner",
+      sessionNonce = null,
+      commands = [],
+      secondaryAllocator = false,
+    }) {
+      const backendCode = backendCodeFor(backend);
+      const backendGate = ex.smhBackendAdapterGateK3(
+        backendCode,
+        1,
+        1,
+        secondaryAllocator ? 1 : 0,
+        1,
+      );
+      if (backendGate !== 1) {
+        throw new Error("SMH_SINGLE_OWNER_GATE_REFUSED:" + backend + ":" + backendGate);
+      }
+
+      const nonce = sessionNonce ?? generateSessionNonce();
+      if (!isLowerHexOfLength(nonce, 32)) {
+        throw new Error("SMH_SESSION_NONCE_INVALID");
+      }
+      if (Object.prototype.hasOwnProperty.call(usedNonces, nonce)) {
+        return Object.freeze({
+          schema: SMH_SCHEMA_VERSION,
+          backend,
+          singleOwner: "rust-owner",
+          sessionNonce: nonce,
+          k3: -1,
+          reason: "SESSION_NONCE_REPLAYED",
+          rust_executed: false,
+          results: Object.freeze([]),
+        });
+      }
+
+      const beginResp = await sendLine(["BEGIN_SESSION", nonce].join("\t"));
+      if (beginResp.k3 !== 1) {
+        return Object.freeze({
+          schema: SMH_SCHEMA_VERSION,
+          backend,
+          singleOwner: "rust-owner",
+          sessionNonce: nonce,
+          k3: beginResp.k3,
+          reason: beginResp.reason,
+          rust_executed: true,
+          results: Object.freeze([]),
+        });
+      }
+      usedNonces[nonce] = true;
+
+      let sessionHasRev = false;
+      let sessionRevExpires = 0n;
+      let sessionRevIds = [];
+      const results = [];
+      let sessionCleanup = null;
+
+      try {
+        for (let i = 0; i < commands.length; i += 1) {
+          const cmd = commands[i];
+          if (cmd.op === "revoke_sync") {
+            const rv = verifySignedRevocationJs(
+              cmd.revocation,
+              trustedAuthorityPubkeyHex,
+              programDigest,
+              epoch,
+              nonce,
+              highWaterRevSeq,
+              Date.now(),
+              policy,
+            );
+            // SHORT-CIRCUIT: if JS precheck fails, DO NOT dispatch to Rust!
+            if (rv.k3 !== 1) {
+              const dispatchVerdict = ex.smhPrecheckDispatchGateK3(rv.k3, 0, 1);
+              results.push(makeShortCircuitOutcome(dispatchVerdict, rv.reason));
+              continue;
+            }
+            const rustResp = await sendLine(["REVOKE_SYNC", formatRevocationFields(cmd.revocation)].join("\t"));
+            if (rustResp.k3 === 1) {
+              sessionHasRev = true;
+              highWaterRevSeq = rv.revocationSeq;
+              sessionRevExpires = rv.expiresAtMs;
+              sessionRevIds = rv.revokedIds;
+            }
+            results.push(Object.freeze({
+              ...rustResp,
+              k3: ex.smhK3And(rv.k3, rustResp.k3),
+              js_precheck_k3: rv.k3,
+              rust_executed: true,
+            }));
+          } else if (cmd.op === "alloc" || cmd.op === "write" || cmd.op === "read" || cmd.op === "free") {
+            const gv = verifySignedGrantJs(
+              cmd.grant,
+              trustedAuthorityPubkeyHex,
+              programDigest,
+              epoch,
+              nonce,
+              Date.now(),
+              policy,
+            );
+            let revK3 = 0;
+            let revReason = "REVOCATION_STATE_MISSING";
+            if (sessionHasRev) {
+              const gid = toBigUint64(cmd.grant?.grantId);
+              const isRevoked = gid !== null && sessionRevIds.includes(gid) ? 1 : 0;
+              const revFresh = BigInt(Date.now()) <= sessionRevExpires ? 1 : 0;
+              revK3 = ex.smhRevocationGateK3(1, 1, revFresh, 1, 1, 1, isRevoked, 1);
+              if (isRevoked === 1) revReason = "GRANT_REVOKED";
+              else if (revFresh === 0) revReason = "REVOCATION_STATE_STALE";
+              else revReason = "OK";
+            }
+            const jsK3 = ex.smhK3And(gv.k3, revK3);
+            // SHORT-CIRCUIT: if JS precheck fails (0 or -1), DO NOT dispatch to Rust!
+            if (jsK3 !== 1) {
+              const dispatchVerdict = ex.smhPrecheckDispatchGateK3(jsK3, 0, 1);
+              const reason = gv.k3 !== 1 ? gv.reason : revReason;
+              results.push(makeShortCircuitOutcome(dispatchVerdict, reason));
+              continue;
+            }
+
+            let line = "";
+            if (cmd.op === "alloc") {
+              line = ["ALLOC", String(cmd.bytes), formatSignedGrantFields(cmd.grant)].join("\t");
+            } else if (cmd.op === "write") {
+              line = [
+                "WRITE",
+                String(cmd.handleId),
+                String(cmd.handleEpoch),
+                String(cmd.offset),
+                String(cmd.dataHex ?? ""),
+                formatSignedGrantFields(cmd.grant),
+              ].join("\t");
+            } else if (cmd.op === "read") {
+              line = [
+                "READ",
+                String(cmd.handleId),
+                String(cmd.handleEpoch),
+                String(cmd.offset),
+                String(cmd.reqLen),
+                formatSignedGrantFields(cmd.grant),
+              ].join("\t");
+            } else {
+              line = [
+                "FREE",
+                String(cmd.handleId),
+                String(cmd.handleEpoch),
+                formatSignedGrantFields(cmd.grant),
+              ].join("\t");
+            }
+            const rustResp = await sendLine(line);
+            const combinedK3 = ex.smhK3And(jsK3, rustResp.k3);
+            if (combinedK3 !== 1) {
+              results.push(Object.freeze({
+                ...rustResp,
+                k3: combinedK3,
+                handle_id: null,
+                handle_epoch: null,
+                data_hex: "",
+                written_bytes: 0,
+                js_precheck_k3: jsK3,
+                rust_executed: true,
+              }));
+            } else {
+              results.push(Object.freeze({
+                ...rustResp,
+                k3: combinedK3,
+                js_precheck_k3: jsK3,
+                rust_executed: true,
+              }));
+            }
+          } else if (cmd.op === "stats") {
+            const rustResp = await sendLine("STATS");
+            results.push(Object.freeze({ ...rustResp, js_precheck_k3: 1, rust_executed: true }));
+          } else {
+            results.push(makeShortCircuitOutcome(-1, "UNKNOWN_COMMAND"));
+          }
+        }
+      } finally {
+        sessionCleanup = Object.freeze(await sendLine(["END_SESSION", nonce].join("\t")));
+      }
+
+      return Object.freeze({
+        schema: SMH_SCHEMA_VERSION,
+        backend,
+        singleOwner: "rust-owner",
+        sessionNonce: nonce,
+        policySha256: policy.sha256,
+        liveRuntimeAuthorityGranted: false,
+        sessionCleanup,
+        results: Object.freeze(results),
+      });
+    },
+
+    async shutdown() {
+      if (closed) return Object.freeze({ k3: 1, reason: "ALREADY_CLOSED" });
+      const resp = Object.freeze(await sendLine("SHUTDOWN"));
+      child.stdin.end();
+      await exitPromise;
+      return resp;
+    },
+  });
+}
+
+/**
+ * Production zero-trust entrypoint: opens ONE shared persistent Rust MemoryOwner.
+ * Rejects caller-supplied pubkey, binary path, policy override, or handle-counter bounds.
+ * Reads trusted authority Ed25519 public key strictly from out-of-band env
+ * GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX (unconfigured -> 0 UNKNOWN withhold).
+ */
+export async function openSharedMemoryOwner(options = {}) {
+  const forbidden = [
+    "trustedAuthorityPubkeyHex",
+    "nativeBinaryPath",
+    "policyOverride",
+    "initialHandleId",
+    "maxHandleId",
+  ];
+  for (let i = 0; i < forbidden.length; i += 1) {
+    if (Object.prototype.hasOwnProperty.call(options, forbidden[i]) && options[forbidden[i]] !== undefined) {
+      throw new Error("SMH_PRODUCTION_OVERRIDE_FORBIDDEN:" + forbidden[i]);
+    }
+  }
+  const envKey = typeof process.env[SMH_TRUSTED_PUBKEY_ENV] === "string"
+    ? process.env[SMH_TRUSTED_PUBKEY_ENV].trim()
+    : "";
+  return createSharedOwnerInternal({
+    ownerEpoch: options.ownerEpoch ?? 1n,
+    initialHandleId: 1n,
+    maxHandleId: U64_MAX,
+    maxAllocBytes: options.maxAllocBytes ?? 1048576,
+    maxSlots: options.maxSlots ?? 256,
+    programDigest: options.programDigest,
+    trustedAuthorityPubkeyHex: envKey.length > 0 ? envKey : null,
+    nativeBinaryPath: null,
+    policyOverride: null,
+  });
+}
+
+/**
+ * ISOLATED TEST-ONLY helper: allows ephemeral test Ed25519 public keys and handle counter bounds
+ * for deterministic unit/exhaustion tests without exposing overrides on production entrypoints.
+ */
+export async function UNSAFE_TEST_ONLY_openSharedMemoryOwner(options = {}) {
+  return createSharedOwnerInternal(options);
+}
+
+/**
+ * ISOLATED TEST-ONLY helper: sends raw protocol lines directly to galerina-memory-owner.exe
+ * bypassing JS prechecks so negative tests can prove Rust's independent enforcement.
+ */
+export function UNSAFE_TEST_ONLY_sendRawRustLines({ lines, trustedAuthorityPubkeyHex = null }) {
+  const cliArgs = [];
+  if (typeof trustedAuthorityPubkeyHex === "string" && trustedAuthorityPubkeyHex.length > 0) {
+    cliArgs.push("--trusted-authority-pubkey-hex", trustedAuthorityPubkeyHex);
+  }
+  const proc = spawnSync(fileURLToPath(SMH_NATIVE_BIN_URL), cliArgs, {
     input: lines.join("\n") + "\n",
     encoding: "utf8",
     timeout: 15000,
     windowsHide: true,
-    env: { ...process.env, GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX: "" },
+    env: { ...process.env, [SMH_TRUSTED_PUBKEY_ENV]: "" },
   });
-  if (proc.error || proc.status !== 0) {
-    throw new Error("SMH_RUST_OWNER_EXEC_FAILED:" + (proc.error ? proc.error.message : "exit=" + proc.status));
-  }
-  const rawLines = proc.stdout.split("\n").map(s => s.trim()).filter(s => s.length > 0);
-  if (rawLines.length < 2) {
-    throw new Error("SMH_RUST_OWNER_INCOMPLETE_OUTPUT");
-  }
-  const initResp = JSON.parse(rawLines[0]);
-  if (initResp.k3 !== 1) {
-    throw new Error("SMH_RUST_OWNER_INIT_FAILED:" + initResp.reason);
-  }
-  const sessionCleanup = Object.freeze(JSON.parse(rawLines[rawLines.length - 1]));
-  const results = [];
-  for (let i = 1; i < rawLines.length - 1; i += 1) {
-    const rustResp = JSON.parse(rawLines[i]);
-    const jsK3 = jsPrechecks[i - 1] ?? -1;
-    // Fail-closed dual verification: JS and Rust must BOTH agree to admit (+1).
-    const combinedK3 = ex.smhK3And(jsK3, rustResp.k3);
-    results.push(Object.freeze({
-      ...rustResp,
-      k3: combinedK3,
-      js_precheck_k3: jsK3,
-      rust_owner_k3: rustResp.k3,
-    }));
-  }
-
-  return Object.freeze({
-    schema: SMH_SCHEMA_VERSION,
-    backend,
-    singleOwner: "rust-owner",
-    policySha256: policy.sha256,
-    liveRuntimeAuthorityGranted: false,
-    sessionCleanup,
-    results: Object.freeze(results),
-  });
+  const parsed = proc.stdout
+    .split("\n")
+    .map(s => s.trim())
+    .filter(s => s.length > 0)
+    .map(s => Object.freeze(JSON.parse(s)));
+  return Object.freeze({ status: proc.status, responses: Object.freeze(parsed) });
 }
 
 export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) {
@@ -610,6 +860,14 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
     envelope.grantRevoked ?? 0,
     evidence,
   );
+  const sessionGate = ex.smhSessionBindingGateK3(
+    envelope.sessionActive ?? 1,
+    envelope.sessionNonceValid ?? 1,
+    envelope.sessionNonceReplayed ?? 0,
+    envelope.grantSessionMatches ?? 1,
+    envelope.revSessionMatches ?? 1,
+    evidence,
+  );
   const grantGate = ex.smhGrantCheckK3(
     envelope.callerMatchesOwner ?? 0,
     envelope.grantPresent ?? 0,
@@ -619,7 +877,10 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
     envelope.effectAuth ?? 0,
     evidence,
   );
-  const authGrantGate = ex.smhAuthenticatedGrantGateK3(signedGate, revGate, grantGate, evidence);
+  const authGrantGate = ex.smhK3And(
+    ex.smhAuthenticatedGrantGateK3(signedGate, revGate, grantGate, evidence),
+    sessionGate,
+  );
 
   let k3 = -1;
   if (envelope.op === "alloc") {
