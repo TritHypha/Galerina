@@ -11,7 +11,9 @@
       "isBinaryFlag",
       "conditionVerdictK3",
       "kernelGateAdmissionK3",
-      "kernelSecretGateK3"
+      "kernelSecretGateK3",
+      "handlerResponseStatusVerdictK3",
+      "handlerResponseHeaderVerdictK3"
     ],
     "idempotency_replay_policy": [
       "__fungi_trap_reason_get",
@@ -250,16 +252,16 @@
   },
   "artifacts": {
     "src/framework_app_kernel_policy.fungi": {
-      "bytes": 2089,
-      "sha256": "fd4ee29385791c25a9eab29f0094d5b4b7fe12b2b6b0bd0a130eae1da83cc0c8"
+      "bytes": 3806,
+      "sha256": "3d479d7eb792fb214e713f7d14ce6c5788c1f5557dce06d0c2d624612be5c5d2"
     },
     "wasm/framework_app_kernel_policy.wat": {
-      "bytes": 2604,
-      "sha256": "ccc79e2c5e4ea4232f00abddf7e35b2be9dbe4f99de304058fd2de2a56b2682d"
+      "bytes": 5508,
+      "sha256": "0fafadd33f8ad9b520f65511bd363ac740919053756e0fa343df94870a10d117"
     },
     "wasm/framework_app_kernel_policy.wasm": {
-      "bytes": 342,
-      "sha256": "40f3af25faa87c2562826a9378dac6df7dd159b4e14f567df1e5b40541e8403f"
+      "bytes": 684,
+      "sha256": "51bae8e6aaba23507f8d7e9680aff3102c7eeca917390565bc8535c4b9732a7b"
     },
     "src/idempotency_replay_policy.fungi": {
       "bytes": 3882,

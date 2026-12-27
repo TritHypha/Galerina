@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, policy as wasmPolicy } from "./_k3.mjs";
 import { resolveEffectiveRoutePolicy, RATE_PER_MINUTE_FORM } from "./route-defaults.mjs";
 import { createSecretReleaseShell, SecretReleaseRefused } from "./secret-gate.mjs";
 import { loadPinnedFungiSecretGate } from "./fungi-secret-gate-loader.mjs";
@@ -297,7 +297,78 @@ export class InMemoryAuditSink {
 }
 const JSON_HEADERS = Object.freeze({
     "content-type": "application/json",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
 });
+const HEADER_NAME_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+const HEADER_VALUE_FORBIDDEN = /[\r\n\u0000]/;
+const KERNEL_OWNED_HEADERS = new Set([
+    "x-content-type-options",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+]);
+const PASSIVE_RAW_MEDIA_TYPES = new Set([
+    "application/json",
+    "text/plain",
+    "application/octet-stream",
+]);
+function admitHandlerResponse(result) {
+    if (k3if(typeof result !== "object" || result === null || Array.isArray(result))) {
+        return { ok: false, reason: "Handler returned no response object." };
+    }
+    const statusPresent = result.status !== undefined;
+    const statusIsSafeInt = typeof result.status === "number" && Number.isSafeInteger(result.status)
+        && result.status >= -2147483648 && result.status <= 2147483647;
+    const statusVerdict = wasmPolicy.handlerResponseStatusVerdictK3(
+        statusPresent ? 1 : 0,
+        statusIsSafeInt ? 1 : 0,
+        statusIsSafeInt ? result.status : 0,
+    );
+    if (k3if(statusVerdict !== 1)) {
+        return { ok: false, reason: "Handler returned an invalid status." };
+    }
+    const status = statusPresent ? result.status : 200;
+    const rawBody = result.body instanceof Uint8Array;
+    const headers = { ...JSON_HEADERS };
+    if (k3if(result.headers !== undefined)) {
+        if (k3if(typeof result.headers !== "object" || result.headers === null || Array.isArray(result.headers))) {
+            return { ok: false, reason: "Handler headers must be a plain object." };
+        }
+        const seen = new Set();
+        for (const [name, value] of Object.entries(result.headers)) {
+            const nameTokenValid = HEADER_NAME_TOKEN.test(name);
+            const lower = name.toLowerCase();
+            const duplicateLower = seen.has(lower);
+            const valueValid = typeof value === "string" && !HEADER_VALUE_FORBIDDEN.test(value);
+            const kernelOwned = KERNEL_OWNED_HEADERS.has(lower);
+            const isContentType = lower === "content-type";
+            const passiveMediaType = isContentType && valueValid
+                ? PASSIVE_RAW_MEDIA_TYPES.has(baseContentType(value))
+                : false;
+            const headerVerdict = wasmPolicy.handlerResponseHeaderVerdictK3(
+                nameTokenValid ? 1 : 0,
+                duplicateLower ? 1 : 0,
+                valueValid ? 1 : 0,
+                kernelOwned ? 1 : 0,
+                isContentType ? 1 : 0,
+                rawBody ? 1 : 0,
+                passiveMediaType ? 1 : 0,
+            );
+            if (k3if(headerVerdict !== 1)) {
+                if (k3if(!nameTokenValid)) return { ok: false, reason: "Handler returned an invalid header name." };
+                if (k3if(duplicateLower)) return { ok: false, reason: "Handler returned a duplicate header." };
+                if (k3if(!valueValid)) return { ok: false, reason: "Handler returned an invalid header value." };
+                if (k3if(kernelOwned)) return { ok: false, reason: "Handler set a kernel-owned header." };
+                if (k3if(isContentType && !rawBody)) return { ok: false, reason: "The kernel owns content-type for JSON bodies." };
+                return { ok: false, reason: "Raw response bodies may only use a passive media type." };
+            }
+            seen.add(lower);
+            headers[lower] = value;
+        }
+    }
+    return { ok: true, status, headers: Object.freeze(headers) };
+}
 const kernelRefusalCodes = new WeakMap();
 function errorResponse(status, code, message) {
     const response = {
@@ -842,8 +913,13 @@ export function createAppKernel(opts) {
                     return sealed;
             }
             try {
-                const status = result.status ?? 200;
-                const headers = { ...JSON_HEADERS, ...(result.headers ?? {}) };
+                const admitted = admitHandlerResponse(result);
+                if (k3if(admitted.ok === false)) {
+                    unknownIfSpent();
+                    return terminalOutcome(errorResponse(500, "internal_error", admitted.reason));
+                }
+                const status = admitted.status;
+                const headers = admitted.headers;
                 const bodyValue = result.body;
                 let body;
                 let bodyByteLength;

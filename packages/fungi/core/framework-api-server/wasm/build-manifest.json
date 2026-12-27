@@ -10,21 +10,22 @@
     "framework_api_server_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "apiServerRequestAdmissionK3"
+      "apiServerRequestAdmissionK3",
+      "wireResponseStatusVerdictK3"
     ]
   },
   "artifacts": {
     "src/framework_api_server_policy.fungi": {
-      "bytes": 1592,
-      "sha256": "454bbeab8d51951ff5c5c880d4d6314946eb77fc3ccc373ad826600a4c0c3cf7"
+      "bytes": 2029,
+      "sha256": "15a7982cdb52072c550c2607830412d14664fecc04074b7a23b5470cf5e6b053"
     },
     "wasm/framework_api_server_policy.wat": {
-      "bytes": 1860,
-      "sha256": "697e850c10428eec23ff59192ee72ea8e2570f76ec54735873856cd6217efd55"
+      "bytes": 2514,
+      "sha256": "b700cf3c71971be291bb73e84511285b78b174aedaa32878a8683dd300ad60cb"
     },
     "wasm/framework_api_server_policy.wasm": {
-      "bytes": 261,
-      "sha256": "9e6a7879a882a6d37af94fb67b494be03c1188bbdc0205bd80c191d78d6094b6"
+      "bytes": 351,
+      "sha256": "094c69292fa5b797890507650b899b92c090a27bebfc9785131ea16b4a8fbcc2"
     }
   }
 }

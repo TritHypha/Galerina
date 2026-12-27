@@ -75,4 +75,25 @@
   )
   (export "apiServerRequestAdmissionK3" (func $apiServerRequestAdmissionK3))
 
+  ;; pure flow: wireResponseStatusVerdictK3
+  (func $wireResponseStatusVerdictK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (if (result i32) (i32.ge_s (local.get $p1) (i32.const 100)) (then (i32.le_s (local.get $p1) (i32.const 599))) (else (i32.const 0)))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "wireResponseStatusVerdictK3" (func $wireResponseStatusVerdictK3))
+
 )

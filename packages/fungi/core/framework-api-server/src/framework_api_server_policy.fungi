@@ -43,3 +43,16 @@ contract {
   if tlsVerified == 1 { return 1 }
   return -1
 }
+
+// Wire response status defense-in-depth K3 (+1 valid 100..599, -1 refused, 0 UNKNOWN).
+pure flow wireResponseStatusVerdictK3(statusIsSafeInt: Int, status: Int) -> Int
+contract {
+  intent { "Admit a wire HTTP status only when it is a safe integer in 100..599." }
+  effects {}
+}
+{
+  if isBinaryFlag(statusIsSafeInt) == 0 { return 0 }
+  if statusIsSafeInt == 0 { return -1 }
+  if status >= 100 && status <= 599 { return 1 }
+  return -1
+}

@@ -58,3 +58,49 @@ contract {
   if grantValid == 1 { return 1 }
   return -1
 }
+
+// Typed response contract (S6): handler status verdict K3 (+1 valid 200..599 or absent, -1 refused, 0 UNKNOWN).
+pure flow handlerResponseStatusVerdictK3(statusPresent: Int, statusIsSafeInt: Int, status: Int) -> Int
+contract {
+  intent { "Admit handler response status when absent or an integer in 200..599; fail closed otherwise." }
+  effects {}
+}
+{
+  if isBinaryFlag(statusPresent) == 0 { return 0 }
+  if isBinaryFlag(statusIsSafeInt) == 0 { return 0 }
+  if statusPresent == 0 { return 1 }
+  if statusIsSafeInt == 0 { return -1 }
+  if status >= 200 && status <= 599 { return 1 }
+  return -1
+}
+
+// Typed response contract (S6): handler response header verdict K3 (+1 valid, -1 refused, 0 UNKNOWN).
+pure flow handlerResponseHeaderVerdictK3(
+  nameTokenValid: Int,
+  duplicateLower: Int,
+  valueValid: Int,
+  kernelOwned: Int,
+  isContentType: Int,
+  isRawBody: Int,
+  passiveMediaType: Int
+) -> Int
+contract {
+  intent { "Admit a handler response header only when token/value are valid, non-duplicate, not kernel-owned, and passive if content-type on raw bytes." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameTokenValid) == 0 { return 0 }
+  if isBinaryFlag(duplicateLower) == 0 { return 0 }
+  if isBinaryFlag(valueValid) == 0 { return 0 }
+  if isBinaryFlag(kernelOwned) == 0 { return 0 }
+  if isBinaryFlag(isContentType) == 0 { return 0 }
+  if isBinaryFlag(isRawBody) == 0 { return 0 }
+  if isBinaryFlag(passiveMediaType) == 0 { return 0 }
+  if nameTokenValid == 0 { return -1 }
+  if duplicateLower == 1 { return -1 }
+  if valueValid == 0 { return -1 }
+  if kernelOwned == 1 { return -1 }
+  if isContentType == 1 && isRawBody == 0 { return -1 }
+  if isContentType == 1 && passiveMediaType == 0 { return -1 }
+  return 1
+}

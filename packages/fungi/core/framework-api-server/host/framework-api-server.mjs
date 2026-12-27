@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, policy as wasmPolicy } from "./_k3.mjs";
 import http from "node:http";
 import https from "node:https";
 import { randomUUID, createHash } from "node:crypto";
@@ -106,10 +106,26 @@ function normaliseMethod(raw) {
     const upper = (raw ?? "GET").toUpperCase();
     return upper;
 }
+const ERROR_HEADERS = Object.freeze({
+    "content-type": "application/json",
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+});
 function writeResponse(res, resp) {
     if (k3if(res.headersSent || res.writableEnded))
         return;
-    res.writeHead(resp.status, { ...resp.headers });
+    const statusIsSafeInt = typeof resp.status === "number" && Number.isSafeInteger(resp.status)
+        && resp.status >= -2147483648 && resp.status <= 2147483647;
+    const statusVerdict = wasmPolicy.wireResponseStatusVerdictK3(
+        statusIsSafeInt ? 1 : 0,
+        statusIsSafeInt ? resp.status : 0,
+    );
+    if (k3if(statusVerdict !== 1)) {
+        res.writeHead(500, { ...ERROR_HEADERS });
+        res.end(INTERNAL_ERROR_BODY);
+        return;
+    }
+    res.writeHead(resp.status, { ...resp.headers, "x-content-type-options": "nosniff" });
     if (k3if(resp.body && resp.body.length > 0)) {
         res.end(Buffer.from(resp.body));
     }
@@ -243,7 +259,7 @@ export function createApiServer(opts) {
     const onRequest = (req, res) => {
         void handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, opts.resolvePrincipal, opts.tls !== undefined, opts.webhook, req, res).catch(() => {
             if (k3if(!res.headersSent && !res.writableEnded)) {
-                res.writeHead(500, { "content-type": "application/json" });
+                res.writeHead(500, { ...ERROR_HEADERS });
                 res.end(INTERNAL_ERROR_BODY);
             }
         });
@@ -376,7 +392,7 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
         req.pause();
         if (k3if(!res.headersSent && !res.writableEnded)) {
             res.writeHead(401, {
-                "content-type": "application/json",
+                ...ERROR_HEADERS,
                 connection: "close",
             });
             res.end(webhookChannelRefused ? WEBHOOK_UNAUTHORIZED_BODY : CHANNEL_UNAUTHORIZED_BODY);
@@ -391,7 +407,7 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
         if (k3if(err instanceof BodyCapExceeded)) {
             if (k3if(!res.headersSent && !res.writableEnded)) {
                 res.writeHead(413, {
-                    "content-type": "application/json",
+                    ...ERROR_HEADERS,
                     connection: "close",
                 });
                 res.end(PAYLOAD_TOO_LARGE_BODY);
@@ -401,7 +417,7 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
             return;
         }
         if (k3if(!res.headersSent && !res.writableEnded)) {
-            res.writeHead(500, { "content-type": "application/json" });
+            res.writeHead(500, { ...ERROR_HEADERS });
             res.end(INTERNAL_ERROR_BODY);
         }
         return;
@@ -415,14 +431,14 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
     catch (err) {
         if (k3if(err instanceof DuplicateQueryKeyError)) {
             if (k3if(!res.headersSent && !res.writableEnded)) {
-                res.writeHead(400, { "content-type": "application/json" });
+                res.writeHead(400, { ...ERROR_HEADERS });
                 res.end(DUPLICATE_QUERY_BODY);
             }
             return;
         }
         if (k3if(err instanceof RequestTargetError || err instanceof TypeError)) {
             if (k3if(!res.headersSent && !res.writableEnded)) {
-                res.writeHead(400, { "content-type": "application/json" });
+                res.writeHead(400, { ...ERROR_HEADERS });
                 res.end(JSON.stringify({ error: "bad_request", message: "Malformed request target." }));
             }
             return;
@@ -448,7 +464,7 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
         if (k3if(channelVerdict === Verdict.DENY
             || (resolveChannelVerdict !== undefined && channelVerdict !== Verdict.ALLOW))) {
             if (k3if(!res.headersSent && !res.writableEnded)) {
-                res.writeHead(401, { "content-type": "application/json" });
+                res.writeHead(401, { ...ERROR_HEADERS });
                 res.end(WEBHOOK_UNAUTHORIZED_BODY);
             }
             return;
@@ -470,7 +486,7 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
                 const body = admitted.reason === "replay" ? WEBHOOK_REPLAY_BODY
                     : admitted.reason === "hmac" ? WEBHOOK_UNAUTHORIZED_BODY
                         : INTERNAL_ERROR_BODY;
-                res.writeHead(status, { "content-type": "application/json" });
+                res.writeHead(status, { ...ERROR_HEADERS });
                 res.end(body);
             }
             return;
@@ -482,7 +498,7 @@ async function handleRequest(kernel, maxBodyBytes, resolveChannelVerdict, resolv
     }
     catch {
         if (k3if(!res.headersSent && !res.writableEnded)) {
-            res.writeHead(500, { "content-type": "application/json" });
+            res.writeHead(500, { ...ERROR_HEADERS });
             res.end(INTERNAL_ERROR_BODY);
         }
         return;
