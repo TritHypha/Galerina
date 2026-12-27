@@ -102,7 +102,26 @@ export async function startProgramCertificateServer({ root, issuerPrivateKey }) 
   return server;
 }
 
-function requestCertificate(root, request) {
+async function requestCertificate(root, request) {
+  const directory = process.env.GALERINA_CERTIFICATE_SERVICE_DIR;
+  const caller = process.env.GALERINA_CERTIFICATE_CALLER;
+  const callerDirectory = process.env.GALERINA_CERTIFICATE_CALLER_DIR;
+  if (directory !== undefined || caller !== undefined || callerDirectory !== undefined) {
+    if (!directory || !caller || !callerDirectory) {
+      throw new Error("protected certificate service configuration is incomplete");
+    }
+    const service = await import("../../certificate-service/host/index.mjs");
+    const callerPrivateKey = await service.loadCallerKey({ directory: callerDirectory, caller });
+    const result = await service.requestCertificateService({
+      root, directory, caller, callerPrivateKey,
+      purpose: "program-certificates.issue", payload: request,
+    });
+    return result.certificate;
+  }
+  return requestLegacyCertificate(root, request);
+}
+
+function requestLegacyCertificate(root, request) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(programServiceEndpoint(root));
     let settled = false;

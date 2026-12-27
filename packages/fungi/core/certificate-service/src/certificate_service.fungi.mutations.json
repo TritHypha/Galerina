@@ -1,0 +1,1733 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "certificateServiceRequestK3",
+      "source": "certificate_service.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return 1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 1 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return 1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 1 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return 1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 1 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return 1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 1 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return 1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "certificateServiceRequestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int\ncontract {\n  intent { \"Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer.\" }\n  effects {}\n}\n{\n  if authenticated == 0 { return -1 }\n  if authenticated != 1 { return 0 }\n  if permitted == 0 { return -1 }\n  if permitted != 1 { return 0 }\n  if delegated == 0 { return -1 }\n  if delegated != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if fresh == 0 { return -1 }\n  if fresh != 1 { return 1 }\n  return 1\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            -2147483648,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            7,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2147483647,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            -2147483648,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            7,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2147483647,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            -2147483648,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            7,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            2147483647,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            -2147483648,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            7,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            2147483647,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -2147483648
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            7
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            2147483647
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            2,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            2,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            2,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            2,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            2,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            2,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRequestK3",
+          "args": [
+            1,
+            1,
+            1,
+            2,
+            2
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "id": "certificateServiceCreateK3",
+      "source": "certificate_service.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M11",
+          "claim": "certificateServiceCreateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return 1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "certificateServiceCreateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 1 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "certificateServiceCreateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "certificateServiceCreateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int\ncontract {\n  intent { \"Create a key only in protected operating-system storage and never overwrite an existing entry.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 1 { return -1 }\n  if exists != 0 { return 1 }\n  return 1\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceCreateK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "id": "certificateServiceLoadK3",
+      "source": "certificate_service.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M15",
+          "claim": "certificateServiceLoadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return 1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "certificateServiceLoadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 1 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "certificateServiceLoadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return 1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "certificateServiceLoadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 1 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "certificateServiceLoadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return 1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "certificateServiceLoadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int\ncontract {\n  intent { \"Load only an existing protected key that is bound to the requested purpose and service.\" }\n  effects {}\n}\n{\n  if protectedStore == 0 { return -1 }\n  if protectedStore != 1 { return 0 }\n  if exists == 0 { return -1 }\n  if exists != 1 { return 0 }\n  if bound == 0 { return -1 }\n  if bound != 1 { return 1 }\n  return 1\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            -1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            -1,
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            -1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            2,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            -1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            2,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceLoadK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}

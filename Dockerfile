@@ -61,6 +61,7 @@ COPY packages/fungi/core/governance-revocation/wasm/governance_revocation.wat pa
 COPY packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm
 COPY packages/fungi/core/revocation-freshness/host/index.mjs packages/fungi/core/revocation-freshness/host/index.mjs
 COPY packages/fungi/core/revocation-freshness/host/delegation.mjs packages/fungi/core/revocation-freshness/host/delegation.mjs
+COPY packages/fungi/core/certificate-service/host/approval.mjs packages/fungi/core/certificate-service/host/approval.mjs
 COPY packages/fungi/core/revocation-freshness/host/checkpoint.mjs packages/fungi/core/revocation-freshness/host/checkpoint.mjs
 COPY packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi
 COPY packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat
@@ -158,6 +159,7 @@ COPY --from=builder /app/packages/fungi/core/governance-revocation/wasm/governan
 COPY --from=builder /app/packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm
 COPY --from=builder /app/packages/fungi/core/revocation-freshness/host/index.mjs packages/fungi/core/revocation-freshness/host/index.mjs
 COPY --from=builder /app/packages/fungi/core/revocation-freshness/host/delegation.mjs packages/fungi/core/revocation-freshness/host/delegation.mjs
+COPY --from=builder /app/packages/fungi/core/certificate-service/host/approval.mjs packages/fungi/core/certificate-service/host/approval.mjs
 COPY --from=builder /app/packages/fungi/core/revocation-freshness/host/checkpoint.mjs packages/fungi/core/revocation-freshness/host/checkpoint.mjs
 COPY --from=builder /app/packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi
 COPY --from=builder /app/packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat

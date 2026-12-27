@@ -160,10 +160,11 @@ revocations, so it can start directly from the existing legacy list. No
 preliminary root-signed version 2 list is needed, and legacy lists remain
 refused by verifiers.
 
-1. Provision a dedicated Ed25519 renewal key in the shared certificate helper's
-   protected service manager. Keep it separate from the service's program and
-   package issuer keys. Export only its public key. This implementation does not
-   create or store the private key.
+1. Provision a dedicated Ed25519 renewal key with the protected certificate
+   service described in `../certificate-service/README.md`. That service also
+   provisions separate hardware and program issuer keys and prepares one
+   combined approval for all three. Export only the public key.
+
 2. Draft the delegation and export the exact signing bytes to a separate output
    directory:
 

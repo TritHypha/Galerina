@@ -17,6 +17,7 @@
 !packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm
 !packages/fungi/core/revocation-freshness/host/index.mjs
 !packages/fungi/core/revocation-freshness/host/delegation.mjs
+!packages/fungi/core/certificate-service/host/approval.mjs
 !packages/fungi/core/revocation-freshness/host/checkpoint.mjs
 !packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi
 !packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat

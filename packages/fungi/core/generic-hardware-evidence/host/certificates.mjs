@@ -1,6 +1,7 @@
 // Shared certificate service for passive hardware evidence.
 // Trust starts only at the existing pinned governance root. Generating a key
 // or placing a public key in governance/ never grants authority.
+import { BUNDLE_ALGORITHM, verifyBundledDelegation } from "../../certificate-service/host/approval.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from "node:crypto";
@@ -155,11 +156,17 @@ function checkPolicy(policy, trust, now) {
     deny("invalid certificate lifetime limit");
   }
   const { rootSignature: sig, ...body } = policy;
-  exact(sig, ["algorithm", "keyId", "ed25519Signature", "mlDsa65Signature"]);
-  if (sig.algorithm !== "Ed25519+ML-DSA-65" || sig.keyId !== trust.rootId) deny("certificate policy signature mismatch");
-  const message = policyPreimage(body);
-  if (!signed(trust.ed, message, sig.ed25519Signature) || !signed(trust.ml, message, sig.mlDsa65Signature)) {
-    deny("certificate policy is not signed by the pinned root");
+  if (sig?.algorithm === BUNDLE_ALGORITHM) {
+    if (!verifyBundledDelegation(body, sig, { id: trust.rootId, ed: trust.ed, ml: trust.ml })) {
+      deny("certificate policy is not signed by the pinned root");
+    }
+  } else {
+    exact(sig, ["algorithm", "keyId", "ed25519Signature", "mlDsa65Signature"]);
+    if (sig.algorithm !== "Ed25519+ML-DSA-65" || sig.keyId !== trust.rootId) deny("certificate policy signature mismatch");
+    const message = policyPreimage(body);
+    if (!signed(trust.ed, message, sig.ed25519Signature) || !signed(trust.ml, message, sig.mlDsa65Signature)) {
+      deny("certificate policy is not signed by the pinned root");
+    }
   }
   return { issuer, issuerId, start, end, digest: sha(canonical(policy)) };
 }
@@ -362,11 +369,17 @@ function programState(root, now) {
   if (!Number.isSafeInteger(policy.maxCertificateMs) || policy.maxCertificateMs < 1 ||
       policy.maxCertificateMs > MAX_PROGRAM_CERTIFICATE_MS) deny("invalid program certificate lifetime limit");
   const { rootSignature: sig, ...body } = policy;
-  exact(sig, ["algorithm", "keyId", "ed25519Signature", "mlDsa65Signature"]);
-  if (sig.algorithm !== "Ed25519+ML-DSA-65" || sig.keyId !== trust.rootId) deny("program certificate policy signature mismatch");
-  const message = programPolicyPreimage(body);
-  if (!signed(trust.ed, message, sig.ed25519Signature) || !signed(trust.ml, message, sig.mlDsa65Signature)) {
-    deny("program certificate policy is not signed by the pinned root");
+  if (sig?.algorithm === BUNDLE_ALGORITHM) {
+    if (!verifyBundledDelegation(body, sig, { id: trust.rootId, ed: trust.ed, ml: trust.ml })) {
+      deny("program certificate policy is not signed by the pinned root");
+    }
+  } else {
+    exact(sig, ["algorithm", "keyId", "ed25519Signature", "mlDsa65Signature"]);
+    if (sig.algorithm !== "Ed25519+ML-DSA-65" || sig.keyId !== trust.rootId) deny("program certificate policy signature mismatch");
+    const message = programPolicyPreimage(body);
+    if (!signed(trust.ed, message, sig.ed25519Signature) || !signed(trust.ml, message, sig.mlDsa65Signature)) {
+      deny("program certificate policy is not signed by the pinned root");
+    }
   }
   // A hardware issuer cannot also issue program certificates.
   if (fs.existsSync(path.join(root, DELEGATION_FILE))) {

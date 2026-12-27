@@ -1,0 +1,51 @@
+@version 1
+
+/// Slice 80: protected shared certificate service.
+/// K3: +1 allow, 0 unknown, -1 deny.
+
+pure flow certificateServiceRequestK3(authenticated: Int, permitted: Int, delegated: Int, separate: Int, fresh: Int) -> Int
+contract {
+  intent { "Admit a local certificate service request only from an authenticated caller permitted to use a separate, active, root-delegated issuer." }
+  effects {}
+}
+{
+  if authenticated == 0 { return -1 }
+  if authenticated != 1 { return 0 }
+  if permitted == 0 { return -1 }
+  if permitted != 1 { return 0 }
+  if delegated == 0 { return -1 }
+  if delegated != 1 { return 0 }
+  if separate == 0 { return -1 }
+  if separate != 1 { return 0 }
+  if fresh == 0 { return -1 }
+  if fresh != 1 { return 0 }
+  return 1
+}
+
+pure flow certificateServiceCreateK3(protectedStore: Int, exists: Int) -> Int
+contract {
+  intent { "Create a key only in protected operating-system storage and never overwrite an existing entry." }
+  effects {}
+}
+{
+  if protectedStore == 0 { return -1 }
+  if protectedStore != 1 { return 0 }
+  if exists == 1 { return -1 }
+  if exists != 0 { return 0 }
+  return 1
+}
+
+pure flow certificateServiceLoadK3(protectedStore: Int, exists: Int, bound: Int) -> Int
+contract {
+  intent { "Load only an existing protected key that is bound to the requested purpose and service." }
+  effects {}
+}
+{
+  if protectedStore == 0 { return -1 }
+  if protectedStore != 1 { return 0 }
+  if exists == 0 { return -1 }
+  if exists != 1 { return 0 }
+  if bound == 0 { return -1 }
+  if bound != 1 { return 0 }
+  return 1
+}

@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, createPublicKey, verify } from "node:crypto";
+import { BUNDLE_ALGORITHM, verifyBundledDelegation } from "../../certificate-service/host/approval.mjs";
 
 export const RENEWAL_DELEGATION_FILE = "governance/revocation-renewal-delegation.json";
 export const RENEWAL_DENIALS_FILE = "governance/revocation-renewal-denials.json";
@@ -117,6 +118,11 @@ function check(key, message, signature) {
 function verifyRoot(root, object, bytes) {
   const pin = renewalRoot(root);
   const sig = object.rootSignature;
+  if (object.schema === DELEGATION_SCHEMA && plain(sig) && sig.algorithm === BUNDLE_ALGORITHM) {
+    const { rootSignature, ...body } = object;
+    if (!verifyBundledDelegation(body, sig, pin)) fail("renewal authorization is not signed by the pinned root");
+    return pin;
+  }
   exact(sig, ["algorithm", "keyId", "ed25519Signature", "mlDsa65Signature"]);
   if (object.rootKeyId !== pin.id || sig.keyId !== pin.id || sig.algorithm !== "Ed25519+ML-DSA-65" ||
       !check(pin.ed, bytes, sig.ed25519Signature) || !check(pin.ml, bytes, sig.mlDsa65Signature)) {
@@ -199,7 +205,12 @@ export function assertSeparateRenewalIssuer(root, d) {
     const other = readPublicJson(root, relative, true);
     if (other !== undefined) {
       const strings = new Set();
-      collectStrings(other, strings);
+      // A combined approval lists the identifiers of all separate issuers.
+      // Those identifiers describe the approval, not the issuer of this policy.
+      if (plain(other) && plain(other.rootSignature) && other.rootSignature.algorithm === BUNDLE_ALGORITHM) {
+        const { approval, ...signature } = other.rootSignature;
+        collectStrings({ ...other, rootSignature: signature }, strings);
+      } else collectStrings(other, strings);
       if ([...fingerprints].some(x => strings.has(x))) {
         fail("renewal issuer must be separate from program and hardware certificate issuers");
       }
