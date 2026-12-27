@@ -5,16 +5,19 @@ import { diagnosticEmissionK3, refuseParseErrors } from "../../diagnostic-emissi
 import { validateCoreSyntaxSafety } from "../../core-compiler/host/syntax-safety.mjs";
 import { checkI32OverflowRanges } from "../../core-compiler/host/i32-range.mjs";
 import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
+import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
+import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
+import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
 
 export const DIRECT_GIR_PROVENANCE_WASM_PIN = Object.freeze({
-  bytes: 238,
-  sha256: "7deaa76aebe452904295208858990f85510302e87d96535cde7a5b0119965594",
+  bytes: 369,
+  sha256: "77f4ac09b1cafa70f34457d61b430e488129a6d3824fd2805de2513ad758eb7d",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/direct_gir_provenance.fungi": "d8d163e33e035f841bd3704eb731dc1a46009e6ad1235c4653459f38386abec3",
-  "wasm/direct_gir_provenance.wat": "e4661430fef0e25f9a10975626abf6320aa30d2568edef90805862a77c860042",
-  "wasm/direct_gir_provenance.wasm": "7deaa76aebe452904295208858990f85510302e87d96535cde7a5b0119965594"
+  "src/direct_gir_provenance.fungi": "495b1e5cc20fca419bff4ee365733a7d5b1d438cb4070f42471d72308fa212f5",
+  "wasm/direct_gir_provenance.wat": "09556e82f546b44f1225f6151ec129f064dad1797f709e92ee613373cf85d8f0",
+  "wasm/direct_gir_provenance.wasm": "77f4ac09b1cafa70f34457d61b430e488129a6d3824fd2805de2513ad758eb7d"
 });
 
 function fail(reason) {
@@ -210,7 +213,120 @@ export function assertGirStructure(ast, flows, file = "input.fungi") {
   return 1;
 }
 
-export function verifyDirectEmission(ast, flows, opts, reparse) {
+export function buildEffectSummaries(flows) {
+  const summaries = [];
+  for (let i = 0; i < flows.length; i++) {
+    const f = flows[i];
+    const rawEffects = Array.isArray(f.declaredEffects) ? f.declaredEffects : [];
+    const normalized = [];
+    let bitmask = 0;
+    for (let j = 0; j < rawEffects.length; j++) {
+      const cap = normalizeCapability(rawEffects[j]);
+      if (cap) {
+        normalized.push(cap);
+        bitmask = bitmask | capabilityToBitmask(cap);
+      }
+    }
+    summaries.push({
+      flowName: f.name,
+      qualifier: f.qualifier ?? "pure",
+      declaredEffects: rawEffects,
+      observedEffects: rawEffects,
+      normalizedCapabilities: normalized,
+      effectBitmask: bitmask,
+      diagnostics: [],
+    });
+  }
+  return summaries;
+}
+
+export function checkFlowSignatures(flows) {
+  const diagnostics = [];
+  for (let i = 0; i < flows.length; i++) {
+    const f = flows[i];
+    if (typeof f.returnType === "string" && f.returnType.trim() !== "") {
+      const parsed = parseTypeString(f.returnType);
+      const tid = resolveTypeId(parsed.base);
+      if (tid === 0 && parsed.base !== "Void" && parsed.base !== "Unknown") {
+        // User-defined nominal types (records/enums/aliases) are allowed in Stage-B programs.
+      }
+    }
+  }
+  return diagnostics;
+}
+
+export function checkGovernanceMode(mode) {
+  let resolved;
+  try {
+    resolved = resolveGovernanceMode(mode ?? "production");
+  } catch {
+    resolved = undefined;
+  }
+  const diagnostics = [];
+  const ok = Boolean(resolved && !resolved.optDownRejected && Array.isArray(resolved.diagnostics) &&
+    resolved.diagnostics.every(d => !(d && d.severity === "error")));
+  if (!ok) {
+    const reasons = Array.isArray(resolved?.diagnostics) ? resolved.diagnostics.map(d => typeof d === "string" ? d : String(d?.message ?? "")) : [];
+    diagnostics.push(Object.freeze({
+      code: "FUNGI-CONFIG-GOV-001",
+      name: "GOVERNANCE_MODE_REFUSED",
+      severity: "error",
+      message: "GIR withheld because the governance mode was refused." + (reasons.length > 0 ? " " + reasons.join(" ") : ""),
+    }));
+  }
+  return { resolved, ok, diagnostics };
+}
+
+// Every supplied effect result is checked, including entries later replaced by a duplicate.
+export function checkEffectResults(flows, effectResults, file = "input.fungi") {
+  const diagnostics = [];
+  const add = (code, name, message) => diagnostics.push(Object.freeze({ code, name, severity: "error", message, file }));
+  if (effectResults === undefined || effectResults === null) return diagnostics;
+  try {
+    if (!Array.isArray(effectResults)) {
+      add("FUNGI-GIR-EFFECT", "GIR_EFFECT_REFUSED", "GIR withheld because the effect results are not an array.");
+      return diagnostics;
+    }
+    const list = flows ?? [];
+    for (let i = 0; i < effectResults.length; i++) {
+      const entry = Object.getOwnPropertyDescriptor(effectResults, String(i));
+      if (!entry) continue;
+      if (!Object.hasOwn(entry, "value")) {
+        add("FUNGI-GIR-EFFECT", "GIR_EFFECT_REFUSED", "GIR withheld because an effect result is an accessor.");
+        continue;
+      }
+      const result = entry.value;
+      if (!result || typeof result !== "object" || typeof result.flowName !== "string") continue;
+      const observedDescriptor = Object.getOwnPropertyDescriptor(result, "observedEffects");
+      if (observedDescriptor && !Object.hasOwn(observedDescriptor, "value")) {
+        add("FUNGI-GIR-EFFECT", "GIR_EFFECT_REFUSED", "GIR withheld because observed effects are an accessor.");
+        continue;
+      }
+      const observed = result.observedEffects;
+      if (observed === undefined || observed === null) continue;
+      if (!Array.isArray(observed)) {
+        add("FUNGI-GIR-EFFECT", "GIR_EFFECT_REFUSED", "GIR withheld because observed effects for flow '" + result.flowName + "' are not an array.");
+        continue;
+      }
+      for (const flow of list) {
+        if (flow.name !== result.flowName) continue;
+        const declared = Array.isArray(flow.declaredEffects) ? flow.declaredEffects : [];
+        for (let j = 0; j < observed.length; j++) {
+          const d = Object.getOwnPropertyDescriptor(observed, String(j));
+          if (!d || !Object.hasOwn(d, "value") || typeof d.value !== "string" || !declared.includes(d.value)) {
+            const shown = d && Object.hasOwn(d, "value") && typeof d.value === "string" ? d.value : "<invalid>";
+            add("FUNGI-GIR-EFFECT", "GIR_EFFECT_REFUSED", "GIR withheld because flow '" + result.flowName + "' reports effect '" + shown + "', which the flow does not declare.");
+          }
+        }
+      }
+    }
+  } catch {
+    add("FUNGI-GIR-EFFECT", "GIR_EFFECT_REFUSED", "GIR withheld because the effect results could not be read.");
+  }
+  return diagnostics;
+}
+
+export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = []) {
   let record = ast && typeof ast === "object" ? records.get(ast) : undefined;
   let originalErrors = [];
   if (opts && Object.hasOwn(opts, "source")) {
@@ -247,6 +363,34 @@ export function verifyDirectEmission(ast, flows, opts, reparse) {
     refuse("GIR withheld because validation diagnostics are missing.");
   const bindingDiagnostics = checkImmutableBindings(ast, record.file ?? "input.fungi");
   if (!Array.isArray(bindingDiagnostics)) refuse("GIR withheld because binding diagnostics are missing.");
+  const file = record.file ?? "input.fungi";
+  let typeDiagnostics;
+  let effectDiagnostics;
+  let governance;
+  try {
+    typeDiagnostics = checkFlowSignatures(flows ?? []);
+    buildEffectSummaries(flows ?? []);
+    effectDiagnostics = checkEffectResults(flows ?? [], effectResults, file);
+    governance = checkGovernanceMode(opts?.governanceMode);
+  } catch {
+    refuse("GIR withheld because type-signature, effect or governance checks could not be completed.");
+  }
+  if (!Array.isArray(typeDiagnostics) || !Array.isArray(effectDiagnostics) || !governance || !Array.isArray(governance.diagnostics))
+    refuse("GIR withheld because type-signature, effect or governance diagnostics are missing.");
+  const stageDiagnostics = [...typeDiagnostics, ...effectDiagnostics, ...governance.diagnostics];
+  if (policy === undefined) policy = loadDirectGirProvenancePolicy();
+  const stageVerdict = policy.dpExitK3(policy.dpReleaseK3(
+    diagnosticEmissionK3(typeDiagnostics) === 1 ? 1 : -1,
+    diagnosticEmissionK3(effectDiagnostics) === 1 ? 1 : -1,
+    governance.ok === true && diagnosticEmissionK3(governance.diagnostics) === 1 ? 1 : -1,
+  ));
+  if (stageVerdict !== 1) {
+    const refused = stageDiagnostics.filter(d => diagnosticEmissionK3([d]) !== 1);
+    refuse("GIR withheld because type-signature, effect or governance validation failed.", refused.length > 0 ? refused : [{
+      code: "FUNGI-GIR-PROVENANCE", severity: "error", message: "GIR withheld because type-signature, effect or governance validation failed.",
+    }]);
+  }
+
   const diagnostics = [...originalErrors, ...safetyDiagnostics, ...rangeDiagnostics, ...bindingDiagnostics];
   const valid = diagnosticEmissionK3(diagnostics) === 1;
   if (check(true, true, valid ? 1 : 0) !== 1) {

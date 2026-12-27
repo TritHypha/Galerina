@@ -4,20 +4,23 @@
   "exports": [
     "dpCheckK3",
     "dpExitK3",
-    "dpStructureK3"
+    "dpStructureK3",
+    "dpReleaseK3",
+    "dpReleaseEffectsK3",
+    "dpReleaseGovernanceK3"
   ],
   "artifacts": {
     "src/direct_gir_provenance.fungi": {
-      "bytes": 1234,
-      "sha256": "d8d163e33e035f841bd3704eb731dc1a46009e6ad1235c4653459f38386abec3"
+      "bytes": 2177,
+      "sha256": "495b1e5cc20fca419bff4ee365733a7d5b1d438cb4070f42471d72308fa212f5"
     },
     "wasm/direct_gir_provenance.wat": {
-      "bytes": 1986,
-      "sha256": "e4661430fef0e25f9a10975626abf6320aa30d2568edef90805862a77c860042"
+      "bytes": 3256,
+      "sha256": "09556e82f546b44f1225f6151ec129f064dad1797f709e92ee613373cf85d8f0"
     },
     "wasm/direct_gir_provenance.wasm": {
-      "bytes": 238,
-      "sha256": "7deaa76aebe452904295208858990f85510302e87d96535cde7a5b0119965594"
+      "bytes": 369,
+      "sha256": "77f4ac09b1cafa70f34457d61b430e488129a6d3824fd2805de2513ad758eb7d"
     }
   }
 }

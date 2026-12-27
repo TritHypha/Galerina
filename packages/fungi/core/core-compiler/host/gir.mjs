@@ -807,7 +807,7 @@ function lowerGIR(ast, flows, effectResults, opts, release) {
 
   // Preserve the more specific refusals above; refuse every other parse error here.
   refuseParseErrors(ast);
-  if (release !== false) verifyDirectEmission(ast, flows, opts, parseProgram);
+  if (release !== false) verifyDirectEmission(ast, flows, opts, parseProgram, effectResults);
 
   return {
     gir: {

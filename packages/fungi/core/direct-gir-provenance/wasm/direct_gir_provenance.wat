@@ -91,4 +91,46 @@
   )
   (export "dpStructureK3" (func $dpStructureK3))
 
+  ;; pure flow: dpReleaseK3
+  (func $dpReleaseK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (call $dpReleaseEffectsK3 (local.get $p1) (local.get $p2)))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "dpReleaseK3" (func $dpReleaseK3))
+
+  ;; pure flow: dpReleaseEffectsK3
+  (func $dpReleaseEffectsK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (call $dpReleaseGovernanceK3 (local.get $p1)))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "dpReleaseEffectsK3" (func $dpReleaseEffectsK3))
+
+  ;; pure flow: dpReleaseGovernanceK3
+  (func $dpReleaseGovernanceK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "dpReleaseGovernanceK3" (func $dpReleaseGovernanceK3))
+
 )

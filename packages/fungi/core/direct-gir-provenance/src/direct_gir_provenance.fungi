@@ -46,3 +46,40 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 61: type-signature, effect and governance checks repeated for every direct emission.
+pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int
+contract {
+  intent { "Release GIR only when type-signature, effect and governance checks are all verified." }
+  effects {}
+}
+{
+  match typeCheck {
+      1 => return dpReleaseEffectsK3(effectCheck, governanceCheck)
+      _ => return -1
+  }
+}
+
+pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int
+contract {
+  intent { "Continue the release decision only when the effect check is verified." }
+  effects {}
+}
+{
+  match effectCheck {
+      1 => return dpReleaseGovernanceK3(governanceCheck)
+      _ => return -1
+  }
+}
+
+pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int
+contract {
+  intent { "Release GIR only when governance is verified." }
+  effects {}
+}
+{
+  match governanceCheck {
+      1 => return 1
+      _ => return -1
+  }
+}

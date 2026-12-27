@@ -15,11 +15,9 @@ import { checkResponseDenials } from "../../response-denial/host/index.mjs";
 import { validateCoreSyntaxSafety } from "./syntax-safety.mjs";
 import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
 import { checkI32OverflowRanges } from "./i32-range.mjs";
-import { resolveTypeId, parseTypeString } from "./type-policy.mjs";
-import { capabilityToBitmask, normalizeCapability } from "./effect-policy.mjs";
-import { resolveGovernanceMode, flowShape } from "./governance-policy.mjs";
+import { flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
-import { girStructureDiagnostic } from "../../direct-gir-provenance/host/index.mjs";
+import { girStructureDiagnostic, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
 
@@ -268,48 +266,6 @@ function countErrors(diags) {
   return n;
 }
 
-function buildEffectSummaries(flows) {
-  const summaries = [];
-  for (let i = 0; i < flows.length; i++) {
-    const f = flows[i];
-    const rawEffects = Array.isArray(f.declaredEffects) ? f.declaredEffects : [];
-    const normalized = [];
-    let bitmask = 0;
-    for (let j = 0; j < rawEffects.length; j++) {
-      const cap = normalizeCapability(rawEffects[j]);
-      if (cap) {
-        normalized.push(cap);
-        bitmask = bitmask | capabilityToBitmask(cap);
-      }
-    }
-    summaries.push({
-      flowName: f.name,
-      qualifier: f.qualifier ?? "pure",
-      declaredEffects: rawEffects,
-      observedEffects: rawEffects,
-      normalizedCapabilities: normalized,
-      effectBitmask: bitmask,
-      diagnostics: [],
-    });
-  }
-  return summaries;
-}
-
-function checkFlowSignatures(flows) {
-  const diagnostics = [];
-  for (let i = 0; i < flows.length; i++) {
-    const f = flows[i];
-    if (typeof f.returnType === "string" && f.returnType.trim() !== "") {
-      const parsed = parseTypeString(f.returnType);
-      const tid = resolveTypeId(parsed.base);
-      if (tid === 0 && parsed.base !== "Void" && parsed.base !== "Unknown") {
-        // User-defined nominal types (records/enums/aliases) are allowed in Stage-B programs.
-      }
-    }
-  }
-  return diagnostics;
-}
-
 export async function runCompilerPipeline(source, options = {}) {
   const file = options.file ?? "input.fungi";
   const requireVersionHeader = options.requireVersionHeader ?? false;
@@ -372,14 +328,15 @@ export async function runCompilerPipeline(source, options = {}) {
   advanceStage(DRIVER_STAGE_ID.TYPE_RANGE, typeOk && rangeOk);
 
   // Stage 4: Effect Policy + Governance Mode
-  const resolvedGovMode = resolveGovernanceMode(governanceMode);
+  const governanceCheck = checkGovernanceMode(governanceMode);
+  const resolvedGovMode = governanceCheck.resolved;
   const effectSummaries = buildEffectSummaries(parsed.flows ?? []);
   const shapes = [];
   for (let i = 0; i < (parsed.flows ?? []).length; i++) {
     shapes.push(flowShape(parsed.flows[i]));
   }
   const effectOk = true;
-  const govOk = Boolean(resolvedGovMode && !resolvedGovMode.optDownRejected && countErrors(resolvedGovMode.diagnostics ?? []) === 0);
+  const govOk = governanceCheck.ok === true;
   advanceStage(DRIVER_STAGE_ID.EFFECT_GOVERNANCE, effectOk && govOk);
 
   // Stage 5: GIR Lowering + Invariant Validation
@@ -416,10 +373,13 @@ export async function runCompilerPipeline(source, options = {}) {
       throw error;
     }
     // Lowering still runs to preserve its diagnostics; its result is never released after an error.
-    girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries, { strictUnknownAsError });
+    girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries, { strictUnknownAsError, governanceMode });
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
-    if (error && error.structuralRefusal === true) {
+    if (error && error.diagnosticGate === true && Array.isArray(error.diagnostics) &&
+        error.diagnostics.some(d => d && (d.code === "FUNGI-CONFIG-GOV-001" || d.code === "FUNGI-GIR-EFFECT"))) {
+      girDiagnostics.push(...error.diagnostics);
+    } else if (error && error.structuralRefusal === true) {
       // The structural diagnostic is already included in the parsed diagnostics.
     } else if (error !== diagnosticRefusal && !(error && error.diagnosticGate === true)) {
       if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;

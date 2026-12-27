@@ -708,6 +708,738 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            -1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseEffectsK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseGovernanceK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseGovernanceK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpReleaseGovernanceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpReleaseGovernanceK3",
+          "args": [
+            2
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -847,6 +1579,78 @@
           "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
           "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
           "reason": "Removing the cycle arm sends a cyclic structure to the default arm, which also denies emission."
+        },
+        {
+          "id": "M18",
+          "claim": "dpReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when type-signature, effect and governance checks are all verified.\" }\n  effects {}\n}\n{\n  match typeCheck {\n      1 => return dpReleaseEffectsK3(effectCheck, governanceCheck)\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when type-signature, effect and governance checks are all verified.\" }\n  effects {}\n}\n{\n  match typeCheck {\n      1 => return dpReleaseEffectsK3(effectCheck, governanceCheck)\n      _ => return dpReleaseEffectsK3(effectCheck, governanceCheck)\n  }\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "dpReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when type-signature, effect and governance checks are all verified.\" }\n  effects {}\n}\n{\n  match typeCheck {\n      1 => return dpReleaseEffectsK3(effectCheck, governanceCheck)\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when type-signature, effect and governance checks are all verified.\" }\n  effects {}\n}\n{\n  match typeCheck {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "dpReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when type-signature, effect and governance checks are all verified.\" }\n  effects {}\n}\n{\n  match typeCheck {\n      1 => return dpReleaseEffectsK3(effectCheck, governanceCheck)\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseK3(typeCheck: Int, effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when type-signature, effect and governance checks are all verified.\" }\n  effects {}\n}\n{\n  match typeCheck {\n      0 => return dpReleaseEffectsK3(effectCheck, governanceCheck)\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "dpReleaseEffectsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Continue the release decision only when the effect check is verified.\" }\n  effects {}\n}\n{\n  match effectCheck {\n      1 => return dpReleaseGovernanceK3(governanceCheck)\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Continue the release decision only when the effect check is verified.\" }\n  effects {}\n}\n{\n  match effectCheck {\n      1 => return dpReleaseGovernanceK3(governanceCheck)\n      _ => return dpReleaseGovernanceK3(governanceCheck)\n  }\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "dpReleaseEffectsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Continue the release decision only when the effect check is verified.\" }\n  effects {}\n}\n{\n  match effectCheck {\n      1 => return dpReleaseGovernanceK3(governanceCheck)\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Continue the release decision only when the effect check is verified.\" }\n  effects {}\n}\n{\n  match effectCheck {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "dpReleaseEffectsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Continue the release decision only when the effect check is verified.\" }\n  effects {}\n}\n{\n  match effectCheck {\n      1 => return dpReleaseGovernanceK3(governanceCheck)\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseEffectsK3(effectCheck: Int, governanceCheck: Int) -> Int\ncontract {\n  intent { \"Continue the release decision only when the effect check is verified.\" }\n  effects {}\n}\n{\n  match effectCheck {\n      0 => return dpReleaseGovernanceK3(governanceCheck)\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "dpReleaseGovernanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when governance is verified.\" }\n  effects {}\n}\n{\n  match governanceCheck {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when governance is verified.\" }\n  effects {}\n}\n{\n  match governanceCheck {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "dpReleaseGovernanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when governance is verified.\" }\n  effects {}\n}\n{\n  match governanceCheck {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when governance is verified.\" }\n  effects {}\n}\n{\n  match governanceCheck {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "dpReleaseGovernanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when governance is verified.\" }\n  effects {}\n}\n{\n  match governanceCheck {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpReleaseGovernanceK3(governanceCheck: Int) -> Int\ncontract {\n  intent { \"Release GIR only when governance is verified.\" }\n  effects {}\n}\n{\n  match governanceCheck {\n      0 => return 1\n      _ => return -1\n  }\n}\n"
         }
       ]
     }
