@@ -112,3 +112,18 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 64: binding initializers, assignments and local call arguments checked against declared types.
+/// +1 compatible, 0 UNKNOWN (type not determined), -1 definite mismatch.
+pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int
+contract {
+  intent { "Refuse a binding value or call argument whose known type does not match the declared type." }
+  effects {}
+}
+{
+  match assignmentCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}

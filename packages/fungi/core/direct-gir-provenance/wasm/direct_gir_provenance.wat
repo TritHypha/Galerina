@@ -175,4 +175,25 @@
   )
   (export "dpReturnTypeK3" (func $dpReturnTypeK3))
 
+  ;; pure flow: dpAssignmentTypeK3
+  (func $dpAssignmentTypeK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "dpAssignmentTypeK3" (func $dpAssignmentTypeK3))
+
 )

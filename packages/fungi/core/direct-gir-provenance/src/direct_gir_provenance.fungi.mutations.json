@@ -1538,6 +1538,55 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpAssignmentTypeK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -1813,6 +1862,38 @@
           "kind": "behavioral",
           "find": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
           "replace": "pure flow dpReturnTypeK3(returnCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a returned value whose known type does not match the declared return type.\" }\n  effects {}\n}\n{\n  match returnCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M35",
+          "claim": "dpAssignmentTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 1\n      1 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M36",
+          "claim": "dpAssignmentTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return -1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M37",
+          "claim": "dpAssignmentTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return 1\n      _ => return 1\n  }\n}"
+        },
+        {
+          "id": "M38",
+          "claim": "dpAssignmentTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
         }
       ]
     }

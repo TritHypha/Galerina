@@ -1,4 +1,4 @@
-// Checks returned values against declared flow return types.
+// Checks returned values, binding initializers, assignments and local call arguments against declared types.
 // An expression whose type cannot be determined remains UNKNOWN and produces no mismatch.
 import { isAssignmentCompatible, parseTypeString } from "../../core-compiler/host/type-policy.mjs";
 
@@ -27,6 +27,11 @@ function integerFits(from, to) {
 function integerLiteral(n) {
   if (n?.kind === "unaryExpr" && (n.value === "-" || n.value === "+")) n = children(n)[0];
   return n?.kind === "numberLiteral" && numberType(n.value) === "Int";
+}
+// A fractional literal takes the Decimal type from its context; a Float binding does not.
+function decimalLiteral(n) {
+  if (n?.kind === "unaryExpr" && (n.value === "-" || n.value === "+")) n = children(n)[0];
+  return n?.kind === "numberLiteral" && numberType(n.value) === "Float";
 }
 const UNCERTAIN = ["", "Auto", "Unknown", "UNKNOWN", "Any", "_"];
 
@@ -74,7 +79,13 @@ function numberType(value) {
   return "Int";
 }
 
-export function checkReturnTypes(ast, flows, file = "input.fungi", decide) {
+function parameterInfo(child) {
+  const p = splitBinding(child.value);
+  const ref = children(child).find(x => x?.kind === "typeRef");
+  return { name: p.name, type: ref && typeof ref.value === "string" ? ref.value : p.type };
+}
+
+export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide) {
   const diagnostics = [];
   const aliases = dict();
   const nominal = dict();
@@ -170,8 +181,69 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide) {
     for (let c = s; c; c = c.parent) if (Object.hasOwn(c.vars, name)) return c.vars[name];
     return undefined;
   }
-  function declare(s, name, type, annotated = false) {
-    if (name !== "") s.vars[name] = { type: type ?? "", annotated };
+  function declare(s, name, type, annotated = false, declaredType = annotated ? type : "") {
+    if (name !== "") s.vars[name] = { type: type ?? "", annotated, declaredType: declaredType ?? "", initialType: type ?? "" };
+  }
+
+  function refusedAssignment(expected, expr, s) {
+    if (!expected || !expr) return undefined;
+    const actual = infer(expr, s);
+    const literalWidening = (integerLiteral(expr) && Object.hasOwn(WIDTHS, resolve(expected))) ||
+        (decimalLiteral(expr) && resolve(expected) === "Decimal");
+    const comparison = literalWidening ? 1 : compare(expected, actual);
+    const verdict = decideAssignment ? decideAssignment(comparison) : comparison;
+    return verdict !== 1 && verdict !== 0 ? { actual } : undefined;
+  }
+
+  function assignmentDiagnostic(n, s, name, expected, actual) {
+    diagnostics.push({
+      code: "FUNGI-TYPE-002",
+      name: "TYPE_MISMATCH",
+      severity: "error",
+      message: "Cannot assign '" + actual + "' to '" + expected + "'. Binding: '" + name + "'.",
+      typeMismatch: { fromType: resolve(actual), toType: resolve(expected), site: "assignment" },
+      location: n.location ?? s.flow?.node.location ?? { file, line: 1, column: 1 },
+      suggestedFix: "Use a value of type '" + expected + "', or correct the type declaration of '" + name + "'.",
+    });
+  }
+
+  function checkCallArguments(n, s) {
+    if (typeof n.value !== "string" || n.callStyle === "method") return;
+    const name = n.value.startsWith("step:") ? n.value.slice(5) : n.value;
+    if (name.startsWith("#")) return;
+    const local = lookup(s, name);
+    let callee;
+    if (local) callee = local.flow;
+    else if (Object.hasOwn(topFlows, name) && topFlows[name].length === 1) callee = topFlows[name][0];
+    if (!callee) return;
+    const params = children(callee).filter(c => c?.kind === "paramDecl").map(parameterInfo);
+    const args = children(n);
+    let positional = 0;
+    for (let i = 0; i < args.length; i++) {
+      let expr = args[i];
+      let index = -1;
+      if (expr?.kind === "identifier" && children(expr).length === 1) {
+        index = params.findIndex(p => p.name === expr.value);
+        expr = children(expr)[0];
+      } else {
+        index = positional;
+        positional++;
+      }
+      if (index < 0 || index >= params.length) continue;
+      const expected = params[index].type;
+      const mismatch = refusedAssignment(expected, expr, s);
+      if (mismatch) {
+        diagnostics.push({
+          code: "FUNGI-TYPE-005",
+          name: "INVALID_ARGUMENT_TYPE",
+          severity: "error",
+          message: "Argument " + String(index + 1) + " to '" + name + "' expects '" + expected + "' but received '" + mismatch.actual + "'.",
+          typeMismatch: { fromType: resolve(mismatch.actual), toType: resolve(expected), site: "argument" },
+          location: expr.location ?? n.location ?? s.flow?.node.location ?? { file, line: 1, column: 1 },
+          suggestedFix: "Pass a value of type '" + expected + "' for parameter '" + params[index].name + "'.",
+        });
+      }
+    }
   }
 
   // Module-level flows are visible regardless of declaration order.
@@ -293,7 +365,8 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide) {
         if (child?.kind === "paramDecl") {
           const p = splitBinding(child.value);
           const ref = children(child).find(x => x?.kind === "typeRef");
-          declare(s, p.name, p.type || (ref && typeof ref.value === "string" ? ref.value : ""));
+          const parameterType = p.type || (ref && typeof ref.value === "string" ? ref.value : "");
+          declare(s, p.name, parameterType, false, parameterInfo(child).type);
         } else push([child], s);
       }
     } else if (BINDINGS.includes(n.kind)) {
@@ -302,22 +375,35 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide) {
       const ref = c.find(x => x?.kind === "typeRef");
       const annotation = b.type || (ref && typeof ref.value === "string" ? ref.value : "");
       const type = annotation || (init ? infer(init, s) : "");
+      if (annotation && init) {
+        const mismatch = refusedAssignment(annotation, init, s);
+        if (mismatch) assignmentDiagnostic(n, s, b.name, annotation, mismatch.actual);
+      }
       push(c);
       next.push({ bind: { name: b.name, type, annotated: annotation !== "" }, s });
     } else if (n.kind === "assignStmt") {
       const name = typeof n.value === "string" ? n.value : "";
       const b = lookup(s, name);
       const type = c[0] ? infer(c[0], s) : "";
+      if (b && c[0]) {
+        const expected = b.declaredType || b.initialType || "";
+        const mismatch = refusedAssignment(expected, c[0], s);
+        if (mismatch) assignmentDiagnostic(n, s, name, expected, mismatch.actual);
+      }
       if (b) {
         // A mutable binding keeps a known type only while every assignment agrees.
         if (!b.annotated && (b.type === "" || type === "" || resolve(b.type) !== resolve(type))) b.type = "";
       } else if (name !== "") declare(s, name, type);
       push(c);
+    } else if (n.kind === "callExpr") {
+      checkCallArguments(n, s);
+      push(c);
     } else if (n.kind === "returnStmt") {
       if (s.flow && c[0]) {
         const actual = infer(c[0], s);
         const expected = s.flow.type;
-        const literalWidening = integerLiteral(c[0]) && Object.hasOwn(WIDTHS, resolve(expected));
+        const literalWidening = (integerLiteral(c[0]) && Object.hasOwn(WIDTHS, resolve(expected))) ||
+          (decimalLiteral(c[0]) && resolve(expected) === "Decimal");
         const comparison = literalWidening ? 1 : compare(expected, actual);
         const verdict = decide ? decide(comparison) : comparison;
         // UNKNOWN preserves an unresolved type; only a definite mismatch, or a malformed policy verdict, is refused.
