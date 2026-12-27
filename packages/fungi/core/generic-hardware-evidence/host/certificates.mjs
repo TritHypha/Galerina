@@ -305,3 +305,151 @@ export function draftCertificatePolicy({ rootKeyId, issuerPublicKey, serial = 1,
     issuer: { keyId, publicKey }, roles: [ISSUER_ROLE], maxCertificateMs: MAX_CERTIFICATE_MS,
   };
 }
+
+// Program-signing extension of the shared certificate service.
+// Hardware-sensor delegations and certificates never authorize program signing.
+export const PROGRAM_POLICY_FILE = "governance/program-certificate-policy.json";
+export const PROGRAM_ISSUER_ROLE = "program-certificates.issue";
+export const PROGRAM_SCOPE = "program-manifest.sign";
+export const MAX_PROGRAM_CERTIFICATE_MS = 24 * 60 * 60 * 1000;
+const programPolicyPreimage = body => domain("galerina.program-certificate-policy.sig.v1", body);
+const programCertPreimage = body => domain("galerina.program-certificate.sig.v1", body);
+
+export function programManifestDigest(manifest) {
+  const { governanceSignature: _omit, ...body } = manifest;
+  return sha(Buffer.from(canonical(body), "utf8"));
+}
+
+function programState(root, now) {
+  const trust = loadGovernanceTrust(root);
+  const policy = jsonFile(root, PROGRAM_POLICY_FILE);
+  exact(policy, ["schema", "serial", "rootKeyId", "issuedAt", "notBefore", "notAfter", "issuer", "roles", "audience", "maxCertificateMs", "rootSignature"]);
+  if (policy.schema !== "galerina-program-certificate-policy/v1") deny("unsupported program certificate policy");
+  if (!Number.isSafeInteger(policy.serial) || policy.serial < 1) deny("invalid program certificate policy serial");
+  if (policy.rootKeyId !== trust.rootId) deny("program certificate policy root mismatch");
+  if (!Array.isArray(policy.roles) || policy.roles.length !== 1 || policy.roles[0] !== PROGRAM_ISSUER_ROLE) {
+    deny("program certificate policy role mismatch");
+  }
+  if (policy.audience !== "development" && policy.audience !== "production") deny("invalid program certificate audience");
+  exact(policy.issuer, ["keyId", "publicKey"]);
+  const issuer = edPublic(policy.issuer.publicKey);
+  const issuerId = keyIdOf(issuer);
+  if (policy.issuer.keyId !== issuerId) deny("program issuer identity mismatch");
+  if (trust.reservedIds.has(issuerId) || trust.reservedFingerprints.has(issuerId)) deny("program issuer must be separate from existing governance keys");
+  if (trust.revocations.isRevoked(issuerId)) deny("program issuer is revoked");
+  const issued = instant(policy.issuedAt), start = instant(policy.notBefore), end = instant(policy.notAfter);
+  if (rotationLifetimeVerdict(end - start, REGISTRY_ROTATION_HARD_MAX_DELEGATION_LIFETIME_SECONDS * 1000) !== "ok" ||
+      end <= start || issued > start) deny("invalid program certificate policy lifetime");
+  if (!Number.isSafeInteger(now) || now < start || now >= end) deny("program certificate policy is not active");
+  if (!Number.isSafeInteger(policy.maxCertificateMs) || policy.maxCertificateMs < 1 ||
+      policy.maxCertificateMs > MAX_PROGRAM_CERTIFICATE_MS) deny("invalid program certificate lifetime limit");
+  const { rootSignature: sig, ...body } = policy;
+  exact(sig, ["algorithm", "keyId", "ed25519Signature", "mlDsa65Signature"]);
+  if (sig.algorithm !== "Ed25519+ML-DSA-65" || sig.keyId !== trust.rootId) deny("program certificate policy signature mismatch");
+  const message = programPolicyPreimage(body);
+  if (!signed(trust.ed, message, sig.ed25519Signature) || !signed(trust.ml, message, sig.mlDsa65Signature)) {
+    deny("program certificate policy is not signed by the pinned root");
+  }
+  // A hardware issuer cannot also issue program certificates.
+  if (fs.existsSync(path.join(root, DELEGATION_FILE))) {
+    const hardware = jsonFile(root, DELEGATION_FILE);
+    if (hardware?.issuer?.keyId === issuerId || hardware?.issuer?.publicKey === policy.issuer.publicKey) {
+      deny("hardware and program certificate issuers must be separate");
+    }
+  }
+  return { trust, policy, issuer, issuerId, start, end, digest: sha(canonical(policy)) };
+}
+
+export function createProgramCertificateAuthority({ root, now = () => Date.now() }) {
+  function inspect(certificate, manifest) {
+    const s = programState(root, now());
+    exact(certificate, ["body", "signature"]);
+    const c = certificate.body;
+    exact(c, ["schema", "serial", "issuerKeyId", "policyDigest", "subjectKeyId", "publicKey", "scope", "audience", "manifestDigest", "notBefore", "notAfter"]);
+    const subject = edPublic(c.publicKey);
+    const id = keyIdOf(subject);
+    if (!signed(s.issuer, programCertPreimage(c), certificate.signature)) deny("program certificate signature is invalid");
+    if (c.schema !== "galerina-program-certificate/v1" || c.scope !== PROGRAM_SCOPE ||
+        c.issuerKeyId !== s.issuerId || c.policyDigest !== s.digest || c.audience !== s.policy.audience ||
+        c.subjectKeyId !== id || id === s.issuerId ||
+        s.trust.reservedIds.has(id) || s.trust.reservedFingerprints.has(id)) {
+      deny("program certificate scope or identity mismatch");
+    }
+    if (s.trust.revocations.isRevoked(id) || s.trust.revocations.isRevoked(c.issuerKeyId)) deny("program certificate key is REVOKED");
+    if (c.manifestDigest !== programManifestDigest(manifest)) deny("program certificate does not match the manifest");
+    // Galerina CBOR stores integers only up to 32 bits; use ISO timestamps.
+    const notBefore = instant(c.notBefore), notAfter = instant(c.notAfter);
+    if (notAfter <= notBefore ||
+        rotationLifetimeVerdict(notAfter - notBefore, s.policy.maxCertificateMs) !== "ok" ||
+        rotationWindowVerdict(notBefore < s.start, notAfter > s.end, false, false) !== "ok") {
+      deny("invalid program certificate lifetime");
+    }
+    const at = now();
+    if (at < notBefore) deny("program certificate is not yet active");
+    return { subject, id, audience: c.audience, expired: at >= notAfter };
+  }
+  return Object.freeze({
+    status() {
+      try {
+        const s = programState(root, now());
+        return { verdict: 1, issuerKeyId: s.issuerId, audience: s.policy.audience };
+      } catch (e) {
+        return { verdict: e instanceof Denied ? -1 : 0, reason: String(e?.message || e) };
+      }
+    },
+    openIssuer(issuerPrivateKey) {
+      const initial = programState(root, now());
+      if (keyIdOf(createPublicKey(issuerPrivateKey)) !== initial.issuerId) deny("issuer custody does not match the delegated program key");
+      return Object.freeze({
+        issue(publicKey, manifestDigest) {
+          const at = now();
+          const s = programState(root, at);
+          if (keyIdOf(createPublicKey(issuerPrivateKey)) !== s.issuerId) deny("issuer custody changed");
+          const subject = edPublic(publicKey);
+          const id = keyIdOf(subject);
+          if (s.trust.reservedIds.has(id) || s.trust.reservedFingerprints.has(id) ||
+              id === s.issuerId || s.trust.revocations.isRevoked(id)) deny("program key is not eligible");
+          if (typeof manifestDigest !== "string" || !/^[0-9a-f]{64}$/.test(manifestDigest)) deny("invalid manifest digest");
+          const body = {
+            schema: "galerina-program-certificate/v1",
+            serial: randomBytes(16).toString("hex"),
+            issuerKeyId: s.issuerId,
+            policyDigest: s.digest,
+            subjectKeyId: id,
+            publicKey,
+            scope: PROGRAM_SCOPE,
+            audience: s.policy.audience,
+            manifestDigest,
+            notBefore: new Date(at).toISOString(),
+            notAfter: new Date(Math.min(at + s.policy.maxCertificateMs, s.end)).toISOString(),
+          };
+          return { body, signature: sign(null, programCertPreimage(body), issuerPrivateKey).toString("base64") };
+        },
+      });
+    },
+    verify(certificate, manifest) {
+      const result = inspect(certificate, manifest);
+      if (result.expired) deny("program certificate has expired");
+      return result;
+    },
+    // Only a fully authentic, non-revoked certificate can be renewed automatically.
+    expired(certificate, manifest) {
+      try { return inspect(certificate, manifest).expired; }
+      catch { return false; }
+    },
+  });
+}
+
+export function draftProgramCertificatePolicy({ rootKeyId, issuerPublicKey, audience = "development", serial = 1, issuedAt, lifetimeDays = 30 }) {
+  const base = draftCertificatePolicy({ rootKeyId, issuerPublicKey, serial, issuedAt, lifetimeDays });
+  if (audience !== "development" && audience !== "production") throw new Error("invalid program certificate audience");
+  return {
+    ...base,
+    schema: "galerina-program-certificate-policy/v1",
+    roles: [PROGRAM_ISSUER_ROLE],
+    audience,
+    maxCertificateMs: MAX_PROGRAM_CERTIFICATE_MS,
+  };
+}
+
+export const programCertificatePolicyPreimage = policy => programPolicyPreimage(policy);

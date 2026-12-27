@@ -1,0 +1,24 @@
+{
+  "schema": "galerina.governance-revocation.v1",
+  "imports": 0,
+  "exports": [
+    "governanceRevocationK3",
+    "governanceLifecycleK3",
+    "governanceManifestK3",
+    "governanceAuthorityK3"
+  ],
+  "artifacts": {
+    "src/governance_revocation.fungi": {
+      "bytes": 1839,
+      "sha256": "ead8cffb96fb920e280ed7cc674a4c4d0f8252e0b4995b56d88c9b84cf949b26"
+    },
+    "wasm/governance_revocation.wat": {
+      "bytes": 3405,
+      "sha256": "3d7a74f8a14f5a374eb4060c715d34e3c89cf747204c0c50404c4ad50ac160c1"
+    },
+    "wasm/governance_revocation.wasm": {
+      "bytes": 425,
+      "sha256": "652d75f7a30a3c6cbdab1237888cc093523add717a816d7a47db5495c871ef7c"
+    }
+  }
+}

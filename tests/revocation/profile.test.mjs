@@ -3,7 +3,7 @@
  *
  * The signing/admission gates key their strict behaviour on "is this production?". Resolving that
  * fail-OPEN (anything ≠ "production" ⇒ dev) lets a typo'd value silently disable enforcement. This
- * resolver is fail-SECURE: only unset/empty or an explicitly-recognized dev token relaxes to dev;
+ * resolver is fail-SECURE: only an explicitly-recognized dev token relaxes to dev;
  * a set-but-unrecognized value resolves to production. Mirrors core-config posture.ts.
  *
  * (Run by the governance test step; the package suite covers the end-to-end behaviour in
@@ -11,14 +11,35 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveSigningProfile, isProductionProfile, resolveSigningProfileWarned } from "../../governance/profile.mjs";
+import { resolveSigningProfile, isProductionProfile, resolveSigningProfileWarned, requiresRootSigningTrust } from "../../governance/profile.mjs";
 
-test("unset / empty / recognized dev tokens resolve to dev (zero-touch), not fail-secure", () => {
-  for (const v of [undefined, "", "  ", "dev", "DEV", "Development", "development", "test", "testing", "local"]) {
+test("unset / empty profiles require production trust by default", () => {
+  for (const v of [undefined, "", "  "]) {
     const r = resolveSigningProfile(v);
-    assert.equal(r.profile, "dev", `'${v}' should resolve to dev`);
-    assert.equal(r.failSecure, false, `'${v}' is a recognized/relaxed value, not a fail-secure default`);
+    // An explicitly passed undefined uses the environment default.
+    if (v === undefined) continue;
+    assert.equal(r.profile, "production");
+    assert.equal(isProductionProfile(v), true);
+  }
+  const saved = process.env.GALERINA_PROFILE;
+  try {
+    delete process.env.GALERINA_PROFILE;
+    assert.equal(resolveSigningProfile().profile, "production");
+    assert.equal(isProductionProfile(), true);
+    assert.equal(requiresRootSigningTrust(), true);
+  } finally {
+    if (saved === undefined) delete process.env.GALERINA_PROFILE;
+    else process.env.GALERINA_PROFILE = saved;
+  }
+});
+
+test("only explicitly recognized development and test tokens resolve to dev", () => {
+  for (const v of ["dev", "DEV", "develop", "Development", "development", "test", "testing", "local"]) {
+    const r = resolveSigningProfile(v);
+    assert.equal(r.profile, "dev");
+    assert.equal(r.failSecure, false);
     assert.equal(isProductionProfile(v), false);
+    assert.equal(requiresRootSigningTrust(v), false);
   }
 });
 

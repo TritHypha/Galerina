@@ -12,6 +12,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { installSignedRevocations } from "../../tests/support/signed-revocations.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -38,9 +39,15 @@ function makePkg(name, effectsClause) {
 }
 
 function build(dir) {
-  // cwd = ROOT so the dev signing key/env of the repo is used (same as real builds).
+  // Use an isolated project with an ephemeral signed revocation registry.
+  if (!existsSync(join(tmp, "governance"))) installSignedRevocations(tmp);
+  const env = { ...process.env };
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("GALERINA_SIGNING_") || ["GALERINA_PROFILE", "GALERINA_MANIFEST_PROFILE"].includes(name)) delete env[name];
+  }
+  env.GALERINA_PROFILE = "dev";
   return spawnSync("node", [join(ROOT, "galerina.mjs"), "build", "--package", dir],
-    { cwd: ROOT, encoding: "utf8", timeout: 120_000, shell: false });
+    { cwd: tmp, encoding: "utf8", timeout: 120_000, shell: false, env });
 }
 
 test("CG-4: lenient build of a production-violating package mints NO manifest (loudly)", () => {

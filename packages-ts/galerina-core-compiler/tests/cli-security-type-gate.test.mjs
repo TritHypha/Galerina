@@ -19,6 +19,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { spawnIsolatedCli } from "../../../tests/support/isolated-cli.mjs";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +37,7 @@ function fixture(name, src) {
   return p;
 }
 function cli(cmd, file, extra = []) {
-  const r = spawnSync(process.execPath, ["galerina.mjs", cmd, file, ...extra],
+  const r = spawnIsolatedCli(process.execPath, ["galerina.mjs", cmd, file, ...extra],
     { cwd: ROOT, encoding: "utf-8", timeout: 120000, env: { ...process.env } });
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }

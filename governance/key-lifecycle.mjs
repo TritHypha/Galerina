@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
-import { isKeyRevoked, assertRegistryTrustworthy } from "./revocation-registry.mjs";
+import { loadGovernanceRevocations } from "../packages/fungi/core/governance-revocation/host/index.mjs";
 
 const DEFAULT_STALE_DAYS = 90;
 const ENV_FILE = ".env.galerina-signing";
@@ -64,12 +64,13 @@ function keyAgeDays(rootDir, keyId, createdAt) {
  * Assess the signing-key state and return developer-facing diagnostics.
  * @returns {{ keyId:string|null, diagnostics:Array, fatal:boolean, action:"ok"|"auto-provision"|"fail-closed", ageDays?:number }}
  */
-export function assessSigningKey({ rootDir = ".", profile = "dev", staleDays = DEFAULT_STALE_DAYS } = {}) {
+export function assessSigningKey({ rootDir = ".", profile = "production", staleDays = DEFAULT_STALE_DAYS } = {}) {
   const diagnostics = [];
 
   // 1. The revocation registry must itself be trustworthy before we trust what it says.
+  let revocations;
   try {
-    assertRegistryTrustworthy(rootDir);
+    revocations = loadGovernanceRevocations(rootDir);
   } catch (e) {
     diagnostics.push(diag("FUNGI-KEY-010", "error",
       `Revocation registry is untrusted: ${e.message}`,
@@ -81,7 +82,7 @@ export function assessSigningKey({ rootDir = ".", profile = "dev", staleDays = D
   const env = readSigningEnv(rootDir);
   const keyId = env.GALERINA_SIGNING_KEY_ID || null;
   if (!keyId) {
-    if (profile === "production") {
+    if (profile !== "dev") {
       diagnostics.push(diag("FUNGI-KEY-001", "error",
         "No signing key found, and auto-provisioning is disabled in production.",
         "Provision the production signing key in your KMS/HSM and expose it as GALERINA_SIGNING_KEY_ID (private key via the keystore — never on disk or the command line). See #149."));
@@ -94,7 +95,14 @@ export function assessSigningKey({ rootDir = ".", profile = "dev", staleDays = D
   }
 
   // 3. Revoked? Never sign with a revoked key — fail closed.
-  if (isKeyRevoked(keyId, rootDir)) {
+  const revocation = revocations.verdict(keyId);
+  if (revocation !== 1 && revocation !== -1) {
+    diagnostics.push(diag("FUNGI-KEY-010", "error",
+      "Revocation status is unknown for the signing key.",
+      "Do NOT proceed — restore a valid signing key identifier."));
+    return { keyId, diagnostics, fatal: true, action: "fail-closed" };
+  }
+  if (revocation === -1) {
     diagnostics.push(diag("FUNGI-KEY-004", "error",
       `Signing key ${keyId} is REVOKED — refusing to use it.`,
       "Mint a fresh key (run `galerina keygen`, or let the next build auto-provision one). The revoked key must never sign again; see security/revocations/."));

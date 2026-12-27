@@ -44,7 +44,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KERNEL_DIST = join(ROOT, "packages-ts", "galerina-framework-app-kernel", "dist", "index.js");
 const TOWER_DIST = join(ROOT, "packages-ts", "galerina-tower-citizen", "dist", "index.js");
 const COMPILER_PACKAGE = join(ROOT, "packages-ts", "galerina-core-compiler", "package.json");
-const REVOCATION_GATE = join(ROOT, "governance", "revocation-registry.mjs");
+const REVOCATION_GATE = join(ROOT, "packages", "fungi", "core", "governance-revocation", "host", "index.mjs");
+// Only the isolated self-test can associate its own context with a temporary root.
+const selfTestRevocationRoots = new WeakMap();
 const DEFAULT_ROOT_KEY_ID = "21415420b447e219";
 const DEFAULT_ANCHOR_FILE = join(ROOT, "governance", "registry-delegation-f3172a48372bfb23-v2.json");
 const DEFAULT_FIRST_KEY_ID = "0da09262513e2a8d";
@@ -204,10 +206,11 @@ async function verifiersFor(bundle, role) {
   });
 }
 async function revocationGate(ctx) {
-  if (ctx.skipRevocation) return () => false;
+  if (ctx && ctx.skipRevocation !== undefined) refuse("revocation checks cannot be skipped.");
   const gate = await import(pathToFileURL(REVOCATION_GATE).href);
-  gate.assertRegistryTrustworthy(ROOT);
-  return (keyId) => gate.isKeyRevoked(keyId, ROOT);
+  const root = ctx && selfTestRevocationRoots.has(ctx) ? selfTestRevocationRoots.get(ctx) : ROOT;
+  const snapshot = gate.loadGovernanceRevocations(root);
+  return (keyId) => snapshot.isRevoked(keyId);
 }
 const governanceDir = (flags, ctx) => resolve(opt(flags, "--governance-dir", ctx.governanceDir ?? join(ROOT, "governance")));
 const nowMs = (flags, ctx) => {
@@ -399,17 +402,15 @@ export async function cmdSignPolicy(flags, ctx = {}) {
   if (need(flags, "--confirm-digest") !== digest) {
     refuse(`--confirm-digest does not equal the policy digest ${digest}; compare it with the draft-policy output before signing.`);
   }
-  if (!ctx.skipRevocation) {
-    const isRevoked = await revocationGate(ctx);
-    if (isRevoked(policy.rootKeyId)) refuse("the root key is revoked.");
-  }
+  const isRevoked = await revocationGate(ctx);
+  if (isRevoked(policy.rootKeyId)) refuse("the root key is revoked.");
   const priv = await readPrivate(resolve(need(flags, "--root-env")), policy.rootKeyId, "root");
   const signers = signersFor(priv, K.REGISTRY_ROTATION_POLICY_V1_CONTEXT);
   const signed = K.signRegistryRotationPolicy(policy, signers.ed, signers.ml);
   const dir = governanceDir(flags, ctx);
   const root = readPublicBundle(dir, policy.rootKeyId);
   K.verifyRegistryRotationPolicy(signed, {
-    expectedRootKeyId: policy.rootKeyId, at: policy.notBefore, isRevoked: () => false,
+    expectedRootKeyId: policy.rootKeyId, at: policy.notBefore, isRevoked: await revocationGate(ctx),
     verifyRootPolicy: await verifiersFor(root, "rotationPolicy"),
   });
   const out = resolve(need(flags, "--out"));
@@ -555,7 +556,18 @@ export async function selfTest(flags) {
   const gov = join(base, "governance");
   mkdirSync(gov);
   const keys = join(base, "keys");
-  const ctx = { skipRevocation: true, governanceDir: gov };
+  const ctx = { governanceDir: gov };
+  selfTestRevocationRoots.set(ctx, base);
+  const { signRegistryObject } = await import(pathToFileURL(join(ROOT, "governance", "revocation-registry.mjs")).href);
+  const revocationRoot = generateKeyPairSync("ed25519", {
+    publicKeyEncoding: { type: "spki", format: "pem" },
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  });
+  const revocationRootId = randomBytes(8).toString("hex");
+  writeNew(join(gov, "signing-key-" + revocationRootId + ".pub.pem"), revocationRoot.publicKey);
+  writeJsonNew(join(gov, "trust-anchor.json"), { schemaVersion: 1, registrySigningRootKeyId: revocationRootId });
+  writeJsonNew(join(gov, "revocations.json"), signRegistryObject(
+    { schemaVersion: 1, appendOnly: true, revoked: [] }, revocationRoot.privateKey, revocationRootId));
   const steps = [];
   const check = (name, ok) => { steps.push({ name, ok }); if (!ok) throw new Error(`SELF-TEST FAILED: ${name}`); };
   const expectRefusal = async (name, fn, pattern) => {
@@ -612,6 +624,18 @@ export async function selfTest(flags) {
   doc.notAfter = iso(Date.parse(doc.notAfter) + DAY);
   writeFileSync(tamperFile, JSON.stringify(doc, null, 2));
   await expectRefusal("verify-chain refuses a tampered delegation", () => cmdVerifyChain(f(["--now", iso(t2)]), ctx), /BAD_SIGNATURE/);
+  const selfTestRegistry = join(gov, "revocations.json");
+  const selfTestSigned = readFileSync(selfTestRegistry);
+  writeFileSync(selfTestRegistry, JSON.stringify(signRegistryObject(
+    { schemaVersion: 1, appendOnly: true, revoked: [{ keyId: root.keyId }] }, revocationRoot.privateKey, revocationRootId)));
+  await expectRefusal("verify-policy refuses a revoked root", async () => {
+    const result = await cmdVerifyPolicy(f(["--policy", signed.signedPolicy], ["--now", iso(now + DAY)]), ctx);
+    if (result.verdict !== "verified") throw new Error("revoked root refused");
+  }, /revok|REFUSED/i);
+  writeFileSync(selfTestRegistry, JSON.stringify({ schemaVersion: 1, appendOnly: true, revoked: [] }));
+  await expectRefusal("verify-policy refuses unsigned revocations", () =>
+    cmdVerifyPolicy(f(["--policy", signed.signedPolicy], ["--now", iso(now + DAY)]), ctx), /UNSIGNED|untrusted|not a pinned/i);
+  writeFileSync(selfTestRegistry, selfTestSigned);
   return { ok: true, tempDirectory: base, steps, note: flags.has("--cleanup") ? "Temp directory left in place; remove it yourself if wanted." : "Throwaway keys live only in the temp directory." };
 }
 

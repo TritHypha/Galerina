@@ -80,7 +80,7 @@ const DECIDER_PATH = join(
   "index.js",
 );
 const COMPILER_PACKAGE = join(ROOT, "packages-ts", "galerina-core-compiler", "package.json");
-const REVOCATION_GATE_PATH = join(ROOT, "governance", "revocation-registry.mjs");
+const REVOCATION_GATE_PATH = join(ROOT, "packages", "fungi", "core", "governance-revocation", "host", "index.mjs");
 
 const CERT_LEVELS = ["uncertified", "community", "verified", "certified", "enterprise", "regulated"];
 const RISK_RATINGS = ["low", "medium", "high", "critical"];
@@ -551,8 +551,8 @@ async function loadBuildAuthority(args, decider) {
   }
 
   const revocation = await import(pathToFileURL(REVOCATION_GATE_PATH).href);
-  revocation.assertRegistryTrustworthy(ROOT);
-  const isRevoked = (keyId) => revocation.isKeyRevoked(keyId, ROOT);
+  const snapshot = revocation.loadGovernanceRevocations(ROOT);
+  const isRevoked = (keyId) => snapshot.isRevoked(keyId);
   const rootMlOptions = delegationMlDsaOptions(decider);
   const manifestMlOptions = manifestMlDsaOptions(decider);
   const operationalKeyId = delegation?.operational?.keyId;
@@ -617,8 +617,8 @@ async function loadBuildAuthority(args, decider) {
 
 async function assertKeyNotRevoked(keyId) {
   const revocation = await import(pathToFileURL(REVOCATION_GATE_PATH).href);
-  revocation.assertRegistryTrustworthy(ROOT);
-  if (revocation.isKeyRevoked(keyId, ROOT)) {
+  const snapshot = revocation.loadGovernanceRevocations(ROOT);
+  if (snapshot.isRevoked(keyId)) {
     throw new Error(`REFUSED: registry authority keyId '${keyId}' is revoked.`);
   }
 }

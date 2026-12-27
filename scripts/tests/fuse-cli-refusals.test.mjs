@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
+import { installSignedRevocations } from "../../tests/support/signed-revocations.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const CLI = join(ROOT, "galerina.mjs");
@@ -22,7 +23,7 @@ function runFuse(cwd, env = {}) {
     {
       cwd,
       encoding: "utf8",
-      env: { ...process.env, ...env },
+      env: { ...process.env, GALERINA_PROFILE: "dev", ...env },
       shell: false,
       timeout: 120_000,
     },
@@ -36,8 +37,13 @@ function output(result) {
 test("fuse CLI refuses an untrustworthy revocation registry at the real boundary", () => {
   const cwd = mkdtempSync(join(tmpdir(), "galerina-fuse-revocation-"));
   try {
+    const absent = runFuse(cwd);
+    assert.equal(absent.status, 1, `an absent registry must refuse to fuse in dev: ${output(absent)}`);
+    assert.match(output(absent), /FUNGI-FUSE-REVOCATION-UNTRUSTED/);
+
+    installSignedRevocations(cwd);
     const control = runFuse(cwd);
-    assert.equal(control.status, 0, `the absent-registry control must fuse in dev: ${output(control)}`);
+    assert.equal(control.status, 0, `the signed-registry control must fuse in dev: ${output(control)}`);
 
     const governance = join(cwd, "governance");
     mkdirSync(governance, { recursive: true });
@@ -64,6 +70,7 @@ test("fuse CLI refuses an untrustworthy revocation registry at the real boundary
 test("fuse CLI refuses when its hybrid verifier implementation is unavailable", () => {
   const cwd = mkdtempSync(join(tmpdir(), "galerina-fuse-verifier-"));
   try {
+    installSignedRevocations(cwd);
     const control = runFuse(cwd);
     assert.equal(control.status, 0, `the available-verifier control must fuse: ${output(control)}`);
 

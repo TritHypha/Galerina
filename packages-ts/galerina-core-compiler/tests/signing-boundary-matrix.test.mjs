@@ -33,6 +33,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
 
 const COMPILER_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");        // .../galerina-core-compiler
 const REPO_ROOT = join(COMPILER_ROOT, "..", "..");                               // repo root (holds galerina.mjs)
@@ -121,6 +122,7 @@ const VIOLATING = [
 function stage(label, src) {
   const dir = join(tmpRoot, label + "-" + Math.random().toString(36).slice(2, 8));
   mkdirSync(dir, { recursive: true });
+  installSignedRevocations(dir);
   // W4 versioning: every on-disk .fungi artifact carries the header — including
   // test-authored ones (stamped here so every matrix fixture clears the version gate
   // and still exercises its NAMED checker, not FUNGI-SYNTAX-015).
@@ -142,11 +144,10 @@ function buildInternal(dir, extraArgs = []) {
 }
 
 /** Bundled CLI accepts a bare file path; cwd = the isolated dir so its dev key + build/
- *  land there. Default (dev) profile → auto-provisions a signing key, no seeding needed. */
+ *  land there. Explicit test profile → auto-provisions a signing key, no seeding needed. */
 function buildBundled(dir) {
-  // Scrub any inherited production profile so auto-provisioning stays enabled.
-  const env = { ...process.env };
-  delete env.GALERINA_PROFILE;
+  // Explicitly select the test-only development profile.
+  const env = { ...process.env, GALERINA_PROFILE: "dev" };
   return spawnSync(process.execPath, [BUNDLED_CLI, "build", "case.fungi"],
     { cwd: dir, encoding: "utf8", timeout: PER_BUILD_MS, shell: false, env });
 }

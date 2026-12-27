@@ -16,6 +16,7 @@ import { test } from "node:test";
 
 import { decodeCBOR, encodeCBOR } from "../dist/manifest-generator.js";
 import { signRegistryObject } from "../../../governance/revocation-registry.mjs";
+import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
@@ -54,9 +55,12 @@ function run(args, env, cwd, nodeArgs = []) {
       delete childEnv[name];
     }
   }
+  const hardwareArgs = args[0] === "run"
+    ? ["--experimental-test-module-mocks", "--import", pathToFileURL(join(REPO, "tests", "support", "hardware-cli-preload.mjs")).href]
+    : [];
   return spawnSync(
     process.execPath,
-    [...nodeArgs, CLI, ...args],
+    [...hardwareArgs, ...nodeArgs, CLI, ...args],
     {
       cwd,
       encoding: "utf8",
@@ -77,6 +81,7 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
     const keygen = run(["keygen"], {}, cwd);
     assert.equal(keygen.status, 0, output(keygen));
     writeFileSync(join(cwd, "answer.fungi"), SOURCE);
+    installSignedRevocations(cwd);
 
     const build = run(["build", "answer.fungi"], {}, cwd);
     assert.equal(build.status, 0, output(build));
@@ -121,6 +126,18 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
     assert.equal(runControl.stdout.trim().split(/\r?\n/).at(-1), "42");
     assert.equal(readFileSync(invocationMarker, "utf8"), "entered");
 
+    await t.test("unknown or denied hardware evidence still refuses execution", () => {
+      for (const scenario of ["unknown", "deny"]) {
+        const refused = run(
+          ["run", "answer.fungi", "--invoke", "answer"],
+          { GALERINA_PROFILE: "production", GALERINA_TEST_HARDWARE: scenario },
+          cwd,
+        );
+        assert.equal(refused.status, 2, output(refused));
+        assert.match(output(refused), /passive hardware ALLOW evidence/);
+      }
+    });
+
     await t.test("separate pinned registry signer permits an empty revocation snapshot", () => {
       const registrySigner = generateKeyPairSync("ed25519");
       let registryKeyId = randomBytes(8).toString("hex");
@@ -132,9 +149,19 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
       writeFileSync(pinPath, JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: registryKeyId }));
       writeFileSync(registryPath, JSON.stringify(emptyRegistry));
 
-      const separateRootControl = run(
+      // A separate registry root validates the revocation snapshot, but does not
+      // by itself authorize this program signer for production.
+      const separateRootProduction = run(
         ["run", "answer.fungi", "--invoke", "answer"],
         { GALERINA_PROFILE: "production" },
+        cwd,
+      );
+      assert.equal(separateRootProduction.status, 1, output(separateRootProduction));
+      assert.match(output(separateRootProduction), /FUNGI-MANIFEST-DEVELOPMENT-KEY/);
+
+      const separateRootControl = run(
+        ["run", "answer.fungi", "--invoke", "answer"],
+        { GALERINA_PROFILE: "dev" },
         cwd,
       );
       assert.equal(separateRootControl.status, 0, output(separateRootControl));

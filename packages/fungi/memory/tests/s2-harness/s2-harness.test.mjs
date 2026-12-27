@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../../../../../tests/support/isolated-cli.mjs";
 import { spawnTestHardware } from "../_harness/test-hardware-run.mjs";
 // S2 red tests (closure path X-H1, X-N1). Written before the fix; they must fail on base 1284a28d.
 import { test } from "node:test";
@@ -73,7 +74,7 @@ function program(dir) {
 }
 
 function run(file, args) {
-  const r = spawnTestHardware([GALERINA, "run", file, "--invoke", "addTwo", ...args.map(String)], { encoding: "utf8", cwd: REPO });
+  const r = spawnIsolatedCli(process.execPath, [GALERINA, "run", file, "--invoke", "addTwo", ...args.map(String)], { encoding: "utf8", cwd: REPO });
   return { status: r.status, stdout: r.stdout || "", text: (r.stdout || "") + (r.stderr || "") };
 }
 

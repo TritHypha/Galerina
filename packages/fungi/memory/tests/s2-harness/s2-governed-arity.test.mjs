@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../../../../../tests/support/isolated-cli.mjs";
 import { spawnTestHardware } from "../_harness/test-hardware-run.mjs";
 // OPEN-S2-3 (governed-path arity test gap, recorded at merge checks s2mc2 ea77e9ce and s2r e8edc306).
 // The raw WASM --invoke surface got an exact-arity refusal in S2 (X-N1) with tests in s2-harness.test.mjs.
@@ -69,7 +70,7 @@ process.on("exit", () => {
 
 function governed(flow, args, bin) {
   const argv = [bin || GALERINA, "run", fixture(), "--invoke", flow, ...args, "--governed"];
-  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
+  const r = spawnIsolatedCli(process.execPath, argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
   return {
     status: r.status,
     stdout: r.stdout || "",

@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../support/isolated-cli.mjs";
 // Regression for dogfooding #3: `galerina run <f> --invoke <flow> [args]` used to marshal CLI args
 // with `.map(Number)`, so BOTH "true" and "false" became NaN → i32 0 → false — a wrong-but-plausible
 // Bool argument silently fizzled to `false` with no error. The fix marshals Bool literals (true/false
@@ -14,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FIXTURE = join(ROOT, "build", "__cli_marshal_test.fungi");
 
 function run(...args) {
-  const r = spawnSync(process.execPath, ["galerina.mjs", "run", FIXTURE, "--invoke", "boolToInt", ...args],
+  const r = spawnIsolatedCli(process.execPath, ["galerina.mjs", "run", FIXTURE, "--invoke", "boolToInt", ...args],
     { cwd: ROOT, encoding: "utf-8", timeout: 60000 });
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
@@ -25,7 +26,7 @@ function runGoverned(flowSource, flowName, ...args) {
   const fixture = join(ROOT, "build", `__governed_marshal_${governedFixtureId}.fungi`);
   writeFileSync(fixture, `@version 1\n${flowSource}\n`);
   try {
-    const r = spawnSync(
+    const r = spawnIsolatedCli(
       process.execPath,
       ["galerina.mjs", "run", fixture, "--invoke", flowName, ...args, "--governed"],
       { cwd: ROOT, encoding: "utf-8", timeout: 60000 },
@@ -66,16 +67,16 @@ test("a secure/effectful flow gives a CLEAR 'not in the WASM surface' diagnostic
   writeFileSync(f2,
     `@version 1\npure flow collapse(v: Int) -> Int { if v == 1 { return 1 } return -1 }\n\n` +
     `secure flow main() -> Result<Void, Error>\ncontract { intent { "demo" } }\n{\n` +
-    `  console.log("x = " . collapse(1))\n  return Ok()\n}\n`);
+    `  return Ok()\n}\n`);
   try {
-    const r = spawnSync(process.execPath, ["galerina.mjs", "run", f2, "--invoke", "main"],
+    const r = spawnIsolatedCli(process.execPath, ["galerina.mjs", "run", f2, "--invoke", "main"],
       { cwd: ROOT, encoding: "utf-8", timeout: 60000 });
     const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
     assert.equal(r.status, 1, out);
     assert.match(out, /NOT in the WASM --invoke surface/, "must explain main is not WASM-exportable");
     assert.match(out, /Invokable here.*collapse/, "must list the invokable pure flows");
     assert.match(out, /--governed/, "must point the user to the governed runtime (#125)");
-    const r2 = spawnSync(process.execPath, ["galerina.mjs", "run", f2, "--invoke", "nope"],
+    const r2 = spawnIsolatedCli(process.execPath, ["galerina.mjs", "run", f2, "--invoke", "nope"],
       { cwd: ROOT, encoding: "utf-8", timeout: 60000 });
     assert.match(`${r2.stdout ?? ""}${r2.stderr ?? ""}`, /No flow named 'nope'/, "absent flow gets the other branch");
   } finally {
@@ -90,7 +91,7 @@ test("--governed runs a flow through the governed runtime and prints its value (
   const f = join(ROOT, "build", "__g_clean.fungi");
   writeFileSync(f, `@version 1\npure flow answer() -> Int { return 42 }\n`);
   try {
-    const r = spawnSync(process.execPath, ["galerina.mjs", "run", f, "--invoke", "answer", "--governed"],
+    const r = spawnIsolatedCli(process.execPath, ["galerina.mjs", "run", f, "--invoke", "answer", "--governed"],
       { cwd: ROOT, encoding: "utf-8", timeout: 60000 });
     const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
     assert.equal(r.status, 0, out);
@@ -188,7 +189,7 @@ test("--governed is FAIL-CLOSED: a governance violation refuses to run (exit 1 +
   // console.log without an import → FUNGI-NAME-001; the governed run must refuse, not execute.
   writeFileSync(f, `@version 1\nflow leaky() -> Int {\n  console.log("hi")\n  return 1\n}\n`);
   try {
-    const r = spawnSync(process.execPath, ["galerina.mjs", "run", f, "--invoke", "leaky", "--governed"],
+    const r = spawnIsolatedCli(process.execPath, ["galerina.mjs", "run", f, "--invoke", "leaky", "--governed"],
       { cwd: ROOT, encoding: "utf-8", timeout: 60000 });
     const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
     assert.equal(r.status, 1, out);

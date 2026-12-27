@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { spawnSync } from "node:child_process";
+import { spawnIsolatedCli } from "../../../tests/support/isolated-cli.mjs";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +11,7 @@ const BUILD = join(ROOT, "build");
 const SOURCE = join(BUILD, "__event_gate.fungi");
 
 function cli(command) {
-  return spawnSync(process.execPath, ["galerina.mjs", command, SOURCE], {
+  return spawnIsolatedCli(process.execPath, ["galerina.mjs", command, SOURCE], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 120000,

@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../../../../../tests/support/isolated-cli.mjs";
 // MEM-R27 (gap 4.6/H13): end-to-end pins for `galerina run <file> --invoke <flow> [args]`.
 // The raw WASM path now marshals each argument by the flow's declared parameter type:
 // Int = canonical decimal inside i32, Bool = true/false, Float = plain finite decimal, any
@@ -32,7 +33,7 @@ process.on("exit", () => {
 });
 
 function invoke(flow, args, bin = GALERINA) {
-  const r = spawnSync(process.execPath, [bin, "run", FIXTURE, "--invoke", flow, ...args],
+  const r = spawnIsolatedCli(process.execPath, [bin, "run", FIXTURE, "--invoke", flow, ...args],
     { cwd: REPO, encoding: "utf8", timeout: 120000 });
   const text = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   const m = (r.stdout ?? "").match(/(-?\d+(?:\.\d+)?)\s*$/);

@@ -73,19 +73,15 @@ export function collectFungiFiles(root) {
   return out;
 }
 
+async function cliGovernanceRoot() {
+  const { delegatedGovernanceRoot } = await import("./packages/fungi/core/governance-revocation/host/program-signing.mjs");
+  return delegatedGovernanceRoot(".");
+}
+
 async function productionOrDevRevocation(rootDir = ".") {
-  const { resolveSigningProfileWarned } = await import("./governance/profile.mjs");
-  const {
-    isKeyRevoked,
-    assertRegistryTrustworthy,
-    loadTrustedRevocationSnapshot,
-  } = await import("./governance/revocation-registry.mjs");
-  if (resolveSigningProfileWarned().profile === "production") {
-    const snapshot = loadTrustedRevocationSnapshot(rootDir);
-    return (keyId) => snapshot.isRevoked(keyId);
-  }
-  assertRegistryTrustworthy(rootDir);
-  return (keyId) => isKeyRevoked(keyId, rootDir);
+  const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+  const snapshot = loadGovernanceRevocations(rootDir);
+  return (keyId) => snapshot.isRevoked(keyId);
 }
 
 // ── Repo-relative source paths in COMMITTED artifacts (no-absolute-local-paths) ──
@@ -330,6 +326,7 @@ Commands:
   galerina run <file.fungi> --invoke <flow> --governed    run ANY flow through the GOVERNED runtime (#125): contract
                                                        enforcer + fail-closed capability host (only declared effects)
                                                        + audit. Required for secure/effectful flows; fail-closed.
+  galerina run <file.fungi> --signed-artifact [--invoke <flow>]   run only the existing signed artifact; never rebuild
   galerina build <file.fungi>                             compile → build/<name>.wasm + .wat + .lmanifest
   galerina build --package <dir>                        compile a package's /src → governed .wasm in <dir>/dist/ (fusable, emits .fuse.json)
   galerina build --package <dir> --no-refresh           ...without refreshing the //fungi: dependency metadata (reproducible CI)
@@ -414,7 +411,9 @@ Baseline comparison (governance-cost):
     const devDeploy = rest.includes("--dev");
     if (devDeploy && !rest.includes("--force-dev")) {
       const { resolveSigningProfile } = await import("./governance/profile.mjs");
-      if (resolveSigningProfile(process.env.GALERINA_PROFILE).profile === "production") {
+      // --dev is itself an explicit choice when no profile is configured.
+      const configured = String(process.env.GALERINA_PROFILE ?? "").trim();
+      if (configured !== "" && resolveSigningProfile(process.env.GALERINA_PROFILE).profile === "production") {
         console.error("❌ Refusing --dev: the environment set GALERINA_PROFILE=production. A dev deploy would sign with a throwaway key and skip the production admission gate. Pass --force-dev to override (you are deliberately deploying unsigned).");
         process.exit(2);
       }
@@ -453,7 +452,8 @@ Baseline comparison (governance-cost):
 
     // Run every step under the deploy profile so build signs and verify enforces (or stays lenient in --dev).
     const stepEnv = { ...process.env, GALERINA_PROFILE: deployProfile };
-    const self = "galerina.mjs";
+    // Always dispatch to this CLI, including when the project is outside the installation.
+    const self = fileURLToPath(import.meta.url);
     // argv arrays — NOT shell strings. spawnSync(shell:false) passes each arg verbatim,
     // so path contents can never be interpreted as shell syntax.
     const steps = [
@@ -467,7 +467,18 @@ Baseline comparison (governance-cost):
 
     for (const step of steps) {
       process.stdout.write(`  ⏳ ${step.name}...`);
-      const r = spawnSync(process.execPath, step.argv, { cwd: process.cwd(), encoding: "utf-8", timeout: 60000, shell: false, env: stepEnv });
+      // Preserve module preloads across deploy steps, as automatic source runs do.
+      const loaderArgs = [];
+      for (let i = 0; i < process.execArgv.length; i++) {
+        const arg = process.execArgv[i];
+        if (arg === "--import") {
+          loaderArgs.push(arg);
+          if (i + 1 < process.execArgv.length) loaderArgs.push(process.execArgv[++i]);
+        } else if (arg === "--experimental-test-module-mocks" || arg.startsWith("--import=") || arg.startsWith("--disable-warning=")) {
+          loaderArgs.push(arg);
+        }
+      }
+      const r = spawnSync(process.execPath, [...loaderArgs, ...step.argv], { cwd: process.cwd(), encoding: "utf-8", timeout: 60000, shell: false, env: stepEnv });
       if (r.status !== 0) {
         console.log(`  ❌ ${step.name} FAILED`);
         console.error((r.stderr || r.stdout || r.error?.message || "").toString());
@@ -920,7 +931,16 @@ Baseline comparison (governance-cost):
     }
     if (sub === "sign" && rest[1] && rest[2]) {
       const manifest = JSON.parse(readFileSync(rest[1], "utf8"));
-      const privateKeyPem = readFileSync(rest[2], "utf8");
+      let privateKeyPem;
+      try {
+        const { loadGovernanceRevocations, checkBridgePublicKey, publicKeyFromPrivatePem } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+        loadGovernanceRevocations(".");
+        privateKeyPem = readFileSync(rest[2], "utf8");
+        checkBridgePublicKey(".", publicKeyFromPrivatePem(privateKeyPem));
+      } catch (e) {
+        console.error(`❌ bridge-attest sign: revocation check refused (${e.message}) — refusing (fail-closed)`);
+        process.exit(1);
+      }
       const attestation = tc.signManifest(manifest, privateKeyPem);
       console.log(JSON.stringify(attestation, null, 2));
       process.exit(0);
@@ -941,20 +961,17 @@ Baseline comparison (governance-cost):
         }
       }
       const policy = { requireSigned: true, publicKeyPem };
-      // Revocation (fail-closed): when a signer keyId is given, refuse a revoked signer.
-      // An untrustworthy/tampered revocation registry fails the whole verify closed.
-      if (signerKeyId) {
-        try {
-          const { isKeyRevoked, assertRegistryTrustworthy } = await import("./governance/revocation-registry.mjs");
-          assertRegistryTrustworthy("."); // throws if the registry is unsigned-under-pin / signed by a revoked key
-          policy.signerKeyId = signerKeyId;
-          policy.revocationCheck = (k) => isKeyRevoked(k, ".");
-        } catch (e) {
-          console.error(`❌ bridge-attest verify: revocation registry untrusted (${e.message}) — refusing (fail-closed)`);
-          process.exit(1);
-        }
-      } else {
-        console.warn("⚠  no --keyid given: signature verified, but REVOCATION was NOT checked");
+      // Every verification checks a pinned, signed revocation snapshot and binds
+      // the key ID to the supplied public key. Omitting --keyid never skips this.
+      try {
+        if (rest.filter((arg) => arg === "--keyid").length > 1) throw new Error("duplicate --keyid");
+        const { checkBridgePublicKey } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+        const checked = checkBridgePublicKey(".", publicKeyPem, signerKeyId);
+        policy.signerKeyId = checked.keyId;
+        policy.revocationCheck = (k) => checked.gate.isRevoked(k);
+      } catch (e) {
+        console.error(`❌ bridge-attest verify: revocation registry untrusted or signer refused (${e.message}) — refusing (fail-closed)`);
+        process.exit(1);
       }
       const result = tc.verifyAttestation(attestation, policy);
       if (result.ok) {
@@ -1226,7 +1243,7 @@ Baseline comparison (governance-cost):
     if (dirs.length === 0) { console.error("Error: galerina fuse needs one or more package directories"); process.exit(1); }
     // RD-0234b Class B(ii): the production posture is fail-secure and OVERRIDES --allow-unsigned.
     // Admitting an unsigned package into a production fuse would defeat signed-admission entirely, so the
-    // flag is REFUSED (not silently ignored) under GALERINA_PROFILE=production; dev/unset still honours it.
+    // flag is REFUSED (not silently ignored) unless GALERINA_PROFILE explicitly selects development or test.
     // (Previously the posture-derived requireSignature override was dead code — an unsigned package was
     // admitted even under the production profile.)
     if (allowUnsigned) {
@@ -1244,17 +1261,12 @@ Baseline comparison (governance-cost):
       // REVOKED key (the revoked key's public key is shipped in-repo). Inject a registry-backed check;
       // an untrustworthy/tampered revocation registry fails the whole fuse closed.
       try {
-        const { isKeyRevoked, assertRegistryTrustworthy, loadTrustedRevocationSnapshot } = await import("./governance/revocation-registry.mjs");
+        const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
         const { resolveSigningProfileWarned } = await import("./governance/profile.mjs");
         const productionFuse = resolveSigningProfileWarned().profile === "production";
-        if (productionFuse) {
-          const snapshot = loadTrustedRevocationSnapshot(".");
-          opts.requireSignature = true;
-          opts.revocationCheck = (keyId) => snapshot.isRevoked(keyId);
-        } else {
-          assertRegistryTrustworthy("."); // throws if the registry is unsigned-under-pin / signed by a revoked key
-          opts.revocationCheck = (keyId) => isKeyRevoked(keyId, ".");
-        }
+        const snapshot = loadGovernanceRevocations(".");
+        if (productionFuse) opts.requireSignature = true;
+        opts.revocationCheck = (keyId) => snapshot.isRevoked(keyId);
       } catch (e) {
         console.error(`❌ FUNGI-FUSE-REVOCATION-UNTRUSTED: ${e.message} — refusing to fuse (fail-closed)`);
         process.exit(1);
@@ -1904,6 +1916,16 @@ Baseline comparison (governance-cost):
           console.warn(`   ⚠️  Could not read .lmanifest.json: ${err.message}`);
         }
       }
+      const governanceAdmission = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+      const verifyProgram = await import("./packages/fungi/core/governance-revocation/host/program-signing.mjs");
+      const verifyRoot = verifyProgram.delegatedGovernanceRoot(".");
+      try {
+        governanceAdmission.loadGovernanceRevocations(verifyRoot);
+      } catch (revErr) {
+        console.error(`❌ FUNGI-REVOCATION-REGISTRY: revocation registry untrustworthy — fail-closed (cannot confirm key is not revoked): ${revErr.message}`);
+        process.exit(1);
+      }
+      let verifiedSignature = false;
       const { selectManifestAuthSubject } = await import("./governance/manifest-subject-auth.mjs");
       const subject = selectManifestAuthSubject(manifest, jsonSidecar);
       if (subject.refuse) {
@@ -1911,11 +1933,8 @@ Baseline comparison (governance-cost):
         process.exit(1);
       }
       if (subject.unsigned) {
-        if (requireSigned) {
-          console.error(`❌ FUNGI-MANIFEST-UNSIGNED: checked CBOR subject is unsigned but GALERINA_PROFILE=production requires a signature — fail-closed. Run: galerina keygen && galerina build`);
-          process.exit(1);
-        }
-        console.log(`   ℹ️  Checked CBOR manifest is unsigned. Run: galerina keygen && galerina build`);
+        console.error(`❌ FUNGI-MANIFEST-UNSIGNED: checked CBOR subject is unsigned; every profile requires a signature — fail-closed. Run: galerina keygen && galerina build`);
+        process.exit(1);
       } else {
           const sig = subject.sig;
           const signedBody = subject.body;
@@ -1928,19 +1947,32 @@ Baseline comparison (governance-cost):
             // Adv-1 #2). This mirrors the shipped verifyGovernanceSignature v2-refusal at proof-graph.ts:763.
             const isHybridSig = sig.sigAlgorithm === "fungi.gov.sig.v2" || sig.algorithm === "Ed25519+ML-DSA-65"
               || (typeof sig.signature === "string" && sig.signature.includes("|"));
-            if (isHybridSig) {
+            if (verifyProgram.isEphemeralSignature(sig)) {
+              console.error(requireSigned
+                ? "❌ FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development signature is not trusted in production — fail-closed."
+                : "❌ FUNGI-MANIFEST-EPHEMERAL: this development signature was valid only for the run that created it — fail-closed.");
+              process.exit(1);
+            } else if (verifyProgram.isDelegatedSignature(sig)) {
+              try {
+                const { manifestSigningInput } = await import(
+                  new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
+                );
+                verifyProgram.verifyDelegatedManifest(verifyRoot, manifest, { production: requireSigned, signingInput: manifestSigningInput });
+                console.log("   🔐 Delegated program certificate and signature verified (keyId: " + sig.keyId.slice(0, 8) + "...)");
+              } catch (err) {
+                console.error("❌ FUNGI-MANIFEST-DELEGATION: " + err.message + " — fail-closed.");
+                process.exit(1);
+              }
+            } else if (isHybridSig) {
               if (!sig.keyId || !sig.signature || !sig.bodyHash || sig.sigAlgorithm !== "fungi.gov.sig.v2" || !sig.signature.includes("|")) {
                 console.error(`❌ FUNGI-MANIFEST-PQ-REQUIRED: incomplete/inconsistent or non-both-half hybrid (v2) signature — fail-closed (no PQ downgrade).`);
                 process.exit(1);
               }
               try {
                 // Revocation pre-check (same registry gate as the classical path).
-                const reg = await import("./governance/revocation-registry.mjs");
-                const trust = reg.assertRegistryTrustworthy(".");
-                if (trust.present && !trust.signed) {
-                  console.warn(`   ⚠️  FUNGI-REVOCATION-UNSIGNED: governance/revocations.json is not signed (tamperable) — run: node governance/sign-revocations.mjs`);
-                }
-                if (reg.isKeyRevoked(sig.keyId)) {
+                const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+                const reg = loadGovernanceRevocations(".");
+                if (reg.isRevoked(sig.keyId)) {
                   console.error(`❌ FUNGI-MANIFEST-REVOKED-KEY: manifest signed by REVOKED key ${sig.keyId} — fail-closed (Deny).`);
                   process.exit(1);
                 }
@@ -1992,12 +2024,9 @@ Baseline comparison (governance-cost):
               // without re-signing) or unreadable; warn (but still enforce) while
               // it is unsigned.
               try {
-                const reg = await import("./governance/revocation-registry.mjs");
-                const trust = reg.assertRegistryTrustworthy("."); // throws on tamper / revoked signer
-                if (trust.present && !trust.signed) {
-                  console.warn(`   ⚠️  FUNGI-REVOCATION-UNSIGNED: governance/revocations.json is not signed (tamperable) — run: node governance/sign-revocations.mjs`);
-                }
-                if (reg.isKeyRevoked(sig.keyId)) {
+                const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+                const reg = loadGovernanceRevocations(".");
+                if (reg.isRevoked(sig.keyId)) {
                   console.error(`❌ FUNGI-MANIFEST-REVOKED-KEY: manifest signed by REVOKED key ${sig.keyId} — fail-closed (Deny). See security/revocations/REV-2026-06.md`);
                   process.exit(1);
                 }
@@ -2045,16 +2074,29 @@ Baseline comparison (governance-cost):
                 process.exit(1);
               }
             } else {
-              // Signature object present but INCOMPLETE (missing algorithm/keyId/signature) — can't even
-              // attempt verification. Treat as unsigned: fail-closed under production, warn in dev.
-              if (requireSigned) {
-                console.error(`❌ FUNGI-MANIFEST-UNSIGNED: signature object is incomplete (missing algorithm/keyId/signature) but GALERINA_PROFILE=production requires a valid signature — fail-closed.`);
-                process.exit(1);
-              }
-              console.warn(`   ⚠️  Manifest signature object is incomplete — treated as unsigned.`);
+              // Signature object present but INCOMPLETE — fail closed in every profile.
+              console.error(`❌ FUNGI-MANIFEST-UNSIGNED: signature object is incomplete (missing algorithm/keyId/signature); every profile requires a valid signature — fail-closed.`);
+              process.exit(1);
             }
+            try {
+              if (!verifyProgram.isDelegatedSignature(sig)) {
+                governanceAdmission.assertManifestSigner(verifyRoot, sig.keyId);
+                await verifyProgram.assertManifestAuthority(verifyRoot, sig.keyId, requireSigned);
+              }
+            } catch (signerErr) {
+              console.error("❌ FUNGI-MANIFEST-REVOKED-KEY: manifest signer refused — fail-closed (Deny): " + signerErr.message);
+              process.exit(1);
+            }
+            verifiedSignature = true;
       }
 
+      const verifiedManifestSignature = subject.sig;
+      const manifestSigned = verifiedManifestSignature && verifiedManifestSignature.algorithm
+        && verifiedManifestSignature.keyId && verifiedManifestSignature.signature ? 1 : 0;
+      if (governanceAdmission.manifestAdmissionVerdict(1, manifestSigned, 1, verifiedSignature ? 1 : 0) !== 1) {
+        console.error("❌ FUNGI-MANIFEST-UNSIGNED: manifest admission did not verify a signed manifest — fail-closed.");
+        process.exit(1);
+      }
       console.log(`✅ ${fungiFile}: manifest verified`);
       console.log(`   Source hash:         ${actualHash.slice(0, 30)}...`);
       console.log(`   CBOR size:           ${manifestBytes.length}B (canonical ✅)`);
@@ -2075,12 +2117,133 @@ Baseline comparison (governance-cost):
   }
 
   // ── Admission gate check for run command ─────────────────────────────────
-  // Before executing, verify the source matches its manifest (if one exists).
+  // Before executing, require a signed manifest matching the source.
   // This is the Stage A equivalent of the DSS.wasm admission check in Phase 5.
   if (command === "run") {
     const name = basename(fungiFile, ".fungi");
     const manifestPath = `build/${name}.lmanifest`;
-    if (existsSync(manifestPath)) {
+    let manifestPresent = false;
+    try {
+      const st = lstatSync(manifestPath);
+      manifestPresent = st.isFile() && !st.isSymbolicLink();
+    } catch {
+      manifestPresent = false;
+    }
+    const runAdmission = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+    const runProgram = await import("./packages/fungi/core/governance-revocation/host/program-signing.mjs");
+    const runRoot = runProgram.delegatedGovernanceRoot(".");
+    let absentManifest = false;
+    try { lstatSync(manifestPath); }
+    catch (e) { absentManifest = e.code === "ENOENT"; }
+
+    // Direct source runs may rebuild an authentic manifest when the source changed.
+    // An explicitly selected signed artifact is only verified and never rebuilt.
+    const explicitSignedArtifact = rest.includes("--signed-artifact");
+    const directSource = typeof fungiFile === "string" && fungiFile.endsWith(".fungi") && !explicitSignedArtifact;
+    let rebuildForRun = absentManifest && !explicitSignedArtifact;
+    let ephemeralSession = null;
+    if (manifestPresent && directSource) {
+      let previous;
+      try {
+        const { decodeCBOR } = await import(
+          new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
+        );
+        previous = decodeCBOR(new Uint8Array(readFileSync(manifestPath))).value;
+      } catch {
+        previous = undefined; // The admission gate below refuses unreadable manifests.
+      }
+      if (previous && typeof previous === "object") {
+        const currentHash = "sha256:" + createHash("sha256").update(source, "utf8").digest("hex");
+        const previousSig = previous.governanceSignature;
+        const ephemeral = runProgram.isEphemeralSignature(previousSig);
+        const changed = previous.sourceHash !== currentHash;
+        const expired = !changed && runProgram.delegatedManifestExpired(runRoot, previous);
+        if (changed || ephemeral || expired) {
+          try {
+            const { resolveSigningProfile } = await import("./governance/profile.mjs");
+            const production = resolveSigningProfile().profile === "production";
+            const { manifestSigningInput, manifestSigCanon } = await import(
+              new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
+            );
+            if (runProgram.isDelegatedSignature(previousSig) && !runProgram.hasProgramDelegation(runRoot)) {
+              throw new Error("FUNGI-MANIFEST-DELEGATION: previous program delegation is missing; refusing a development fallback");
+            }
+            await runProgram.verifyPreviousSourceManifest(runRoot, previous, { production, signingInput: manifestSigningInput, manifestSigCanon });
+            rebuildForRun = true;
+          } catch (e) {
+            console.error("❌ FUNGI-MANIFEST-INVALID: existing manifest refused; automatic rebuild will not replace it — fail-closed: " + e.message);
+            process.exit(1);
+          }
+        }
+      }
+    }
+    if (rebuildForRun) {
+      let signingMode;
+      try {
+        runAdmission.loadGovernanceRevocations(runRoot);
+        signingMode = runProgram.automaticSigningMode(".");
+        const { resolveSigningProfile } = await import("./governance/profile.mjs");
+        if (signingMode === "ephemeral" && resolveSigningProfile().profile === "production") {
+          throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: automatic signing requires a delegated program certificate service unless GALERINA_PROFILE explicitly selects development or test");
+        }
+        if (signingMode === "delegated") {
+          const { createProgramCertificateAuthority } = await import("./packages/fungi/core/generic-hardware-evidence/host/certificates.mjs");
+          const status = createProgramCertificateAuthority({ root: runRoot }).status();
+          if (status.verdict !== 1) throw new Error("program certificate delegation refused: " + status.reason);
+        }
+      } catch (e) {
+        console.error("❌ FUNGI-MANIFEST-INVALID: could not complete the required revocation admission — fail-closed: " + e.message);
+        process.exit(1);
+      }
+      console.error("   Building and signing " + fungiFile + " automatically before running.");
+      const buildArgs = [...process.argv.slice(2)];
+      const runIndex = buildArgs.indexOf("run");
+      if (runIndex < 0) {
+        console.error("❌ FUNGI-MANIFEST-MISSING: cannot start the automatic build — refusing to run (fail-closed).");
+        process.exit(1);
+      }
+      const buildEnv = { ...process.env, [runProgram.AUTOMATIC_RUN_SIGNING]: signingMode };
+      for (const key of Object.keys(buildEnv)) {
+        if (key.startsWith("GALERINA_SIGNING_")) delete buildEnv[key];
+      }
+      const automaticBuild = spawnSync(process.execPath,
+        [...process.execArgv, fileURLToPath(import.meta.url), ...buildArgs.slice(0, runIndex), "build", fungiFile],
+        { cwd: process.cwd(), env: buildEnv, encoding: "utf8", shell: false, timeout: 120000,
+          stdio: ["ignore", "pipe", "pipe", "pipe"] });
+      if (automaticBuild.stdout) process.stderr.write(automaticBuild.stdout);
+      if (automaticBuild.stderr) process.stderr.write(automaticBuild.stderr);
+      if (automaticBuild.status !== 0) {
+        console.error("❌ FUNGI-MANIFEST-MISSING: automatic signed build failed — refusing to run (fail-closed).");
+        process.exit(1);
+      }
+      try {
+        const st = lstatSync(manifestPath);
+        manifestPresent = st.isFile() && !st.isSymbolicLink();
+        const { decodeCBOR } = await import(
+          new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
+        );
+        const bytes = readFileSync(manifestPath);
+        const produced = decodeCBOR(new Uint8Array(bytes)).value;
+        if (signingMode === "ephemeral") {
+          ephemeralSession = JSON.parse(String(automaticBuild.output?.[3] ?? ""));
+          if (ephemeralSession.manifestSha256 !== createHash("sha256").update(bytes).digest("hex") ||
+              !runProgram.isEphemeralSignature(produced.governanceSignature)) {
+            throw new Error("automatic build did not return the expected ephemeral signature");
+          }
+        } else if (!runProgram.isDelegatedSignature(produced.governanceSignature)) {
+          throw new Error("automatic build did not return a delegated signature");
+        }
+      } catch (e) {
+        console.error("❌ FUNGI-MANIFEST-INVALID: automatic signed build could not be verified — fail-closed: " + e.message);
+        process.exit(1);
+      }
+    }
+    if (!manifestPresent) {
+      runAdmission.manifestAdmissionVerdict(0, 0, 0, 0);
+      console.error("❌ FUNGI-MANIFEST-MISSING: No regular manifest found at " + manifestPath + " — refusing to run (fail-closed). Run 'galerina build " + fungiFile + "' first.");
+      process.exit(1);
+    }
+    {
       let manifest;
       try {
         const { decodeCBOR } = await import(
@@ -2089,7 +2252,7 @@ Baseline comparison (governance-cost):
         const manifestBytes = new Uint8Array(readFileSync(manifestPath));
         manifest = decodeCBOR(manifestBytes).value;
         const actualHash = "sha256:" + createHash("sha256").update(source, "utf8").digest("hex");
-        if (manifest.sourceHash && manifest.sourceHash !== actualHash) {
+        if (manifest.sourceHash !== actualHash) {
           console.error(`❌ FUNGI-MANIFEST-TAMPER: Source has changed since manifest was signed.`);
           console.error(`   Manifest: ${manifest.sourceHash}`);
           console.error(`   Current:  ${actualHash}`);
@@ -2147,11 +2310,10 @@ Baseline comparison (governance-cost):
       // behaviour byte-for-byte; this is additive and fires ONLY under GALERINA_PROFILE=production.
       // (Defence-in-depth, not sole enforcement — the run residual is bounded: the governed runtime
       // re-derives effects from the sourceHash-bound source and the WASM gate attests over the binary.)
-      // Posture note: this is "verify-if-present" — a flow with NO manifest at all still raw-runs. The
-      // stricter "production requires a signed manifest to run" is a deliberate posture left for owner opt-in.
-      // Profile resolved FAIL-SECURE (a typo'd value resolves to production, never silently off).
+      // Every profile requires a signed, non-revoked manifest before execution.
       const { resolveSigningProfileWarned: resolveRunProfile } = await import("./governance/profile.mjs");
-      if (resolveRunProfile().profile === "production") {
+      const runProduction = resolveRunProfile().profile === "production";
+      {
         try {
           // #67 — verify the AUTHORITATIVE CBOR directly (self-contained); the human-readable .json is
           // never consulted. This is possible because new builds sign over RFC 8785 canonical JSON, which
@@ -2160,16 +2322,24 @@ Baseline comparison (governance-cost):
             new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
           );
           const sig = manifest && manifest.governanceSignature;
-          if (!sig || typeof sig !== "object" || !(sig.algorithm && sig.keyId && sig.signature)) {
+          if (!sig || typeof sig !== "object" || Array.isArray(sig) || !(sig.algorithm && sig.keyId && sig.signature) || sig.signature === "placeholder") {
             console.error(`❌ FUNGI-MANIFEST-UNSIGNED: the authoritative manifest is unsigned/placeholder but GALERINA_PROFILE=production requires a signature to run — fail-closed. Run: galerina keygen && galerina build ${fungiFile}`);
             process.exit(1);
           }
           // ── 0102 / #34: HYBRID (v2) admission branch — self-describing on the signature's own fields ──
           // A v2 sig MUST be verified with BOTH halves; it must NOT reach the classical legacy-format guard
           // (which would mis-reject the jcs v2 sig) NOR the single-key cryptoVerify below (Adv-1 #2 / Adv-2 #2).
+          const runIsDelegated = runProgram.isDelegatedSignature(sig);
+          const runIsEphemeral = runProgram.isEphemeralSignature(sig);
           const runIsHybridSig = sig.sigAlgorithm === "fungi.gov.sig.v2" || sig.algorithm === "Ed25519+ML-DSA-65"
             || (typeof sig.signature === "string" && sig.signature.includes("|"));
-          if (runIsHybridSig) {
+          if (runIsEphemeral) {
+            runProgram.verifyEphemeralDevelopmentManifest(runRoot, manifest, {
+              production: runProduction, signingInput: manifestSigningInput, session: ephemeralSession,
+            });
+          } else if (runIsDelegated) {
+            runProgram.verifyDelegatedManifest(runRoot, manifest, { production: runProduction, signingInput: manifestSigningInput });
+          } else if (runIsHybridSig) {
             if (sig.sigAlgorithm !== "fungi.gov.sig.v2" || !sig.bodyHash || !sig.keyId || !String(sig.signature).includes("|")) {
               console.error(`❌ FUNGI-MANIFEST-PQ-REQUIRED: incomplete/inconsistent or non-both-half hybrid (v2) signature — refusing to run (fail-closed, no PQ downgrade).`);
               process.exit(1);
@@ -2232,11 +2402,24 @@ Baseline comparison (governance-cost):
             process.exit(1);
           }
           }
+          try {
+            if (!runProgram.isDelegatedSignature(manifest.governanceSignature) &&
+                !runProgram.isEphemeralSignature(manifest.governanceSignature)) {
+              runAdmission.assertManifestSigner(runRoot, manifest.governanceSignature.keyId);
+              await runProgram.assertManifestAuthority(runRoot, manifest.governanceSignature.keyId, runProduction);
+            }
+          } catch (signerErr) {
+            console.error("❌ FUNGI-MANIFEST-REVOKED-KEY: manifest signer refused — refusing to run (fail-closed, Deny): " + signerErr.message);
+            process.exit(1);
+          }
+          if (runAdmission.manifestAdmissionVerdict(1, 1, 1, 1) !== 1) {
+            throw new Error("manifest admission refused");
+          }
         } catch (e) {
           // Only genuine errors reach here (bad JSON / unreadable key / crypto error / untrustworthy
           // registry); the explicit process.exit(1) calls above terminate synchronously, they do not
           // throw. Any failure to COMPLETE the admission check is itself fail-closed.
-          console.error(`❌ FUNGI-MANIFEST-INVALID: could not complete the required signature/revocation admission under GALERINA_PROFILE=production — fail-closed: ${e.message}`);
+          console.error(`❌ FUNGI-MANIFEST-INVALID: could not complete the required signature/revocation admission — fail-closed: ${e.message}`);
           process.exit(1);
         }
       }
@@ -2371,8 +2554,9 @@ Baseline comparison (governance-cost):
   // the signing/admission gates already use (galerina.mjs:1815): UNSET/dev → enforcement OFF (zero-touch
   // local dev), exact "production" → ON, any set-but-unrecognized value fail-secures to ON. The
   // governed-run gate at ~1699-1705 is the surfacing/exit model mirrored below.
-  const { resolveSigningProfileWarned: resolveBuildProfile } = await import("./governance/profile.mjs");
-  const buildIsProduction = resolveBuildProfile().profile === "production";
+  const { resolveSigningProfileWarned: resolveBuildProfile, usesProductionCompilerChecks } = await import("./governance/profile.mjs");
+  resolveBuildProfile();
+  const buildIsProduction = usesProductionCompilerChecks();
   const govErrors = [];
   for (const d of duplicateFlowDiagnostics(parsed.flows)) govErrors.push(d); // S2 X-DUP: refuse before the backend
   let fx;
@@ -2491,6 +2675,13 @@ Baseline comparison (governance-cost):
       console.error(`Error: artifact name '${name}' is not an admitted filename`);
       process.exit(1);
     }
+    try {
+      const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+      loadGovernanceRevocations(await cliGovernanceRoot());
+    } catch (e) {
+      console.error(`❌ FUNGI-KEY-010: revocation registry untrusted — stopping build (fail-closed): ${e.message}`);
+      process.exit(1);
+    }
     const outDir = packageBuild ? join(packageBuild, "dist") : "build";
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, `${name}.wasm`), assembled.wasm);
@@ -2590,6 +2781,19 @@ Baseline comparison (governance-cost):
           }
         : baseManifest;
 
+      // Check delegation state before replacing any previous manifest.
+      {
+        const preflightProgram = await import("./packages/fungi/core/governance-revocation/host/program-signing.mjs");
+        try {
+          const preflightRoot = preflightProgram.delegatedGovernanceRoot(".");
+          if (preflightProgram.hasProgramDelegation(preflightRoot)) preflightProgram.recordProgramDelegation(preflightRoot);
+          else preflightProgram.assertProgramDelegationNotRemoved(".", outDir);
+        } catch (e) {
+          console.error("❌ FUNGI-KEY-010: " + e.message + " — stopping build (fail-closed).");
+          process.exit(1);
+        }
+      }
+
       // Dual output (galerina-cbor-manifest-spec.md):
       //   .lmanifest      = Binary CBOR (RFC 8949) — signing target, DSS.wasm parses this
       //   .lmanifest.json = Pretty JSON — human inspection only
@@ -2621,6 +2825,85 @@ Baseline comparison (governance-cost):
       // leave signingMlDsaB64 undefined → useHybridManifestSig stays false → existing path byte-for-byte.
       let signingAlgorithm = process.env.GALERINA_SIGNING_ALGORITHM;          // "hybrid-ed25519-mldsa65" when minted by `keygen --hybrid`
       let signingMlDsaB64  = process.env.GALERINA_SIGNING_MLDSA_PRIVATE_KEY_B64;
+      const buildProgram = await import("./packages/fungi/core/governance-revocation/host/program-signing.mjs");
+      const buildRoot = buildProgram.delegatedGovernanceRoot(".");
+      const automaticRunSigning = process.env[buildProgram.AUTOMATIC_RUN_SIGNING];
+      let automaticMode;
+      if (automaticRunSigning !== undefined) {
+        try {
+          automaticMode = buildProgram.automaticSigningMode(".");
+          if (automaticMode !== automaticRunSigning) throw new Error("automatic signing mode changed during the build");
+        } catch (e) {
+          console.error("❌ FUNGI-KEY-010: automatic program signing failed (" + e.message + ") — stopping build (fail-closed).");
+          process.exit(1);
+        }
+      }
+      const delegatedBuild = buildProgram.hasProgramDelegation(buildRoot);
+      {
+        const { requiresRootSigningTrust } = await import("./governance/profile.mjs");
+        if (!faithfulCompile && requiresRootSigningTrust()) {
+          console.error("❌ FUNGI-EMIT-STUB: refusing to sign a non-faithful artifact with root-authorized trust — fail-closed.");
+          process.exit(1);
+        }
+      }
+      try {
+        if (delegatedBuild) buildProgram.recordProgramDelegation(buildRoot);
+        else buildProgram.assertProgramDelegationNotRemoved(".", outDir);
+      } catch (e) {
+        console.error("❌ FUNGI-KEY-010: " + e.message + " — stopping build (fail-closed).");
+        process.exit(1);
+      }
+      if (automaticMode === "ephemeral") {
+        try {
+          const { resolveSigningProfile } = await import("./governance/profile.mjs");
+          const mp = String(process.env.GALERINA_MANIFEST_PROFILE ?? "").trim().toLowerCase();
+          if (!["", "dev", "development", "test", "off", "none", "default"].includes(mp)) {
+            throw new Error("FUNGI-MANIFEST-PQ-REQUIRED: certified manifests require a hybrid signature");
+          }
+          const signedManifest = buildProgram.signEphemeralDevelopmentManifest(buildRoot, JSON.parse(manifestJson), {
+            production: resolveSigningProfile().profile === "production", signingInput: manifestSigningInput,
+          });
+          if (!verifyManifestRoundTrip(signedManifest)) throw new Error("ephemeral manifest CBOR round-trip failed");
+          const bytes = Buffer.from(serializeManifestCBOR(signedManifest));
+          writeFileSync(outDir + "/" + name + ".lmanifest", bytes);
+          writeFileSync(manifestJsonPath, JSON.stringify(signedManifest, null, 2));
+          const { writeSync } = await import("node:fs");
+          writeSync(3, JSON.stringify({
+            publicKey: signedManifest.governanceSignature.publicKey,
+            manifestSha256: createHash("sha256").update(bytes).digest("hex"),
+          }));
+          console.log("   🔐 Manifest signed with an in-memory development key for this run only (not valid in production)");
+          signingKeyId = undefined;
+          signingKeyB64 = undefined;
+          signingMlDsaB64 = undefined;
+        } catch (e) {
+          console.error("❌ FUNGI-KEY-010: ephemeral development signing failed (" + e.message + ") — stopping build (fail-closed).");
+          process.exit(1);
+        }
+      } else if (delegatedBuild) {
+        try {
+          const { resolveSigningProfileWarned } = await import("./governance/profile.mjs");
+          const production = resolveSigningProfileWarned().profile === "production";
+          const mp = String(process.env.GALERINA_MANIFEST_PROFILE ?? "").trim().toLowerCase();
+          if (!["", "dev", "development", "test", "off", "none", "default"].includes(mp)) {
+            throw new Error("FUNGI-MANIFEST-PQ-REQUIRED: certified manifests require a hybrid signature; the delegated program certificate service issues Ed25519 certificates");
+          }
+          const signedManifest = await buildProgram.signDelegatedManifest(buildRoot, JSON.parse(manifestJson), {
+            production, signingInput: manifestSigningInput,
+          });
+          if (!verifyManifestRoundTrip(signedManifest)) throw new Error("delegated manifest CBOR round-trip failed");
+          writeFileSync(outDir + "/" + name + ".lmanifest", Buffer.from(serializeManifestCBOR(signedManifest)));
+          writeFileSync(manifestJsonPath, JSON.stringify(signedManifest, null, 2));
+          console.log("   🔐 Manifest signed automatically through the delegated program certificate service (keyId: " +
+            signedManifest.governanceSignature.keyId.slice(0, 8) + "...)");
+          signingKeyId = undefined;
+          signingKeyB64 = undefined;
+          signingMlDsaB64 = undefined;
+        } catch (e) {
+          console.error("❌ FUNGI-KEY-010: delegated program signing failed (" + e.message + ") — stopping build (fail-closed).");
+          process.exit(1);
+        }
+      } else {
       try {
         const kl = await import("./governance/key-lifecycle.mjs");
         // FAIL-SECURE profile: a set-but-unrecognized GALERINA_PROFILE (e.g. typo'd "prod") resolves to
@@ -2629,8 +2912,10 @@ Baseline comparison (governance-cost):
         const { resolveSigningProfileWarned } = await import("./governance/profile.mjs");
         const profile = resolveSigningProfileWarned().profile;
         const assessment = kl.assessSigningKey({ rootDir: ".", profile });
-        if (assessment.diagnostics.length > 0) console.log(kl.formatDiagnostics(assessment.diagnostics));
-        if (assessment.fatal) {
+        const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+        const lifecycleGate = loadGovernanceRevocations(".");
+        if (assessment?.diagnostics?.length > 0) console.log(kl.formatDiagnostics(assessment.diagnostics));
+        if (lifecycleGate.lifecycleVerdict(assessment) !== 1) {
           console.error(`❌ Refusing to sign (fail-closed) — resolve the FUNGI-KEY-* issue above and re-run.`);
           process.exit(1);
         }
@@ -2650,16 +2935,29 @@ Baseline comparison (governance-cost):
             if (m[1] === "GALERINA_SIGNING_MLDSA_PRIVATE_KEY_B64") signingMlDsaB64 = signingMlDsaB64 || m[2].trim();
           }
         }
-        // Final fail-safe: never sign with a revoked key, whatever its source (env or file).
+        // Final fail-safe: reload the strict snapshot and check every signing key.
+        const { assertSigningKeyBinding } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
+        const finalGate = loadGovernanceRevocations(".");
         if (signingKeyId) {
-          const { isKeyRevoked } = await import("./governance/revocation-registry.mjs");
-          if (isKeyRevoked(signingKeyId)) {
+          if (finalGate.isRevoked(signingKeyId)) {
             console.error(`❌ FUNGI-KEY-004 (error): signing key ${signingKeyId} is REVOKED — refusing to sign. Mint a fresh key.`);
             process.exit(1);
           }
         }
+        if ((signingKeyB64 || signingMlDsaB64) && (!signingKeyId || !signingKeyB64)) {
+          throw new Error("incomplete signing credentials");
+        }
+        if (signingKeyId && signingKeyB64) {
+          assertSigningKeyBinding(".", signingKeyId, signingKeyB64);
+          if (profile === "production") {
+            await buildProgram.assertManifestAuthority(".", signingKeyId, true);
+          }
+        }
       } catch (klErr) {
-        console.warn(`   ⚠️  key-lifecycle check skipped (${klErr.message}) — proceeding with existing env key if present.`);
+        console.error(`❌ FUNGI-KEY-010: key-lifecycle check failed (${klErr?.message ?? "unknown error"}) — stopping build (fail-closed).`);
+        process.exit(1);
+      }
+
       }
 
       // ── #34 / 0102: choose the manifest signature mode. Default = Ed25519 (byte-unchanged). ──────────
@@ -2835,7 +3133,8 @@ Baseline comparison (governance-cost):
           // explicit intent that must never silently degrade to unsigned. Warn-and-continue ONLY for the
           // ordinary auto-provisioned dev Ed25519 key (default path, behaviour unchanged).
           if (certifiedMode || useHybridManifestSig) { console.error(`❌ Manifest signing failed (fail-closed): ${err.message}`); process.exit(1); }
-          console.warn(`   ⚠️  Signing failed (continuing unsigned): ${err.message}`);
+          console.error("❌ Manifest signing failed (fail-closed): " + err.message);
+          process.exit(1);
         }
       }
 

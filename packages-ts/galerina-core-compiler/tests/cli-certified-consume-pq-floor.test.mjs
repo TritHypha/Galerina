@@ -10,7 +10,7 @@
  * build-verify step):
  *
  *   (1) keygen (CLASSICAL) + build (non-certified)  → a real v1 Ed25519-only manifest
- *   (2) verify, DEFAULT posture (no env)            → exit 0   (default consume UNCHANGED)
+ *   (2) verify, explicit development posture, default manifest profile            → exit 0   (default consume UNCHANGED)
  *   (3) verify, GALERINA_MANIFEST_PROFILE=certified   → exit 1, FUNGI-MANIFEST-PQ-REQUIRED (fail-closed)
  *   (4) verify, GALERINA_MANIFEST_PROFILE=certifed    → unrecognized → fail-secure to certified:
  *                                                     warn + exit 1 (a typo NEVER drops the PQ mandate)
@@ -23,12 +23,13 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
 
 const run = (args, env, dir) =>
-  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, ...env } });
+  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...env } });
 const out = (r) => (r.stdout ?? "") + (r.stderr ?? "");
 
 // A PURE Int flow: no effects → fuses cleanly, manifest signs over the governance facts.
@@ -46,6 +47,7 @@ test("certified-consume PQ floor: a v1 manifest is rejected at verify under cert
     assert.equal(kg.status, 0, `classical keygen should exit 0: ${out(kg)}`);
 
     writeFileSync(join(dir, "answer.fungi"), PURE_FLOW);
+    installSignedRevocations(dir);
 
     const build = run(["build", "answer.fungi"], {}, dir);
     assert.equal(build.status, 0, `non-certified build should succeed: ${out(build)}`);

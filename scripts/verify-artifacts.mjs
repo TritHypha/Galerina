@@ -30,7 +30,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep, dirname, basename, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { assertRegistryTrustworthy } from "../governance/revocation-registry.mjs";
+import { loadGovernanceRevocations } from "../packages/fungi/core/governance-revocation/host/index.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO = join(SCRIPT_DIR, "..");
@@ -244,14 +244,14 @@ function wireScan() {
 const isCli = process.argv[1] !== undefined
   && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 
-function runCli() {
+async function runCli() {
 // ── run ──────────────────────────────────────────────────────────────────────
 const report = { registry: null, artifacts: [], wasmHash: [], wire: [] };
 
 // 1. live registry verify
 try {
-  const r = assertRegistryTrustworthy(REPO);
-  report.registry = { ok: r.valid === true, ...r };
+  const r = loadGovernanceRevocations(REPO);
+  report.registry = { ok: true, present: true, signed: true, valid: true, keyId: r.signerKeyId, pinned: true };
 } catch (e) {
   report.registry = { ok: false, error: String(e.message ?? e) };
 }
@@ -262,6 +262,42 @@ for (const a of artifacts) {
   report.artifacts.push(classify(a));
   if (a.endsWith(".lmanifest.json") || a.endsWith(".manifest") || a.endsWith(".lmanifest"))
     report.wasmHash.push(...wasmCrossCheck(a));
+}
+
+// Manifest signers must be known and not revoked, including binary CBOR manifests.
+report.manifestRevocations = [];
+if (report.registry.ok) {
+  try {
+    const gate = loadGovernanceRevocations(REPO);
+    let decodeCBOR;
+    for (const a of artifacts) {
+      const rel = relative(REPO, a);
+      if (!a.endsWith(".lmanifest") && !a.endsWith(".lmanifest.json")) continue;
+      try {
+        let obj;
+        if (a.endsWith(".lmanifest.json")) obj = JSON.parse(readFileSync(a, "utf8"));
+        else {
+          if (!decodeCBOR) {
+            const url = new URL("../packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href;
+            ({ decodeCBOR } = await import(url));
+          }
+          obj = decodeCBOR(new Uint8Array(readFileSync(a))).value;
+        }
+        const sig = obj && obj.governanceSignature;
+        if (sig === undefined || sig === null || sig === "placeholder") {
+          report.manifestRevocations.push({ rel, status: "unsigned", note: "manifest has no signer; galerina verify refuses unsigned manifests" });
+          continue;
+        }
+        if (typeof sig !== "object" || Array.isArray(sig)) throw new Error("invalid manifest signature state");
+        gate.assertAllowed(sig.keyId);
+        report.manifestRevocations.push({ rel, status: "not-revoked", keyId: sig.keyId });
+      } catch (e) {
+        report.manifestRevocations.push({ rel, status: "refused", error: String(e.message ?? e) });
+      }
+    }
+  } catch (e) {
+    report.registry = { ok: false, error: String(e.message ?? e) };
+  }
 }
 
 // 4. wire-format scan
@@ -304,9 +340,13 @@ if (JSON_OUT) {
 // build/ is regenerable output — stale signatures there refresh on rebuild, so they are
 // informational, NOT a fatal integrity failure. Only tracked/source signed artifacts are fatal.
 const isRegen = (rel) => rel.split(sep)[0] === "build";
-const fatal = report.artifacts.filter((a) => BROKEN.has(a.status) && !isRegen(a.rel)).length + report.wasmHash.length + (report.registry.ok ? 0 : 1);
+if (!JSON_OUT) {
+  for (const a of report.manifestRevocations.filter((x) => x.status === "refused"))
+    console.error("   ✗ [MANIFEST-REVOCATION] " + a.rel + " — " + a.error);
+}
+const fatal = report.artifacts.filter((a) => BROKEN.has(a.status) && !isRegen(a.rel)).length + report.wasmHash.length + (report.registry.ok ? 0 : 1) + report.manifestRevocations.filter((a) => a.status === "refused").length;
 if (!JSON_OUT) console.log(`\n${fatal === 0 ? "✅ INTEGRITY OK — no fatal issues (wire-format clean, registry valid, wasm hashes match; any build/ staleness is regenerable)." : "❌ " + fatal + " FATAL integrity issue(s) — see above."}`);
 process.exit(fatal > 0 ? 1 : 0);
 }
 
-if (isCli) runCli();
+if (isCli) await runCli();

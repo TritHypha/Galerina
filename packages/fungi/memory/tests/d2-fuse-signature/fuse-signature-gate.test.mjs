@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../../../../../tests/support/isolated-cli.mjs";
 // OPEN-S6-1 D-2 (gcw d2, 2026-10-29): fuse signature + registry gate as one K3 verdict in .fungi.
 // TS fuse-loader is frozen reference; this pins the .fungi decision against its rule.
 // K3 owner decision 2026-10-26: ALLOW +1, DENY -1, UNKNOWN -128 (0x80) at byte boundaries; codec 0x01/0xFF/0x80,
@@ -44,7 +45,7 @@ function flat() {
 process.on("exit", () => { if (FLAT) rmSync(FLAT.dir, { recursive: true, force: true }); });
 
 function invoke(flow, args) {
-  const r = spawnSync(process.execPath, [GALERINA, "run", flat().file, "--invoke", flow, ...args.map(String)], { encoding: "utf8", cwd: REPO, timeout: 120000 });
+  const r = spawnIsolatedCli(process.execPath, [GALERINA, "run", flat().file, "--invoke", flow, ...args.map(String)], { encoding: "utf8", cwd: REPO, timeout: 120000 });
   const text = (r.stdout || "") + (r.stderr || "");
   const m = text.match(/=>\s*(-?\d+)\s*$/m) || text.match(/(-?\d+)\s*$/);
   assert.ok(m, flow + " invoke value absent: " + text.slice(-400));

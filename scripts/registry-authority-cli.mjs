@@ -45,8 +45,12 @@ const COMPILER_PACKAGE = join(
 );
 const REVOCATION_GATE_PATH = join(
   ROOT,
-  "governance",
-  "revocation-registry.mjs",
+  "packages",
+  "fungi",
+  "core",
+  "governance-revocation",
+  "host",
+  "index.mjs",
 );
 
 const args = process.argv.slice(2);
@@ -226,8 +230,8 @@ const manifestMlDsaOptions = (decider) => ({
 
 async function assertNotRevoked(keyId) {
   const revocation = await import(pathToFileURL(REVOCATION_GATE_PATH).href);
-  revocation.assertRegistryTrustworthy(ROOT);
-  if (revocation.isKeyRevoked(keyId, ROOT)) {
+  const snapshot = revocation.loadGovernanceRevocations(ROOT);
+  if (snapshot.isRevoked(keyId)) {
     throw new Error(`REFUSED: keyId '${keyId}' is revoked.`);
   }
 }
@@ -421,14 +425,14 @@ async function loadManifestAuthority(decider) {
     );
   }
   const revocation = await import(pathToFileURL(REVOCATION_GATE_PATH).href);
-  revocation.assertRegistryTrustworthy(ROOT);
+  const snapshot = revocation.loadGovernanceRevocations(ROOT);
   const rootMlOptions = delegationMlDsaOptions(decider);
   const authority = {
     expectedRootKeyId: rootKeyId,
     at: authorityAt,
     minSerial: Number(minSerialText),
     requiredRoles: ["package-manifest.sign"],
-    isRevoked: (keyId) => revocation.isKeyRevoked(keyId, ROOT),
+    isRevoked: (keyId) => snapshot.isRevoked(keyId),
     verifyRoot: {
       ed25519: (message, signature, keyId) =>
         keyId === rootKeyId

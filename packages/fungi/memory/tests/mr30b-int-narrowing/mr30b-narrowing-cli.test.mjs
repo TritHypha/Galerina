@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../../../../../tests/support/isolated-cli.mjs";
 // MEM-R30b (gap 4.6/H13): end-to-end pins. Integer-width narrowing fails closed with FUNGI-INT-NARROW-001
 // (K3 DENY) on `check` (every mode), `build` and raw `run --invoke` BEFORE any WASM is generated; before
 // this, plain check passed it and the raw run only failed late inside wabt. Int/Int32 is one type.
@@ -41,7 +42,7 @@ process.on("exit", () => {
 });
 
 function cli(argv, bin = GALERINA) {
-  const r = spawnSync(process.execPath, [bin, ...argv], { cwd: REPO, encoding: "utf8", timeout: 120000 });
+  const r = spawnIsolatedCli(process.execPath, [bin, ...argv], { cwd: REPO, encoding: "utf8", timeout: 120000 });
   const text = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   const line = (r.stdout ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => /^-?\d+$/.test(l));
   return { status: r.status, text, value: line ?? null };

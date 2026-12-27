@@ -1,3 +1,4 @@
+import { spawnIsolatedCli } from "../../../../../tests/support/isolated-cli.mjs";
 // MEM-R30 (gap 4.6/H13): end-to-end pins for 32-bit and 64-bit integer arguments on BOTH CLI
 // surfaces, `galerina run <file> --invoke <flow> [args]` (raw WASM) and `... --governed`.
 // Int is an alias of Int32 (checked i32); Int64 / UInt64 are exact 64-bit bigints. Every argument
@@ -45,7 +46,7 @@ process.on("exit", () => {
 function run(file, flow, args, { governed = false, bin = GALERINA } = {}) {
   const argv = [bin, "run", file, "--invoke", flow, ...args];
   if (governed) argv.push("--governed");
-  const r = spawnSync(process.execPath, argv, { cwd: REPO, encoding: "utf8", timeout: 120000 });
+  const r = spawnIsolatedCli(process.execPath, argv, { cwd: REPO, encoding: "utf8", timeout: 120000 });
   const text = `${r.stdout ?? ""}${r.stderr ?? ""}`;
   const line = (r.stdout ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => /^-?\d+$/.test(l));
   return { status: r.status, text, value: line ?? null };
@@ -171,7 +172,7 @@ const MUTANTS = [
   { id: "M3-uint64-accepts-minus", kind: "unit",
     edits: [["UInt64: Object.freeze([0n, 2n ** 64n - 1n]),", "UInt64: Object.freeze([-(2n ** 63n), 2n ** 64n - 1n]),"]] },
   { id: "M4-int64-output-via-number", kind: "wrong", file: WIDTHS, flow: "echoI64", args: ["9007199254740993"], governed: false,
-    edits: [['return (bt === "UInt64" ? BigInt.asUintN(64, raw) : raw).toString();', "return String(Number(raw));"]] },
+    edits: [["console.log(invoked.display);", "console.log(String(Number(invoked.display)));"]] },
   { id: "M5-governed-refusal-echoes", kind: "echo", file: WIDTHS, flow: "echoInt", args: [CANARY], governed: true,
     edits: [['console.error(governedRefusalLine(gfold.verdict, gfold.reason, at, parameter?.name ?? "", parameter?.type ?? ""));',
       "console.error(String(gposArgs[at]));"]] },

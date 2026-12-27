@@ -14,13 +14,24 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { execSync, execFileSync } from "node:child_process";
+import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { installSignedRevocations } from "../support/signed-revocations.mjs";
 import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, "../..");
+let isolatedDir;
+function isolated() {
+  if (!isolatedDir) {
+    isolatedDir = mkdtempSync(join(tmpdir(), "galerina-r6-parity-"));
+    installSignedRevocations(isolatedDir);
+    process.on("exit", () => rmSync(isolatedDir, { recursive: true, force: true }));
+  }
+  return isolatedDir;
+}
 
 const R6_FILES = [
   "r6-01-pure-add.fungi",
@@ -37,7 +48,7 @@ function relPath(file) {
 }
 
 function manifestJsonPath(file) {
-  return join(ROOT, "build", basename(file, ".fungi") + ".lmanifest.json");
+  return join(isolated(), "build", basename(file, ".fungi") + ".lmanifest.json");
 }
 
 // ── Stage A compile acceptance (0 errors) ────────────────────────────────────
@@ -75,12 +86,15 @@ describe("R6 Bootstrap Corpus — Stage A compile parity", () => {
 describe("R6 Bootstrap Corpus — manifest generation parity", () => {
   for (const file of R6_FILES) {
     test(`${file}: manifest has sourceHash + proofObligations`, () => {
-      // Build (idempotent — re-runs are fine, output goes to build/)
+      // Build in an isolated project with test-only signed revocations.
       try {
-        execSync(
-          `node galerina.mjs build ${relPath(file)}`,
-          { cwd: ROOT, encoding: "utf-8", timeout: 30_000 },
-        );
+        const env = { ...process.env };
+        for (const name of Object.keys(env)) {
+          if (name.startsWith("GALERINA_SIGNING_") || ["GALERINA_PROFILE", "GALERINA_MANIFEST_PROFILE"].includes(name)) delete env[name];
+        }
+          env.GALERINA_PROFILE = "dev";
+        execFileSync(process.execPath, [join(ROOT, "galerina.mjs"), "build", join(ROOT, relPath(file))],
+          { cwd: isolated(), encoding: "utf-8", timeout: 60_000, env });
       } catch (err) {
         const out = (err.stdout ?? "") + (err.stderr ?? "");
         assert.fail(`${file} build failed:\n${out}`);

@@ -15,7 +15,10 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
+import { signRegistryObject } from "../../../governance/revocation-registry.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -32,15 +35,58 @@ const WRONG_PHOTONIC_SIGN = join(
 
 const isWin = process.platform === "win32";
 
-/** Run `node galerina.mjs <args>` and return stdout/stderr/code */
+let isolatedDir;
+function isolated() {
+  if (!isolatedDir) {
+    isolatedDir = mkdtempSync(join(tmpdir(), "galerina-compatibility-"));
+    installSignedRevocations(isolatedDir);
+    for (const rel of [
+      "packages-ts/galerina-devtools-benchmarks/benchmarks/governance-cost/benchmark.fungi",
+      "examples/deployment/health-check.fungi",
+    ]) {
+      mkdirSync(dirname(join(isolatedDir, rel)), { recursive: true });
+      copyFileSync(join(ROOT, rel), join(isolatedDir, rel));
+    }
+    process.on("exit", () => rmSync(isolatedDir, { recursive: true, force: true }));
+  }
+  return isolatedDir;
+}
+function isolatedEnv(extraEnv = {}) {
+  const env = { ...process.env };
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("GALERINA_SIGNING_") || ["GALERINA_PROFILE", "GALERINA_MANIFEST_PROFILE", "NODE_OPTIONS", "NODE_PATH"].includes(name)) delete env[name];
+  }
+  return { ...env, GALERINA_PROFILE: "dev", ...extraEnv };
+}
+const HARDWARE = ["--experimental-test-module-mocks", "--disable-warning=ExperimentalWarning", "--import",
+  pathToFileURL(join(ROOT, "tests/support/hardware-cli-preload.mjs")).href];
+
+// Pin only this temporary directory's ephemeral signing key as its test root.
+function pinTestRoot() {
+  const dir = isolated();
+  const signing = Object.fromEntries(readFileSync(join(dir, ".env.galerina-signing"), "utf8")
+    .split(/\r?\n/).flatMap(line => {
+      const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
+      return m ? [[m[1], m[2].trim()]] : [];
+    }));
+  const id = signing.GALERINA_SIGNING_KEY_ID;
+  const pem = Buffer.from(signing.GALERINA_SIGNING_PRIVATE_KEY_B64, "base64").toString("utf8");
+  writeFileSync(join(dir, "governance/trust-anchor.json"), JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: id }));
+  writeFileSync(join(dir, "governance/revocations.json"),
+    JSON.stringify(signRegistryObject({ schemaVersion: 1, appendOnly: true, revoked: [] }, pem, id)));
+}
+
+/** Run node galerina.mjs and return stdout/stderr/code */
 function galerina(...args) {
   return galerinaEnv({}, ...args);
 }
 
 /** Like galerina(), but merges extra environment variables (e.g. GALERINA_PROFILE). */
 function galerinaEnv(extraEnv, ...args) {
-  const r = spawnSync(process.execPath, [GALERINA, ...args], {
-    cwd: ROOT, encoding: "utf8", timeout: 30000, env: { ...process.env, ...extraEnv },
+  const executes = ["build", "run", "verify"].includes(args[0]);
+  const r = spawnSync(process.execPath, [...(args[0] === "run" ? HARDWARE : []), GALERINA, ...args], {
+    cwd: executes ? isolated() : ROOT, encoding: "utf8", timeout: 60000,
+    env: executes ? isolatedEnv(extraEnv) : { ...process.env, ...extraEnv },
   });
   return { stdout: r.stdout ?? "", stderr: r.stderr ?? "", code: r.status };
 }
@@ -103,60 +149,65 @@ describe("CLI compatibility — galerina run", () => {
     assert.notEqual(code, 0, "should fail on missing file");
   });
 
-  // AUDIT: the run admission gate is sourceHash-only in dev, but under GALERINA_PROFILE=production it must
-  // also verify the manifest signature + revocation — an unsigned/placeholder (or revoked-key) manifest
-  // must not RUN. sourceHash alone is self-referential; only the signature binds the manifest to a signer.
+  // AUDIT: run must verify the manifest signature + revocation in every profile.
+  // sourceHash alone is self-referential; only the signature binds the manifest to a signer.
   // It self-verifies the AUTHORITATIVE CBOR (#67), so the tamper here is applied to the CBOR, not the .json.
-  it("galerina run is sourceHash-only in dev but REJECTS an unsigned manifest under GALERINA_PROFILE=production", async () => {
-    mkdirSync(join(ROOT, "build"), { recursive: true });
+  it("galerina run accepts a signed manifest in dev and REJECTS an unsigned manifest in dev and production", async () => {
+    mkdirSync(join(isolated(), "build"), { recursive: true });
     const built = galerina("build", BENCH);
-    assert.equal(built.code, 0, `build failed: ${built.stdout}`);
-    const cborPath = join(ROOT, "build", "benchmark.lmanifest");
-    if (!existsSync(cborPath)) return; // manifest generation is non-fatal; skip if absent
+    assert.equal(built.code, 0, "build failed: " + built.stdout + built.stderr);
+    const cborPath = join(isolated(), "build", "benchmark.lmanifest");
+    assert.ok(existsSync(cborPath), "build must produce an authoritative manifest");
 
-    // Force a placeholder signature on the AUTHORITATIVE CBOR (deterministic regardless of key config),
+    const dev = galerina("run", BENCH, "--invoke", "main");
+    assert.equal(dev.code, 0, "dev run should succeed: " + dev.stderr);
+    assert.equal(dev.stdout.trim(), "5050");
+
+    // Force a placeholder signature on the AUTHORITATIVE CBOR,
     // preserving sourceHash so the gate reaches the signature check rather than tripping on sourceHash.
     const { decodeCBOR, serializeManifestCBOR } = await import("../dist/manifest-generator.js");
     const manifest = decodeCBOR(new Uint8Array(readFileSync(cborPath))).value;
     writeFileSync(cborPath, Buffer.from(serializeManifestCBOR({ ...manifest, governanceSignature: "placeholder" })));
 
-    // DEV (default profile): the gate is sourceHash-only → the (untampered) sourceHash matches, run succeeds.
-    const dev = galerina("run", BENCH, "--invoke", "main");
-    assert.equal(dev.code, 0, `dev run should succeed: ${dev.stderr}`);
-    assert.equal(dev.stdout.trim(), "5050");
-
-    // PRODUCTION: the present manifest is unsigned (placeholder) → fail-closed before executing.
-    const prod = galerinaEnv({ GALERINA_PROFILE: "production" }, "run", BENCH, "--invoke", "main");
-    assert.notEqual(prod.code, 0, "production run must reject an unsigned (placeholder) manifest");
-    assert.ok(prod.stderr.includes("FUNGI-MANIFEST-UNSIGNED"), `expected FUNGI-MANIFEST-UNSIGNED, got: ${prod.stderr}`);
+    for (const profile of ["dev", "production"]) {
+      const result = galerinaEnv({ GALERINA_PROFILE: profile }, "run", BENCH, "--invoke", "main");
+      assert.notEqual(result.code, 0, profile + " run must reject an unsigned (placeholder) manifest");
+      assert.ok(result.stderr.includes("FUNGI-MANIFEST-UNSIGNED"), "expected FUNGI-MANIFEST-UNSIGNED, got: " + result.stderr);
+    }
   });
 
   // #67 happy path: a properly jcs-signed build self-verifies from the AUTHORITATIVE CBOR (no .json read)
-  // and RUNS under production. Only exercisable when this environment can provision a signing key.
+  // and RUNS under production when its signer is the pinned root.
   it("galerina run ACCEPTS a jcs-signed manifest under GALERINA_PROFILE=production (#67 CBOR self-verify)", () => {
-    mkdirSync(join(ROOT, "build"), { recursive: true });
+    mkdirSync(join(isolated(), "build"), { recursive: true });
     const built = galerina("build", BENCH);
-    assert.equal(built.code, 0, `build failed: ${built.stdout}`);
-    const jsonPath = join(ROOT, "build", "benchmark.lmanifest.json");
-    if (!existsSync(jsonPath)) return;
+    assert.equal(built.code, 0, "build failed: " + built.stdout + built.stderr);
+    const jsonPath = join(isolated(), "build", "benchmark.lmanifest.json");
+    assert.ok(existsSync(jsonPath));
     const sig = JSON.parse(readFileSync(jsonPath, "utf8")).governanceSignature ?? {};
     const reallySigned = sig.algorithm === "Ed25519" && typeof sig.signature === "string" && sig.signature.length > 0 && sig.canon === "jcs";
-    if (!reallySigned) return; // no signing key provisioned here → the positive path isn't exercisable
+    assert.ok(reallySigned, "build must produce a jcs-signed manifest");
 
+    const untrusted = galerinaEnv({ GALERINA_PROFILE: "production" }, "run", BENCH, "--invoke", "main");
+    assert.notEqual(untrusted.code, 0, "production must reject an automatically generated development key");
+    assert.ok(untrusted.stderr.includes("FUNGI-MANIFEST-DEVELOPMENT-KEY"), untrusted.stderr);
+
+    pinTestRoot();
+    rmSync(jsonPath);
     const prod = galerinaEnv({ GALERINA_PROFILE: "production" }, "run", BENCH, "--invoke", "main");
-    assert.equal(prod.code, 0, `production run of a jcs-signed manifest should succeed: ${prod.stderr}`);
+    assert.equal(prod.code, 0, "production run of a jcs-signed manifest should succeed: " + prod.stderr);
     assert.equal(prod.stdout.trim(), "5050");
   });
 
   // AUDIT (fail-secure profile): a SET-but-UNRECOGNIZED GALERINA_PROFILE (e.g. a typo'd "prod") must resolve
   // to PRODUCTION — never silently to dev — so a malformed profile can't quietly disable the run gate.
   // An explicit recognized dev token keeps the relaxed (dev) behaviour.
-  it("a typo'd GALERINA_PROFILE fail-secures to production (denies an unsigned run); explicit 'dev' relaxes", async () => {
-    mkdirSync(join(ROOT, "build"), { recursive: true });
+  it("a typo'd GALERINA_PROFILE fail-secures to production (denies an unsigned run); explicit 'dev' also denies", async () => {
+    mkdirSync(join(isolated(), "build"), { recursive: true });
     const built = galerina("build", BENCH);
     assert.equal(built.code, 0, `build failed: ${built.stdout}`);
-    const cborPath = join(ROOT, "build", "benchmark.lmanifest");
-    if (!existsSync(cborPath)) return;
+    const cborPath = join(isolated(), "build", "benchmark.lmanifest");
+    assert.ok(existsSync(cborPath), "build must produce an authoritative manifest");
     const { decodeCBOR, serializeManifestCBOR } = await import("../dist/manifest-generator.js");
     const manifest = decodeCBOR(new Uint8Array(readFileSync(cborPath))).value;
     writeFileSync(cborPath, Buffer.from(serializeManifestCBOR({ ...manifest, governanceSignature: "placeholder" })));
@@ -167,25 +218,26 @@ describe("CLI compatibility — galerina run", () => {
     assert.ok(typo.stderr.includes("FUNGI-MANIFEST-UNSIGNED"), `expected FUNGI-MANIFEST-UNSIGNED, got: ${typo.stderr}`);
     assert.ok(typo.stderr.includes("FUNGI-PROFILE-UNRECOGNIZED"), "the unrecognized profile must be surfaced, not silent");
 
-    // Explicit recognized dev token → relaxed → the gate is sourceHash-only → run succeeds.
+    // Explicit recognized dev token is not reported as unrecognized, but still requires a signature.
     const dev = galerinaEnv({ GALERINA_PROFILE: "dev" }, "run", BENCH, "--invoke", "main");
-    assert.equal(dev.code, 0, `explicit dev profile should relax the gate: ${dev.stderr}`);
-    assert.equal(dev.stdout.trim(), "5050");
+    assert.notEqual(dev.code, 0, "explicit dev profile must reject an unsigned manifest");
+    assert.ok(dev.stderr.includes("FUNGI-MANIFEST-UNSIGNED"), dev.stderr);
+    assert.ok(!dev.stderr.includes("FUNGI-PROFILE-UNRECOGNIZED"), dev.stderr);
   });
 });
 
 // ── galerina build ──────────────────────────────────────────────────────────────
 describe("CLI compatibility — galerina build", () => {
   it("galerina build produces a .wasm file", () => {
-    mkdirSync(join(ROOT, "build"), { recursive: true });
+    mkdirSync(join(isolated(), "build"), { recursive: true });
     const { code, stdout } = galerina("build", BENCH);
     assert.equal(code, 0, `build failed: ${stdout}`);
-    const wasmPath = join(ROOT, "build", "benchmark.wasm");
+    const wasmPath = join(isolated(), "build", "benchmark.wasm");
     assert.ok(existsSync(wasmPath), "build/benchmark.wasm not created");
   });
 
   it("produced .wasm starts with WASM magic bytes (\\0asm)", () => {
-    const wasmPath = join(ROOT, "build", "benchmark.wasm");
+    const wasmPath = join(isolated(), "build", "benchmark.wasm");
     if (!existsSync(wasmPath)) return; // skip if previous test didn't run
     const bytes = readFileSync(wasmPath);
     assert.equal(bytes[0], 0x00);
@@ -203,12 +255,12 @@ describe("CLI compatibility — galerina build", () => {
   // Pre-fix the build signed only the human-readable .json while the CBOR (the on-disk manifest
   // DSS.wasm parses) kept the placeholder — i.e. the authoritative artifact was effectively unsigned.
   it("#180: when a build is signed, the authoritative CBOR .lmanifest carries the real Ed25519 signature (not a placeholder)", async () => {
-    mkdirSync(join(ROOT, "build"), { recursive: true });
+    mkdirSync(join(isolated(), "build"), { recursive: true });
     const { code } = galerina("build", BENCH);
     assert.equal(code, 0);
-    const cborPath = join(ROOT, "build", "benchmark.lmanifest");
-    const jsonPath = join(ROOT, "build", "benchmark.lmanifest.json");
-    if (!existsSync(cborPath) || !existsSync(jsonPath)) return; // manifest generation is non-fatal; skip if absent
+    const cborPath = join(isolated(), "build", "benchmark.lmanifest");
+    const jsonPath = join(isolated(), "build", "benchmark.lmanifest.json");
+    assert.ok(existsSync(cborPath) && existsSync(jsonPath), "build must produce both manifest representations");
 
     const jsonSig = JSON.parse(readFileSync(jsonPath, "utf8")).governanceSignature ?? {};
     const jsonSigned = jsonSig.algorithm === "Ed25519" && typeof jsonSig.signature === "string" && jsonSig.signature.length > 0;
@@ -218,6 +270,7 @@ describe("CLI compatibility — galerina build", () => {
     const cborManifest = norm(decodeCBOR(new Uint8Array(readFileSync(cborPath))).value);
     const cborSig = cborManifest.governanceSignature ?? {};
 
+    assert.ok(jsonSigned, "the isolated build must sign its manifest");
     if (jsonSigned) {
       // The build produced a real signature → the authoritative CBOR MUST agree (the regression guard).
       assert.ok(!JSON.stringify(cborSig).includes("placeholder"), "#180 regression: signed build left the CBOR as a placeholder");
@@ -240,12 +293,12 @@ describe("CLI compatibility — galerina deploy", () => {
   // NB deploy's path guard rejects ':' so the target must be a RELATIVE path.
   const BENCH_REL = "packages-ts/galerina-devtools-benchmarks/benchmarks/governance-cost/benchmark.fungi";
   function deploy(...args) {
-    const r = spawnSync(process.execPath, [GALERINA, "deploy", ...args], { cwd: ROOT, encoding: "utf8", timeout: 120000 });
+    const r = spawnSync(process.execPath, [...HARDWARE, GALERINA, "deploy", ...args], { cwd: isolated(), encoding: "utf8", timeout: 120000, env: isolatedEnv() });
     return { stdout: r.stdout ?? "", stderr: r.stderr ?? "", code: r.status };
   }
 
   it("galerina deploy --dev completes the full pipeline and labels it a NON-PRODUCTION deploy", () => {
-    const { stdout, code } = deploy(BENCH_REL, "--dev");
+    const { stdout, stderr, code } = deploy(BENCH_REL, "--dev");
     // Always-deterministic posture (independent of any signing-key state):
     assert.ok(stdout.includes("Profile:   dev"), `expected the dev profile label: ${stdout}`);
     assert.ok(stdout.includes("NON-PRODUCTION"), "must warn that --dev is a non-production deploy");
@@ -257,8 +310,7 @@ describe("CLI compatibility — galerina deploy", () => {
     // on an untrusted key — environment state, not a code defect — so the completion assertions are
     // exercised only in the clean state. (The signing/verify correctness itself is covered by the
     // dedicated PQ-signing + verify tests above.)
-    if (existsSync(join(ROOT, ".env.galerina-signing"))) return; // local dev key present → env-dependent; CI asserts completion
-    assert.equal(code, 0, `dev deploy should complete the pipeline (incl. the governed health-check): ${stdout}`);
+    assert.equal(code, 0, `dev deploy should complete the pipeline (incl. the governed health-check): ${stdout} ${stderr}`);
     assert.ok(stdout.includes("Deploy pipeline complete"), "the pipeline must reach completion");
     assert.ok(stdout.includes("✅ Health check"), "the health-check step (via --governed) must pass");
   });
@@ -274,13 +326,16 @@ describe("CLI compatibility — galerina deploy", () => {
 describe("CLI compatibility — verify signature-required policy", () => {
   // AUDIT: an unsigned (placeholder) manifest is fine for dev but must fail-closed under
   // GALERINA_PROFILE=production. Default profile is dev, so existing behaviour is unchanged.
-  it("a placeholder (unsigned) manifest passes verify in dev but is REJECTED under GALERINA_PROFILE=production", async () => {
-    mkdirSync(join(ROOT, "build"), { recursive: true });
+  it("verify accepts a signed manifest and REJECTS a placeholder (unsigned) manifest in dev and production", async () => {
+    mkdirSync(join(isolated(), "build"), { recursive: true });
     const built = galerina("build", BENCH);
     assert.equal(built.code, 0, `build failed: ${built.stdout}`);
-    const cborPath = join(ROOT, "build", "benchmark.lmanifest");
-    const jsonPath = join(ROOT, "build", "benchmark.lmanifest.json");
+    const cborPath = join(isolated(), "build", "benchmark.lmanifest");
+    const jsonPath = join(isolated(), "build", "benchmark.lmanifest.json");
     assert.ok(existsSync(cborPath) && existsSync(jsonPath), "build must produce both manifest representations for this refusal control");
+
+    const signed = galerina("verify", BENCH);
+    assert.equal(signed.code, 0, "dev verify of a signed manifest should pass: " + signed.stderr);
 
     // Mutate the authoritative CBOR as well as its inspection sidecar. Changing
     // only JSON does not create the unsigned artifact this refusal test needs.
@@ -290,9 +345,11 @@ describe("CLI compatibility — verify signature-required policy", () => {
     const jsonManifest = JSON.parse(readFileSync(jsonPath, "utf8"));
     writeFileSync(jsonPath, JSON.stringify({ ...jsonManifest, governanceSignature: "placeholder" }, null, 2));
 
-    // DEV (default profile): a placeholder is informational → verify still succeeds.
+    // DEV (explicit test profile): a placeholder must also fail closed.
     const dev = galerina("verify", BENCH);
-    assert.equal(dev.code, 0, `dev verify of a placeholder manifest should pass: ${dev.stderr}`);
+    assert.notEqual(dev.code, 0, "dev verify must reject an unsigned (placeholder) manifest");
+    assert.ok(dev.stderr.includes("FUNGI-MANIFEST-UNSIGNED"), "expected FUNGI-MANIFEST-UNSIGNED, got: " + dev.stderr);
+    assert.ok(!dev.stdout.includes("manifest verified"));
 
     // PRODUCTION: an unsigned/placeholder manifest must fail-closed.
     const prod = galerinaEnv({ GALERINA_PROFILE: "production" }, "verify", BENCH);

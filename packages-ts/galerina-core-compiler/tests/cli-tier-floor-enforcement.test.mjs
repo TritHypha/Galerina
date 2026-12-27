@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
@@ -40,12 +41,13 @@ secure flow pushOrder(order: Order) -> Result<Unit, Error>
 `;
 
 const run = (args, env, dir) =>
-  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, ...env } });
+  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...env } });
 const out = (r) => (r.stdout ?? "") + (r.stderr ?? "");
 
 test("FUNGI-TIER-001/008 enforced through galerina.mjs: dev check WARNS, prod build FAILS CLOSED, dev build does not", () => {
   const dir = mkdtempSync(join(tmpdir(), "galerina-tier-cli-"));
   try {
+    installSignedRevocations(dir);
     const fungi = join(dir, "under.fungi");
     writeFileSync(fungi, UNDER_DECLARED);
 

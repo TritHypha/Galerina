@@ -1,7 +1,7 @@
 /**
  * CLI regression — the FUNGI-NUMERIC-001 numeric gate at the `galerina check` / `galerina build` surface,
  * driven through the REAL CLI (spawn `node galerina.mjs`). Pins the #52 lift: both 64-bit scalars are now
- * ADMITTED at the CLI in the default/unset GALERINA_PROFILE (the everyday local path).
+ * ADMITTED at the CLI in an explicit development GALERINA_PROFILE.
  *
  * Background — two holes this path once had (both fixed; kept here as the regression they pin):
  *   HOLE #2 (`check`): it filtered checkValueStates() to FUNGI-VALUESTATE-008 ALONE, so any OTHER
@@ -21,6 +21,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { spawnIsolatedCli } from "../../../tests/support/isolated-cli.mjs";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,8 +40,8 @@ function fixture(name, src) {
   return p;
 }
 function cli(cmd, file, env = {}) {
-  const r = spawnSync(process.execPath, ["galerina.mjs", cmd, file],
-    { cwd: ROOT, encoding: "utf-8", timeout: 120000, env: { ...process.env, ...env } });
+  const r = spawnIsolatedCli(process.execPath, ["galerina.mjs", cmd, file],
+    { cwd: ROOT, encoding: "utf-8", timeout: 120000, env: { ...process.env, GALERINA_PROFILE: "dev", ...env }, preserveProfile: true });
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
@@ -71,16 +72,16 @@ test("check: a LIFTED width (Int64) is admitted — clean, exit 0 (no false reje
   assert.equal(r.status, 0, `check of an Int64 flow must succeed\n${r.out}`);
 });
 
-test("build: a LIFTED width (UInt64) is admitted in the default profile (walker-only; WASM declines)", () => {
+test("build: a LIFTED width (UInt64) is admitted in explicit development (walker-only; WASM declines)", () => {
   const f = fixture("numgate_u64.fungi", U64);
-  const r = cli("build", f, { GALERINA_PROFILE: "" });
+  const r = cli("build", f, { GALERINA_PROFILE: "dev" });
   assert.doesNotMatch(r.out, /FUNGI-NUMERIC-001/, "UInt64 must NOT be rejected by the build gate (it is unlocked)");
   assert.equal(r.status, 0, `default build of a UInt64 flow must succeed (walker carries it; WASM declines)\n${r.out}`);
 });
 
-test("build: a LIFTED width (Int64) builds in the default profile (lift end-to-end)", () => {
+test("build: a LIFTED width (Int64) builds in explicit development (lift end-to-end)", () => {
   const f = fixture("numgate_i64.fungi", I64);
-  const r = cli("build", f, { GALERINA_PROFILE: "" });
+  const r = cli("build", f, { GALERINA_PROFILE: "dev" });
   assert.doesNotMatch(r.out, /FUNGI-NUMERIC-001/, "Int64 must NOT be rejected by the build gate");
   assert.equal(r.status, 0, `default build of an Int64 flow must succeed (faithful i64 emission)\n${r.out}`);
 });

@@ -21,12 +21,13 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decodeCBOR, encodeCBOR } from "../dist/manifest-generator.js";
+import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
 
 const run = (args, env, dir) =>
-  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, ...env } });
+  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...env } });
 const out = (r) => (r.stdout ?? "") + (r.stderr ?? "");
 
 function nonCanonicalTopLevelMap(bytes) {
@@ -60,6 +61,8 @@ test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, veri
     // ── (2) write the PURE Int flow. ──
     const fungi = join(dir, "answer.fungi");
     writeFileSync(fungi, PURE_FLOW);
+
+    const revocations = installSignedRevocations(dir);
 
     // ── (3) build under certified — MANDATES the hybrid signature (no PQ downgrade). ──
     const build = run(["build", "answer.fungi"], { GALERINA_MANIFEST_PROFILE: "certified" }, dir);
@@ -134,17 +137,14 @@ test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, veri
       JSON.stringify({ schemaVersion: 1, revoked: [] }, null, 2),
     );
     const verifyUnsignedRevocations = run(["verify", "answer.fungi"], {}, dir);
-    assert.equal(verifyUnsignedRevocations.status, 0, out(verifyUnsignedRevocations));
-    assert.match(out(verifyUnsignedRevocations), /FUNGI-REVOCATION-UNSIGNED/);
+    assert.equal(verifyUnsignedRevocations.status, 1, out(verifyUnsignedRevocations));
+    assert.match(out(verifyUnsignedRevocations), /UNSIGNED/);
 
-    writeFileSync(
-      revocationsPath,
-      JSON.stringify({ schemaVersion: 1, revoked: [{ keyId: sig.keyId }] }, null, 2),
-    );
+    revocations.write([sig.keyId]);
     const verifyRevoked = run(["verify", "answer.fungi"], {}, dir);
     assert.equal(verifyRevoked.status, 1);
     assert.match(out(verifyRevoked), /FUNGI-MANIFEST-REVOKED-KEY/);
-    rmSync(revocationsPath);
+    revocations.write([]);
 
     // ── (5) sidecar-only flip must NOT fail: JSON is not the checked subject. ──
     const originalJson = readFileSync(jsonPath, "utf8");

@@ -7,18 +7,17 @@
 //   "PRODUCTION", a stray space) silently resolves to dev — silently DISABLING every production gate. So an
 //   operator who *intends* production but mis-spells the value gets throwaway-key dev signing with no error.
 //
-//   This resolver is FAIL-SECURE, mirroring core-config posture.ts (deriveImportProfile): only an UNSET/empty
-//   value or an explicitly RECOGNIZED dev/test token relaxes to dev. Anything set-but-unrecognized resolves
-//   to production (`failSecure: true`) so a malformed profile can never quietly turn enforcement off.
+//   This resolver is FAIL-SECURE: only an explicitly RECOGNIZED dev/test token relaxes to dev. Unset, empty,
+//   and unrecognized values resolve to production (`failSecure: true`) so a malformed profile can never quietly turn enforcement off.
 //
-//   UNSET stays dev on purpose — that is the zero-touch local-development case (key-lifecycle auto-provisions
-//   a dev key). The hazard being closed is a *set-but-wrong* value, not the absence of one.
+//   UNSET and empty require production trust. A developer must explicitly select a development or test
+//   profile to reduce security.
 
-// Explicitly-recognized dev/test tokens (plus unset/empty) that relax to the dev profile. Everything
+// Explicitly-recognized dev/test tokens that relax to the dev profile. Everything
 // NOT in this set resolves to production; only the exact canonical "production" does so cleanly (without
 // a fail-secure warning). A near-miss like "prod" / "staging" / a typo still resolves STRICT (production)
 // but is flagged so the operator spells out the canonical value — strictness without silent surprises.
-const DEV_TOKENS = new Set(["", "dev", "develop", "development", "test", "testing", "local"]);
+const DEV_TOKENS = new Set(["dev", "develop", "development", "test", "testing", "local"]);
 
 /**
  * Resolve the raw GALERINA_PROFILE value to a signing/admission profile, fail-secure.
@@ -28,7 +27,10 @@ const DEV_TOKENS = new Set(["", "dev", "develop", "development", "test", "testin
  *   exact canonical "production" (resolved strict as a precaution; the caller should surface a warning).
  */
 export function resolveSigningProfile(raw = process.env.GALERINA_PROFILE) {
-  const v = String(raw ?? "").trim().toLowerCase();
+  if (raw === undefined || raw === null) return { profile: "production", failSecure: false, raw };
+  if (typeof raw !== "string") return { profile: "production", failSecure: true, raw };
+  const v = raw.trim().toLowerCase();
+  if (v === "") return { profile: "production", failSecure: false, raw };
   if (DEV_TOKENS.has(v)) return { profile: "dev", failSecure: false, raw };
   if (v === "production") return { profile: "production", failSecure: false, raw };
   // Set-but-not-the-canonical-"production" (a typo, "prod", "staging", "live", …) → fail-secure to
@@ -53,4 +55,15 @@ export function resolveSigningProfileWarned(warn = console.warn, raw = process.e
     warn(`⚠️  FUNGI-PROFILE-UNRECOGNIZED: GALERINA_PROFILE='${res.raw}' is not a recognized profile — fail-securing to 'production' (signing/admission enforcement ON). Set it explicitly to 'dev' or 'production'.`);
   }
   return res;
+}
+
+// Non-executing compilation keeps its previous diagnostics when no profile is
+// selected. This never grants authority to sign, verify, or execute a program.
+export function usesProductionCompilerChecks(raw = process.env.GALERINA_PROFILE) {
+  if (raw === undefined || (typeof raw === "string" && raw.trim() === "")) return false;
+  return resolveSigningProfile(raw).profile === "production";
+}
+
+export function requiresRootSigningTrust(raw = process.env.GALERINA_PROFILE) {
+  return resolveSigningProfile(raw).profile !== "dev";
 }
