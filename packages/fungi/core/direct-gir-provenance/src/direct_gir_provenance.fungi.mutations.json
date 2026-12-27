@@ -1587,6 +1587,55 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpRecordTypeK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -1894,6 +1943,38 @@
           "kind": "behavioral",
           "find": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
           "replace": "pure flow dpAssignmentTypeK3(assignmentCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a binding value or call argument whose known type does not match the declared type.\" }\n  effects {}\n}\n{\n  match assignmentCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M39",
+          "claim": "dpRecordTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 1\n      1 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M40",
+          "claim": "dpRecordTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return -1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M41",
+          "claim": "dpRecordTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return 1\n      _ => return 1\n  }\n}"
+        },
+        {
+          "id": "M42",
+          "claim": "dpRecordTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
         }
       ]
     }

@@ -1,4 +1,4 @@
-// Checks returned values, binding initializers, assignments and local call arguments against declared types.
+// Checks returned values, binding initializers, assignments, local call arguments and record fields against declared types.
 // An expression whose type cannot be determined remains UNKNOWN and produces no mismatch.
 import { isAssignmentCompatible, parseTypeString } from "../../core-compiler/host/type-policy.mjs";
 
@@ -85,7 +85,7 @@ function parameterInfo(child) {
   return { name: p.name, type: ref && typeof ref.value === "string" ? ref.value : p.type };
 }
 
-export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide) {
+export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment) {
   const diagnostics = [];
   const aliases = dict();
   const nominal = dict();
@@ -122,11 +122,62 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     for (const c of children(n)) collect.push(c);
   }
 
+  // Closed record schemas. Ambiguous or conflicting declarations remain UNKNOWN.
+  const recordSchemas = dict();
+  const inlineRecords = dict();
+  function registerRecord(name, nodes) {
+    if (Object.hasOwn(recordSchemas, name)) {
+      recordSchemas[name] = undefined;
+      return;
+    }
+    const fields = dict();
+    for (const field of nodes) {
+      if (field?.kind !== "paramDecl" || typeof field.value !== "string") {
+        recordSchemas[name] = undefined;
+        return;
+      }
+      const colon = field.value.indexOf(":");
+      const fieldName = colon < 0 ? "" : field.value.slice(0, colon).trim();
+      if (fieldName === "" || Object.hasOwn(fields, fieldName)) {
+        recordSchemas[name] = undefined;
+        return;
+      }
+      fields[fieldName] = field.value.slice(colon + 1).trim();
+    }
+    recordSchemas[name] = fields;
+  }
+  const schemaPending = [ast];
+  const schemaSeen = new WeakSet();
+  while (schemaPending.length > 0) {
+    const n = schemaPending.pop();
+    if (!n || typeof n !== "object" || schemaSeen.has(n)) continue;
+    schemaSeen.add(n);
+    if (typeof n.value === "string") {
+      const name = n.value.trim();
+      if (n.kind === "recordDecl") registerRecord(name, children(n));
+      else if (n.kind === "typeDecl") {
+        const ref = children(n).find(c => c?.kind === "typeRef");
+        if (ref?.value === "record") {
+          registerRecord(name, children(ref));
+          inlineRecords[name] = true;
+        }
+      }
+    }
+    for (const c of children(n)) schemaPending.push(c);
+  }
+  for (const name of Object.keys(recordSchemas)) {
+    if ((Object.hasOwn(aliases, name) && !Object.hasOwn(inlineRecords, name)) ||
+        (Object.hasOwn(nominal, name) && nominal[name] !== "record")) {
+      recordSchemas[name] = undefined;
+    }
+  }
+
   // Resolve a type and the aliases inside its generic arguments, stopping on cycles.
   function resolve(raw) {
     let value = stripQualifiers(raw);
     const chain = [];
     while (Object.hasOwn(aliases, value)) {
+      if (Object.hasOwn(inlineRecords, value)) return value;
       if (chain.includes(value)) return "";
       chain.push(value);
       value = stripQualifiers(aliases[value]);
@@ -142,7 +193,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     const t = resolve(type);
     if (UNCERTAIN.includes(t)) return false;
     const base = parseTypeString(t).base;
-    if (Object.hasOwn(nominal, base)) return true;
+    if (Object.hasOwn(nominal, base) || (Object.hasOwn(recordSchemas, base) && recordSchemas[base])) return true;
     return KNOWN.includes(base);
   }
 
@@ -173,6 +224,115 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     if (isAssignmentCompatible(expected, actual)) return 1;
     if (expected === "Double" && a.base === "Float") return 1;
     return -1;
+  }
+
+  const isRecordLiteral = n => n?.kind === "callExpr" && n.value === "#record" && n.callStyle !== "method";
+  const checkedRecords = new WeakSet();
+  const siteCodes = {
+    return: ["FUNGI-TYPE-008", "INVALID_RETURN_TYPE"],
+    assignment: ["FUNGI-TYPE-002", "TYPE_MISMATCH"],
+    argument: ["FUNGI-TYPE-005", "INVALID_ARGUMENT_TYPE"],
+  };
+
+  function recordDiagnostic(n, s, site, message, mismatch) {
+    const verdict = decideRecord ? decideRecord(-1) : -1;
+    if (verdict === 1 || verdict === 0) return;
+    const [code, name] = siteCodes[site];
+    const d = {
+      code, name, severity: "error", message,
+      location: n.location ?? s.flow?.node.location ?? { file, line: 1, column: 1 },
+      suggestedFix: "Use only the fields declared by the record, and provide every required field exactly once.",
+    };
+    if (mismatch) d.typeMismatch = mismatch;
+    diagnostics.push(d);
+  }
+
+  function checkRecordContext(expectedRaw, expr, s, site) {
+    const pending = [{ expected: expectedRaw, expr }];
+    const seenContext = new WeakSet();
+    while (pending.length > 0) {
+      const item = pending.pop();
+      const n = item.expr;
+      if (!n || typeof n !== "object" || seenContext.has(n)) continue;
+      seenContext.add(n);
+      const expected = resolve(item.expected);
+      if (n.kind === "callExpr" && n.callStyle !== "method" && ["Ok", "Err", "Some"].includes(n.value) &&
+          !lookup(s, n.value) && !Object.hasOwn(topFlows, n.value)) {
+        const p = parseTypeString(expected);
+        let payload = "";
+        if ((n.value === "Ok" && p.base === "Result") || (n.value === "Some" && p.base === "Option")) payload = p.args[0] ?? "";
+        else if (n.value === "Err" && p.base === "Result") payload = p.args[1] ?? "";
+        if (children(n)[0]) pending.push({ expected: payload, expr: children(n)[0] });
+        continue;
+      }
+      const update = n.kind === "callExpr" && n.value === "#record-update" && n.callStyle !== "method";
+      if (!isRecordLiteral(n) && !update) continue;
+      if (checkedRecords.has(n)) continue;
+      checkedRecords.add(n);
+
+      let recordName = expected;
+      let fields = Object.hasOwn(recordSchemas, expected) ? recordSchemas[expected] : undefined;
+      const named = isRecordLiteral(n) && typeof n.typeName === "string" ? resolve(n.typeName) : "";
+      if (named !== "" && Object.hasOwn(recordSchemas, named) && recordSchemas[named]) {
+        // A named literal is checked against its own declaration; a different expected type
+        // is reported by the ordinary compatibility check.
+        if (!fields || named !== expected) {
+          recordName = named;
+          fields = recordSchemas[named];
+        }
+      }
+      if (update && !fields) {
+        const spreads = children(n).filter(f => f?.kind === "identifier" && f.value === "#spread");
+        if (spreads.length === 1) {
+          const base = resolve(infer(children(spreads[0])[0], s));
+          if (Object.hasOwn(recordSchemas, base) && recordSchemas[base]) {
+            recordName = base;
+            fields = recordSchemas[base];
+          }
+        }
+      }
+
+      const present = dict();
+      const problems = [];
+      for (const field of children(n)) {
+        if (update && field?.kind === "identifier" && field.value === "#spread") continue;
+        if (field?.kind !== "identifier" || typeof field.value !== "string") continue;
+        const name = field.value;
+        if (Object.hasOwn(present, name)) {
+          problems.push("duplicate field '" + name + "'");
+          continue;
+        }
+        present[name] = field;
+        if (fields && !Object.hasOwn(fields, name)) problems.push("unknown field '" + name + "'");
+      }
+      if (fields && !update) {
+        for (const name of Object.keys(fields)) {
+          if (!Object.hasOwn(present, name)) problems.push("missing field '" + name + "'");
+        }
+      }
+      if (problems.length > 0) {
+        const label = fields ? "Record literal does not match '" + recordName + "'" : "Record literal is invalid";
+        recordDiagnostic(n, s, site, label + ": " + problems.join("; ") + ".");
+      }
+      if (!fields) continue;
+      for (const name of Object.keys(present)) {
+        if (!Object.hasOwn(fields, name)) continue;
+        const value = children(present[name])[0];
+        if (!value) continue;
+        const fieldType = fields[name];
+        pending.push({ expected: fieldType, expr: value });
+        const actual = infer(value, s);
+        const literal = (integerLiteral(value) && Object.hasOwn(WIDTHS, resolve(fieldType))) ||
+          (decimalLiteral(value) && resolve(fieldType) === "Decimal");
+        const comparison = literal ? 1 : compare(fieldType, actual);
+        const verdict = decideRecord ? decideRecord(comparison) : comparison;
+        if (verdict !== 1 && verdict !== 0) {
+          recordDiagnostic(present[name], s, site,
+            "Record '" + recordName + "' field '" + name + "' expects '" + fieldType + "' but received '" + actual + "'.",
+            { fromType: resolve(actual), toType: resolve(fieldType), site });
+        }
+      }
+    }
   }
 
   const root = { parent: undefined, vars: dict(), flow: undefined };
@@ -231,6 +391,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       }
       if (index < 0 || index >= params.length) continue;
       const expected = params[index].type;
+      checkRecordContext(expected, expr, s, "argument");
       const mismatch = refusedAssignment(expected, expr, s);
       if (mismatch) {
         diagnostics.push({
@@ -280,10 +441,22 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       const n = item.node;
       if (!n || typeof n !== "object") continue;
       const c = children(n);
+      if (item.spread) {
+        types.set(n, get(c[0]));
+        continue;
+      }
       if (!item.done) {
         stack.push({ node: n, done: true });
         if (n.kind === "unaryExpr" || n.kind === "binaryExpr") {
           for (const child of c) stack.push({ node: child, done: false });
+        } else if (n.kind === "memberExpr") {
+          if (c[0]) stack.push({ node: c[0], done: false });
+        } else if (n.kind === "callExpr" && n.value === "#record-update") {
+          const spreads = c.filter(f => f?.kind === "identifier" && f.value === "#spread");
+          if (spreads.length === 1 && children(spreads[0])[0]) {
+            stack.push({ node: spreads[0], done: true, spread: true });
+            stack.push({ node: children(spreads[0])[0], done: false });
+          }
         } else if (n.kind === "callExpr" && n.callStyle !== "method" && ["Ok", "Err", "Some"].includes(n.value) && !lookup(s, n.value) && !Object.hasOwn(topFlows, n.value)) {
           if (c[0]) stack.push({ node: c[0], done: false });
         }
@@ -298,6 +471,14 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
         const b = lookup(s, n.value);
         if (b) t = b.type;
         else if (n.value === "None") t = "Option";
+      } else if (n.kind === "memberExpr") {
+        const receiver = resolve(get(c[0]));
+        if (typeof n.value === "string") {
+          if (Object.hasOwn(recordSchemas, receiver) && recordSchemas[receiver]) {
+            const fields = recordSchemas[receiver];
+            if (Object.hasOwn(fields, n.value)) t = fields[n.value];
+          }
+        }
       } else if (n.kind === "unaryExpr") {
         const inner = get(c[0]);
         if (n.value === "!") t = baseOf(inner) === "Bool" ? "Bool" : "";
@@ -326,7 +507,18 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
           if (name === "Some") t = payload ? "Option<" + payload + ">" : "Option";
           else if (name === "Ok") t = payload ? "Result<" + payload + ", Auto>" : "Result";
           else t = payload ? "Result<Auto, " + payload + ">" : "Result";
-        } else if (name !== "#record") {
+        } else if (name === "#record") {
+          if (typeof n.typeName === "string") {
+            const named = resolve(n.typeName);
+            if (Object.hasOwn(recordSchemas, named) && recordSchemas[named]) t = named;
+          }
+        } else if (name === "#record-update") {
+          const spreads = c.filter(f => f?.kind === "identifier" && f.value === "#spread");
+          if (spreads.length === 1) {
+            const base = resolve(get(spreads[0]));
+            if (Object.hasOwn(recordSchemas, base) && recordSchemas[base]) t = base;
+          }
+        } else {
           t = calleeType(s, name);
           // Generic callee signatures are not instantiated here.
           if (t !== "" && !known(t)) t = "";
@@ -376,6 +568,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       const annotation = b.type || (ref && typeof ref.value === "string" ? ref.value : "");
       const type = annotation || (init ? infer(init, s) : "");
       if (annotation && init) {
+        checkRecordContext(annotation, init, s, "assignment");
         const mismatch = refusedAssignment(annotation, init, s);
         if (mismatch) assignmentDiagnostic(n, s, b.name, annotation, mismatch.actual);
       }
@@ -387,6 +580,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       const type = c[0] ? infer(c[0], s) : "";
       if (b && c[0]) {
         const expected = b.declaredType || b.initialType || "";
+        checkRecordContext(expected, c[0], s, "assignment");
         const mismatch = refusedAssignment(expected, c[0], s);
         if (mismatch) assignmentDiagnostic(n, s, name, expected, mismatch.actual);
       }
@@ -397,11 +591,22 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       push(c);
     } else if (n.kind === "callExpr") {
       checkCallArguments(n, s);
+      if (n.callStyle !== "method" && (n.value === "#record" || n.value === "#record-update") && !checkedRecords.has(n)) {
+        checkRecordContext("", n, s, "assignment");
+      }
+      push(c);
+    } else if (n.kind === "memberExpr") {
+      const receiver = resolve(infer(c[0], s));
+      if (typeof n.value === "string" && Object.hasOwn(recordSchemas, receiver) && recordSchemas[receiver] &&
+          !Object.hasOwn(recordSchemas[receiver], n.value)) {
+        recordDiagnostic(n, s, "assignment", "Record '" + receiver + "' has no field '" + n.value + "'.");
+      }
       push(c);
     } else if (n.kind === "returnStmt") {
       if (s.flow && c[0]) {
         const actual = infer(c[0], s);
         const expected = s.flow.type;
+        checkRecordContext(expected, c[0], s, "return");
         const literalWidening = (integerLiteral(c[0]) && Object.hasOwn(WIDTHS, resolve(expected))) ||
           (decimalLiteral(c[0]) && resolve(expected) === "Decimal");
         const comparison = literalWidening ? 1 : compare(expected, actual);

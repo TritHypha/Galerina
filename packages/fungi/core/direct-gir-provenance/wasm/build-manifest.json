@@ -10,20 +10,21 @@
     "dpReleaseGovernanceK3",
     "dpDerivedEffectsK3",
     "dpReturnTypeK3",
-    "dpAssignmentTypeK3"
+    "dpAssignmentTypeK3",
+    "dpRecordTypeK3"
   ],
   "artifacts": {
     "src/direct_gir_provenance.fungi": {
-      "bytes": 3394,
-      "sha256": "48fdb762ea2e47fa99d0641b36d6f072de5dc496b3dbf35d67e8195fc0c659f3"
+      "bytes": 3820,
+      "sha256": "2e4da9a889fa57fecb3237d10d374d695cb9603cb2a7adb112fd53e61cfb93ed"
     },
     "wasm/direct_gir_provenance.wat": {
-      "bytes": 4773,
-      "sha256": "e14f733bdfe7e5ca5c281a13ee1308af3758183794ca8713414a312213c5d283"
+      "bytes": 5268,
+      "sha256": "210284640c640619008fb254a096c0b3aff700161b7015cab62a28079a8bc57e"
     },
     "wasm/direct_gir_provenance.wasm": {
-      "bytes": 525,
-      "sha256": "537018785588bd56130b66c60696a52a70348de3db3ceeda58682ecf19938942"
+      "bytes": 574,
+      "sha256": "ea25c912929996b4f909a4fd81d237619e51e860fa0f361dcca64e5c7ef9529c"
     }
   }
 }

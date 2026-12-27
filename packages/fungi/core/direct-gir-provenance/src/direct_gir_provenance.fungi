@@ -127,3 +127,18 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 65: record literals and member access checked against closed records.
+/// +1 compatible, 0 UNKNOWN (type not determined), -1 definite mismatch.
+pure flow dpRecordTypeK3(recordCheck: Int) -> Int
+contract {
+  intent { "Refuse a record literal or member access that does not match the declared closed record." }
+  effects {}
+}
+{
+  match recordCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}

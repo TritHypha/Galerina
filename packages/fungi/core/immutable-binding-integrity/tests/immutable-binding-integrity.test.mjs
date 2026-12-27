@@ -229,7 +229,7 @@ test("built-ins, parameters, patterns, module declarations and compute outputs r
     program(["return later(left)"], "left: Int", "pure flow later(x: Int) -> Int {\n return x\n}"),
     program(["return later(left)", ], "left: Int") + "pure flow later(x: Int) -> Int {\n return x\n}\n",
     program(["return Color.Red"], "left: Int", "enum Color {\n Red\n Blue\n}"),
-    program(["return Pair { value: left }"], "left: Int", "record Pair {\n value: Int\n}"),
+    program(["return Pair { value: left }"], "left: Int", "record Pair {\n value: Int\n}").replace("flow kernel(left: Int) -> Int", "flow kernel(left: Int) -> Pair"),
     program(["return { first: left, second: 2 }"]),
     program(["return { ...left, second: 2 }"]),
     program(["for i in left {\n let y = i\n}", "return left"]),
