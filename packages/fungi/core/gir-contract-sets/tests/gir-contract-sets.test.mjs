@@ -9,7 +9,7 @@ import { GIR_CONTRACT_SETS_WASM_PIN, createGirContractSetsReader, verifyGirContr
 import { buildGirContractSets } from "../wasm/build-wasm.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { upgradeGirV1ToV2 } from "../../core-compiler/host/gir-v2.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
@@ -85,7 +85,7 @@ function emit(ast) {
 function emitSource(source) {
   const parsed = parseProgram(source, "kernel.fungi", { requireVersionHeader: true });
   assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), []);
-  return emitGIR(parsed.ast, parsed.flows, []).gir;
+  return emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir;
 }
 
 test("WASM is deterministic, valid, pinned and has zero imports", async () => {

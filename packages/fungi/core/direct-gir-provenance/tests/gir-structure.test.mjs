@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR, analyzeGirLowering } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR, analyzeGirLowering } from "../../core-compiler/host/gir.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { girStructureDiagnostic, recordParsedProgram, GIR_STRUCTURE_LIMITS } from "../host/index.mjs";
 
@@ -126,7 +126,7 @@ if (process.argv[2] === "--structure-child") {
   test("acyclic shared nodes and locations still emit GIR", async () => {
     const file = "docs/examples/Level-3-Effects/104-multiple-effects/example.fungi";
     const natural = parseProgram(fs.readFileSync(path.join(root, file), "utf8"), file, { requireVersionHeader: false });
-    assert.ok(emitGIR(natural.ast, natural.flows, []).gir);
+    assert.ok(emitVerifiedUnoptimizedGIR(natural.ast, natural.flows, []).gir);
 
     const text = source("return left + left");
     const p = parse(text);
@@ -140,7 +140,7 @@ if (process.argv[2] === "--structure-child") {
 
     p.flows.pop();
     recordParsedProgram(p.ast, p.flows, text, "kernel.fungi", { requireVersionHeader: true });
-    assert.ok(emitGIR(p.ast, p.flows, []).gir);
+    assert.ok(emitVerifiedUnoptimizedGIR(p.ast, p.flows, []).gir);
 
     const valid = await compileSource(text, { file: "kernel.fungi", requireVersionHeader: true, governanceMode: "production", target: "gir" });
     assert.equal(valid.ok, true);

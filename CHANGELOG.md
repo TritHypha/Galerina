@@ -5,6 +5,15 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 87 mandatory program-bound `VerifiedUnit` at compiler pipeline, direct emission and native backend entry points.**
+  Added `pogvBoundBackendGateK3` to `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi`
+  (10 pure K3 flows, `post_opt_gir_validator.wasm` 1,028 B, 0 imports, SHA-256
+  `ecec0b09187d09ea5d5d53c6848a527a34d3fb2e54c946b03f7f2b6a02de796e`).
+  Direct emission and native compilation withhold output unless a fresh verification binds the
+  `VerifiedUnit` to the actual program and backend target; the pipeline binds rewrites to its canonical
+  GIR and emits the verified rewritten program. Added `emitVerifiedUnoptimizedGIR` for legitimate
+  unoptimized programs through fresh identity verification, and shared GIR v1 helpers in
+  `post-opt-gir-validator/host/gir-v1-base.mjs`.
 - **Added Slice 86 zero-trust content-addressed incremental compilation and selective test rerun gate (`@galerina/incremental-compile`, Blood #4).**
   Added zero-import `.fungi` K3 policy `packages/fungi/core/incremental-compile/src/incremental_compile.fungi`
   (10 pure K3 flows, `incremental_compile.wasm` 838 B, 0 imports, SHA-256

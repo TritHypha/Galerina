@@ -9,7 +9,7 @@ import { VERIFIED_IMPORT_RESOLUTION_WASM_PIN, loadVerifiedImportResolutionPolicy
 import { buildVerifiedImportResolution } from "../wasm/build-wasm.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { girStructureDiagnostic } from "../../direct-gir-provenance/host/index.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
@@ -53,7 +53,7 @@ async function accepted(text, file = path.join(project, "main.fungi")) {
   put(path.relative(project, file).split(path.sep).join("/"), text);
   const parsed = parseProgram(text, file, { requireVersionHeader: true });
   assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), []);
-  assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir);
+  assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir);
   for (const run of [compileSource, checkSource]) {
     const result = await run(text, { file, requireVersionHeader: true, governanceMode: "production", target: "gir" });
     assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
@@ -264,7 +264,7 @@ test("memory modules select the intended exported functions", async () => {
     const text = fs.readFileSync(file, "utf8");
     const parsed = parseProgram(text, file, { requireVersionHeader: true });
     assert.deepEqual(checkVerifiedImports(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic }), [], name);
-    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, name);
+    assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir, name);
   }
 });
 

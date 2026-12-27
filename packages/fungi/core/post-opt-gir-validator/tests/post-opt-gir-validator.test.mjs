@@ -18,15 +18,21 @@ import {
   validatePostOptGirV2Rewrite,
   verifyBackendGirV2Unit,
   checkPostOptGirV2,
+  admitBoundBackendGirV2,
+  verifyReleasedBackendGirV2,
 } from "../host/index.mjs";
 import {
   DEFAULT_GIR_V2_BUDGET_ENVELOPE,
   validateGirV2ProgramInvariantsK3,
   runCompilerPipeline,
   auditHostHygiene,
+  upgradeGirV1ToV2,
+  buildClifLoweringPlan,
   buildVerifiedClifLoweringPlan,
+  evaluateNativeAotAdmission,
   evaluateVerifiedNativeAotAdmission,
   emitGIR,
+  emitVerifiedUnoptimizedGIR,
 } from "../../core-compiler/host/index.mjs";
 
 const PKG_ROOT = path.resolve(new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
@@ -90,7 +96,8 @@ test("1. Zero-import WASM build is byte-identical and matches pinned manifest", 
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].bytes, POST_OPT_GIR_VALIDATOR_WASM_PIN.bytes);
   assert.equal(manifest.artifacts["wasm/post_opt_gir_validator.wasm"].sha256, POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256);
   const pol = loadPostOptGirValidatorPolicy();
-  assert.equal(Object.keys(pol).length, 9);
+  assert.equal(Object.keys(pol).length, 10);
+  assert.equal(typeof pol.pogvBoundBackendGateK3, "function");
 });
 
 test("2. Adversarial K3 boundary grid across all WASM policy gates has 0 out-of-grid allows", () => {
@@ -129,6 +136,12 @@ test("2. Adversarial K3 boundary grid across all WASM policy gates has 0 out-of-
           const g = pol.pogvBackendAdmissionGateK3(a, b, c, d, 1);
           assert.ok(closed.includes(g));
           assert.equal(g === 1, a === 1 && b === 1 && c === 1 && d === 1);
+
+          for (const e of k3Vals) {
+            const bg = pol.pogvBoundBackendGateK3(a, b, c, d, e);
+            assert.ok(closed.includes(bg));
+            assert.equal(bg === 1, a === 1 && b === 1 && c === 1 && d === 1 && e === 1);
+          }
         }
       }
     }
@@ -349,11 +362,9 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.ok(clean.verifiedUnit);
   assert.equal(clean.verifiedUnit.backendTarget, "check-only");
 
-  // Pipeline refuses release if postOptRewrite strips a scrub/fuel/thermal guard
+  // Pipeline refuses rewrite of a different program (FUNGI-OPT-004)
   const before = makeBaseGirV2();
-  const stripped = deepClone(before);
-  stripped.flows[0].securityGuards.thermal = 0;
-  const blocked = await runCompilerPipeline(sampleSource, {
+  const blockedForeign = await runCompilerPipeline(sampleSource, {
     file: "sample.fungi",
     requireVersionHeader: true,
     strictUnknownAsError: true,
@@ -361,8 +372,31 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
     target: "check-only",
     postOptRewrite: {
       before,
-      after: stripped,
-      witnesses: [{ kind: "branch_narrowing", flow: "computeSafe", block: 0, site: "g0" }],
+      after: before,
+      witnesses: [{ kind: "identity" }],
+    },
+  });
+  assert.equal(blockedForeign.ok, false);
+  assert.equal(blockedForeign.gir, null);
+  assert.equal(blockedForeign.wasm, null);
+  assert.equal(blockedForeign.verifiedUnit, null);
+  assert.ok(blockedForeign.diagnostics.some(d => d.code === "FUNGI-OPT-004"));
+
+  // Pipeline refuses release if postOptRewrite of the actual program weakens budget/guards (FUNGI-OPT-002)
+  const canonicalV2 = upgradeGirV1ToV2(clean.gir);
+  const blockedBudgetExpand = deepClone(canonicalV2);
+  blockedBudgetExpand.flows[0].capabilities = canonicalV2.flows[0].capabilities;
+  blockedBudgetExpand.budgetEnvelope.fuel = canonicalV2.budgetEnvelope.fuel + 100;
+  const blocked = await runCompilerPipeline(sampleSource, {
+    file: "sample.fungi",
+    requireVersionHeader: true,
+    strictUnknownAsError: true,
+    governanceMode: "production",
+    target: "check-only",
+    postOptRewrite: {
+      before: canonicalV2,
+      after: blockedBudgetExpand,
+      witnesses: [{ kind: "branch_narrowing", scope: "program", site: "budget" }],
     },
   });
   assert.equal(blocked.ok, false);
@@ -371,39 +405,184 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.equal(blocked.verifiedUnit, null);
   assert.ok(blocked.diagnostics.some(d => d.code === "FUNGI-OPT-002"));
 
-  // Cranelift AOT verified lowering plan & admission require authentic cranelift-aot VerifiedUnit
+  // Valid non-identity downgradeable rewrite emits the REWRITTEN GIR matching VerifiedUnit
+  const rewrittenFlow = deepClone(canonicalV2);
+  rewrittenFlow.flows[0].capabilities = canonicalV2.flows[0].capabilities;
+  rewrittenFlow.flows[0].sroaSlots = ["slot0"];
+  const rewrittenRes = await runCompilerPipeline(sampleSource, {
+    file: "sample.fungi",
+    requireVersionHeader: true,
+    strictUnknownAsError: true,
+    governanceMode: "production",
+    target: "gir",
+    postOptRewrite: {
+      before: canonicalV2,
+      after: rewrittenFlow,
+      witnesses: [{ kind: "sroa", flow: "addOne", site: "slot0" }],
+    },
+  });
+  assert.equal(rewrittenRes.ok, true, JSON.stringify(rewrittenRes.diagnostics));
+  assert.deepEqual(rewrittenRes.gir.flows[0].sroaSlots, ["slot0"]);
+  assert.equal(
+    computeCanonicalGirV2Digest({ ...upgradeGirV1ToV2(rewrittenRes.gir), sourceV1Hash: canonicalV2.sourceV1Hash }),
+    rewrittenRes.verifiedUnit.afterHash,
+  );
+
+  // Valid GIR v2 budget-tightening rewrite cannot downgrade to GIR v1 -> output MUST be withheld
+  const tightenedBudget = deepClone(canonicalV2);
+  tightenedBudget.flows[0].capabilities = canonicalV2.flows[0].capabilities;
+  tightenedBudget.budgetEnvelope.fuel = canonicalV2.budgetEnvelope.fuel - 1000;
+  const withheldBudget = await runCompilerPipeline(sampleSource, {
+    file: "sample.fungi",
+    requireVersionHeader: true,
+    strictUnknownAsError: true,
+    governanceMode: "production",
+    target: "gir",
+    postOptRewrite: {
+      before: canonicalV2,
+      after: tightenedBudget,
+      witnesses: [{ kind: "branch_narrowing", scope: "program", site: "budget" }],
+    },
+  });
+  assert.equal(withheldBudget.ok, false);
+  assert.equal(withheldBudget.gir, null);
+  assert.equal(withheldBudget.wasm, null);
+  assert.equal(withheldBudget.verifiedUnit, null);
+  assert.ok(withheldBudget.diagnostics.some(d => d.code === "FUNGI-OPT-004"));
+
+  // Cranelift AOT lowering plan & admission ALWAYS require girV2 + bound VerifiedUnit (no bypass)
   const aotRes = validatePostOptGirV2Rewrite(before, before, [{ kind: "identity" }], {
     backendTarget: "cranelift-aot",
     reverifyGirV2: validateGirV2ProgramInvariantsK3,
   });
   assert.equal(aotRes.ok, true);
+  const otherAotRes = validatePostOptGirV2Rewrite(canonicalV2, canonicalV2, [{ kind: "identity" }], {
+    backendTarget: "cranelift-aot",
+    reverifyGirV2: validateGirV2ProgramInvariantsK3,
+  });
+  assert.equal(otherAotRes.ok, true);
 
-  const planOk = buildVerifiedClifLoweringPlan({
+  const planOk = buildClifLoweringPlan({
     targetTriple: "x86_64-pc-windows-msvc",
     callConv: "windows_fastcall",
+    girV2: before,
     girV2Hash: aotRes.afterHash,
     functions: ["computeSafe"],
     verifiedUnit: aotRes.verifiedUnit,
   });
   assert.equal(planOk.admit, true);
+  assert.ok(planOk.verifiedUnit);
 
-  const planNoUnit = buildVerifiedClifLoweringPlan({
+  const planVerifiedAlias = buildVerifiedClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc",
+    callConv: "windows_fastcall",
+    girV2: before,
+    girV2Hash: aotRes.afterHash,
+    functions: ["computeSafe"],
+    verifiedUnit: aotRes.verifiedUnit,
+  });
+  assert.equal(planVerifiedAlias.admit, true);
+
+  // Refuses missing unit, missing girV2, requireVerifiedUnit:false bypass, foreign unit, and forged unit
+  assert.equal(buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc",
+    callConv: "windows_fastcall",
+    girV2: before,
+    girV2Hash: aotRes.afterHash,
+    functions: ["computeSafe"],
+    requireVerifiedUnit: false,
+  }).admit, false);
+  assert.equal(buildClifLoweringPlan({
     targetTriple: "x86_64-pc-windows-msvc",
     callConv: "windows_fastcall",
     girV2Hash: aotRes.afterHash,
     functions: ["computeSafe"],
-  });
-  assert.equal(planNoUnit.admit, false);
-
+    verifiedUnit: aotRes.verifiedUnit,
+  }).admit, false);
+  assert.equal(buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc",
+    callConv: "windows_fastcall",
+    girV2: before,
+    functions: ["computeSafe"],
+    verifiedUnit: otherAotRes.verifiedUnit,
+  }).admit, false);
   const planForged = buildVerifiedClifLoweringPlan({
     targetTriple: "x86_64-pc-windows-msvc",
     callConv: "windows_fastcall",
+    girV2: before,
     girV2Hash: aotRes.afterHash,
     functions: ["computeSafe"],
     verifiedUnit: { ...aotRes.verifiedUnit, hmac: "f".repeat(64) },
   });
   assert.equal(planForged.admit, false);
   assert.equal(planForged.verdict, -1);
+
+  // evaluateNativeAotAdmission refuses missing unit, missing girV2, foreign unit, and requireVerifiedUnit:false; admits exact bound unit
+  const aotBaseArgs = {
+    target: { targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall" },
+    codegen: { optLevel: "speed" },
+    trampoline: {
+      verusVerified: true, verusErrors: 0, unverifiedUnsafeCount: 0, noUnwindAcrossFfi: true,
+      abiHash: "e".repeat(64), expectedAbiHash: "e".repeat(64),
+      stackLimitBytes: 1024, maxStackLimitBytes: 1048576, heapLimitBytes: 4096, maxHeapLimitBytes: 67108864,
+    },
+    provenance: {
+      sourceSha256: "a".repeat(64),
+      expectedSourceSha256: "a".repeat(64),
+      girV2Hash: aotRes.afterHash,
+      expectedGirV2Hash: aotRes.afterHash,
+      wasmSha256: "b".repeat(64),
+      expectedWasmSha256: "b".repeat(64),
+      nativeObjSha256: "c".repeat(64),
+      expectedNativeObjSha256: "c".repeat(64),
+      fixpointBundleHash: "d".repeat(64),
+      expectedFixpointBundleHash: "d".repeat(64),
+    },
+    differential: { vectorCount: 8, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 0 },
+  };
+  assert.equal(evaluateNativeAotAdmission({ ...aotBaseArgs, girV2: before, verifiedUnit: aotRes.verifiedUnit }).admit, true);
+  assert.equal(evaluateNativeAotAdmission({ ...aotBaseArgs, girV2: before, requireVerifiedUnit: false }).admit, false);
+  assert.equal(evaluateNativeAotAdmission({ ...aotBaseArgs, verifiedUnit: aotRes.verifiedUnit }).admit, false);
+  assert.equal(evaluateNativeAotAdmission({ ...aotBaseArgs, girV2: before, verifiedUnit: otherAotRes.verifiedUnit }).admit, false);
+
+  // Direct emitGIR refuses missing unit, foreign unit, foreign rewrite, non-downgradeable rewrite, and bypass flags
+  assert.throws(() => emitGIR(clean.ast, clean.flows, clean.effects, { governanceMode: "production" }), { code: "FUNGI-OPT-004" });
+  assert.throws(() => emitGIR(clean.ast, clean.flows, clean.effects, { governanceMode: "production", allowFreshIdentity: true, requireVerifiedUnit: false }), { code: "FUNGI-OPT-004" });
+  const foreignGirUnit = validatePostOptGirV2Rewrite(before, before, [{ kind: "identity" }], { backendTarget: "gir" }).verifiedUnit;
+  assert.throws(() => emitGIR(clean.ast, clean.flows, clean.effects, { governanceMode: "production", verifiedUnit: foreignGirUnit }), { code: "FUNGI-OPT-004" });
+  assert.throws(() => emitGIR(clean.ast, clean.flows, clean.effects, {
+    governanceMode: "production",
+    postOptRewrite: { before, after: before, witnesses: [{ kind: "identity" }] },
+  }), { code: "FUNGI-OPT-004" });
+  assert.throws(() => emitGIR(clean.ast, clean.flows, clean.effects, {
+    governanceMode: "production",
+    postOptRewrite: { before: canonicalV2, after: tightenedBudget, witnesses: [{ kind: "branch_narrowing", scope: "program", site: "budget" }] },
+  }), { code: "FUNGI-OPT-004" });
+
+  // Direct emitGIR succeeds with bound VerifiedUnit, valid downgradeable rewrite, and emitVerifiedUnoptimizedGIR
+  const exactGirUnit = validatePostOptGirV2Rewrite(canonicalV2, canonicalV2, [{ kind: "identity" }], { backendTarget: "gir" }).verifiedUnit;
+  const directWithUnit = emitGIR(clean.ast, clean.flows, clean.effects, { governanceMode: "production", verifiedUnit: exactGirUnit });
+  assert.ok(directWithUnit.gir);
+  assert.ok(directWithUnit.verifiedUnit);
+  const directRewritten = emitGIR(clean.ast, clean.flows, clean.effects, {
+    governanceMode: "production",
+    postOptRewrite: { before: canonicalV2, after: rewrittenFlow, witnesses: [{ kind: "sroa", flow: "addOne", site: "slot0" }] },
+  });
+  assert.deepEqual(directRewritten.gir.flows[0].sroaSlots, ["slot0"]);
+  assert.equal(computeCanonicalGirV2Digest({ ...upgradeGirV1ToV2(directRewritten.gir), sourceV1Hash: canonicalV2.sourceV1Hash }), directRewritten.verifiedUnit.afterHash);
+  const directUnopt = emitVerifiedUnoptimizedGIR(clean.ast, clean.flows, clean.effects, { governanceMode: "production" });
+  assert.ok(directUnopt.gir);
+  assert.ok(directUnopt.verifiedUnit);
+
+  // Cached authorization is always refused
+  const cachedRefused = admitBoundBackendGirV2({
+    canonicalGirV2: canonicalV2,
+    verifiedUnit: exactGirUnit,
+    backendTarget: "gir",
+    cachedAuthorization: true,
+  });
+  assert.equal(cachedRefused.ok, false);
+  assert.equal(cachedRefused.verdict, -1);
 
   const aotAdmitNoUnit = evaluateVerifiedNativeAotAdmission({
     target: { targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall" },
@@ -444,7 +623,7 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.equal(hygiene.setMapCount, 0);
 });
 
-test("8. Security mutation kills: 10/10 critical host & policy mutants go RED (0 survivors)", async () => {
+test("8. Security mutation kills: 14/14 critical host & policy mutants go RED (0 survivors)", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-pogv-mut-"));
   try {
     const tmpPkg = path.join(tmpDir, "post-opt-gir-validator");
@@ -557,6 +736,53 @@ test("8. Security mutation kills: 10/10 critical host & policy mutants go RED (0
           return mod.verifyBackendGirV2Unit(minted.verifiedUnit, { expectedAfterHash: minted.afterHash, expectedBackendTarget: "cranelift-aot" }).ok === false;
         },
       },
+      {
+        name: "M11: allow missing VerifiedUnit when allowFreshIdentity is false",
+        needle: "if (postOptRewrite === undefined && verifiedUnit === undefined && allowFreshIdentity !== true) {",
+        replace: "if (false) {",
+        probe: async (mod) => {
+          return mod.admitBoundBackendGirV2({ canonicalGirV2: before, backendTarget: "gir", allowFreshIdentity: false }).ok === false;
+        },
+      },
+      {
+        name: "M12: skip declaredHashes emittedMatchK3 binding in admitBoundBackendGirV2",
+        needle: "if (normalizeDeclaredDigest(declared) !== emittedHash) emittedMatchK3 = -1;",
+        replace: "if (false) emittedMatchK3 = -1;",
+        probe: async (mod) => {
+          const minted = mod.validatePostOptGirV2Rewrite(before, before, [{ kind: "identity" }], { backendTarget: "gir" });
+          return mod.admitBoundBackendGirV2({
+            canonicalGirV2: before,
+            verifiedUnit: minted.verifiedUnit,
+            declaredHashes: ["sha256:" + "9".repeat(64)],
+            backendTarget: "gir",
+          }).ok === false;
+        },
+      },
+      {
+        name: "M13: allow cachedAuthorization in admitBoundBackendGirV2",
+        needle: "const freshVerificationK3 = input.cachedAuthorization ? -1 : checkFreshBackendAuthorizationK3(requestOptions, postOptRewrite);",
+        replace: "const freshVerificationK3 = 1;",
+        probe: async (mod) => {
+          const minted = mod.validatePostOptGirV2Rewrite(before, before, [{ kind: "identity" }], { backendTarget: "gir" });
+          return mod.admitBoundBackendGirV2({
+            canonicalGirV2: before,
+            verifiedUnit: minted.verifiedUnit,
+            backendTarget: "gir",
+            cachedAuthorization: true,
+          }).ok === false;
+        },
+      },
+      {
+        name: "M14: bypass verifyReleasedBackendGirV2 final bound gate",
+        needle: "const verdict = policy.pogvBoundBackendGateK3(match, check.ok ? 1 : check.verdict, match, 1, 1);",
+        replace: "const verdict = 1;",
+        probe: async (mod) => {
+          const minted = mod.validatePostOptGirV2Rewrite(before, before, [{ kind: "identity" }], { backendTarget: "gir" });
+          const altered = deepClone(before);
+          altered.flows[0].name = "alteredFlow";
+          return mod.verifyReleasedBackendGirV2(minted.verifiedUnit, altered, "gir").ok === false;
+        },
+      },
     ];
 
     let killed = 0;
@@ -572,7 +798,7 @@ test("8. Security mutation kills: 10/10 critical host & policy mutants go RED (0
       killed += 1;
       fs.writeFileSync(hostPath, originalHost, "utf8");
     }
-    assert.equal(killed, 10);
+    assert.equal(killed, 14);
     assert.ok(validRes.ok);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

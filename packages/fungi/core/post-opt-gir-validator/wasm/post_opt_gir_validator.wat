@@ -279,4 +279,33 @@
   )
   (export "pogvBackendAdmissionGateK3" (func $pogvBackendAdmissionGateK3))
 
+  ;; pure flow: pogvBoundBackendGateK3
+  (func $pogvBoundBackendGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
+    (local $sourceAndUnit i32)
+    (local $outputAndRewrite i32)
+    (local $bound i32)
+    (local $verdict i32)
+    (local.set $sourceAndUnit (call $pogvAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $outputAndRewrite (call $pogvAndK3 (local.get $p2) (local.get $p3)))
+    (local.set $bound (call $pogvAndK3 (local.get $sourceAndUnit) (local.get $outputAndRewrite)))
+    (local.set $verdict (call $pogvAndK3 (local.get $bound) (local.get $p4)))
+    (if (i32.eq (local.get $verdict) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $verdict) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "pogvBoundBackendGateK3" (func $pogvBoundBackendGateK3))
+
 )

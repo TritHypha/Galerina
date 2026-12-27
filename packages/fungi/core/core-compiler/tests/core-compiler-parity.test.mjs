@@ -914,7 +914,7 @@ test("Slice 5 gir-policy & IR validation: BK-4/A4 schemaVersion gate, flow postu
     "}",
   ].join("\n");
   const parsed = coreCompiler.parseProgram(src, "embed.fungi", { requireVersionHeader: true });
-  const emitted = coreCompiler.emitGIR(parsed.ast, parsed.flows, [{ flowName: "embed", observedEffects: [] }]);
+  const emitted = coreCompiler.emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, [{ flowName: "embed", observedEffects: [] }]);
   assert.equal(emitted.gir.schemaVersion, "fungi.gir.v1");
   assert.equal(coreCompiler.validateGirProgramInvariantsK3(emitted.gir), 1);
   assert.equal(coreCompiler.validateGirProgramInvariantsK3({ ...emitted.gir, schemaVersion: "fungi.gir.v2" }), -1);
@@ -2642,22 +2642,46 @@ test("Slice V2-5: compiler_v2_aot_policy.wasm Cranelift Native AOT contract, Ver
     }), 1);
   }
 
-  // 4. Deterministic CLIF lowering plan canonical JSON + SHA-256 digest
-  const girHash = "sha256:" + sha256(Buffer.from("gir-v2-canonical-sample"));
+  // 4. Deterministic CLIF lowering plan canonical JSON + SHA-256 digest (Slice 87: requires bound girV2 + VerifiedUnit)
+  const aotSampleSrc = [
+    "@version 1",
+    "pure flow a_fn(x: Int) -> Int contract { intent { \"a\" } effects {} } { return x }",
+    "pure flow z_fn(x: Int, y: Int) -> Int contract { intent { \"z\" } effects {} } { return x + y }",
+  ].join("\n");
+  const aotParsed = coreCompiler.parseProgram(aotSampleSrc, "aot-sample.fungi", { requireVersionHeader: true });
+  const aotEmitted = coreCompiler.emitVerifiedUnoptimizedGIR(aotParsed.ast, aotParsed.flows, []);
+  const aotGirV2 = coreCompiler.upgradeGirV1ToV2(aotEmitted.gir);
+  const aotPostOpt = coreCompiler.validatePostOptGirV2Rewrite(aotGirV2, aotGirV2, [{ kind: "identity" }], {
+    backendTarget: "cranelift-aot",
+    reverifyGirV2: coreCompiler.validateGirV2ProgramInvariantsK3,
+  });
+  assert.equal(aotPostOpt.ok, true);
+  const girHash = aotPostOpt.afterHash;
   const planA = coreCompiler.buildClifLoweringPlan({
     targetTriple: "x86_64-pc-windows-msvc",
     callConv: "windows_fastcall",
     optLevel: "speed",
+    girV2: aotGirV2,
     girV2Hash: girHash,
+    verifiedUnit: aotPostOpt.verifiedUnit,
     functions: [{ name: "z_fn", params: 2, results: 1 }, { name: "a_fn", params: 1, results: 1 }],
   });
   const planB = coreCompiler.buildClifLoweringPlan({
     targetTriple: "x86_64-pc-windows-msvc",
     callConv: "windows_fastcall",
     optLevel: "speed",
+    girV2: aotGirV2,
     girV2Hash: girHash,
+    verifiedUnit: aotPostOpt.verifiedUnit,
     functions: [{ name: "a_fn", params: 1, results: 1 }, { name: "z_fn", params: 2, results: 1 }],
   });
+  assert.equal(coreCompiler.buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc",
+    callConv: "windows_fastcall",
+    optLevel: "speed",
+    girV2Hash: girHash,
+    functions: [{ name: "a_fn", params: 1, results: 1 }],
+  }).admit, false);
   assert.equal(planA.verdict, 1);
   assert.equal(planA.admit, true);
   assert.equal(planA.digest.startsWith("sha256:") && planA.digest.length, 71);
@@ -2684,7 +2708,7 @@ test("Slice V2-5: compiler_v2_aot_policy.wasm Cranelift Native AOT contract, Ver
 
   // 6. Source-to-machine SLSA provenance attestation (RD-0782 / RD-1300)
   const hSource = sha256(Buffer.from("compiler_v2_aot_policy.fungi"));
-  const hGir = sha256(Buffer.from("fungi.gir.v2.canonical"));
+  const hGir = aotPostOpt.afterHash.slice(7);
   const hWasm = sha256(wasmBytes);
   const hNative = sha256(Buffer.from("native-aot-object-x86_64"));
   const hFixpoint = sha256(Buffer.from("compiler-fixpoint-bundle-26"));
@@ -2722,7 +2746,16 @@ test("Slice V2-5: compiler_v2_aot_policy.wasm Cranelift Native AOT contract, Ver
     trampoline: { verusVerified: true, verusErrors: 0, unverifiedUnsafeCount: 0, noUnwindAcrossFfi: true, abiHash, expectedAbiHash: abiHash },
     provenance: provInput,
     differential: { vectorCount: 256, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 0 },
+    girV2: aotGirV2,
+    verifiedUnit: aotPostOpt.verifiedUnit,
   });
+  assert.equal(coreCompiler.evaluateNativeAotAdmission({
+    target: { targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall" },
+    codegen: { enableProbestack: true, deterministicCodegen: true, nanCanonicalization: true, guardPagesEnabled: false, explicitBoundsChecks: true, optLevel: "speed" },
+    trampoline: { verusVerified: true, verusErrors: 0, unverifiedUnsafeCount: 0, noUnwindAcrossFfi: true, abiHash, expectedAbiHash: abiHash },
+    provenance: provInput,
+    differential: { vectorCount: 256, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 0 },
+  }).admit, false);
   assert.equal(composite.verdict, 1);
   assert.equal(composite.admit, true);
 

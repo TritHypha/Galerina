@@ -10,20 +10,21 @@
     "pogvWitnessSoundnessK3",
     "pogvPostOptPairGateK3",
     "pogvVerifiedUnitMintK3",
-    "pogvBackendAdmissionGateK3"
+    "pogvBackendAdmissionGateK3",
+    "pogvBoundBackendGateK3"
   ],
   "artifacts": {
     "src/post_opt_gir_validator.fungi": {
-      "bytes": 6723,
-      "sha256": "a2efa635009fb47d86965e2e35e04141c60b1b199a27e38610d10db842f1c3e2"
+      "bytes": 7582,
+      "sha256": "436c7b8dccbed83cbf5af4c809e9df740830c5de2d6a02d01041b08950fe2fac"
     },
     "wasm/post_opt_gir_validator.wat": {
-      "bytes": 9192,
-      "sha256": "dcfffbf0a5d47c5170980ad36bcb9e972e0ec6654d7b9524354c9cbfda245d21"
+      "bytes": 10247,
+      "sha256": "94fd251b3cfca0673c2cd1bb9b409508d54de19262ed0b65ae85fd14017b5b98"
     },
     "wasm/post_opt_gir_validator.wasm": {
-      "bytes": 937,
-      "sha256": "e996a6645171bee0bfca24947d5e91bb93ef60be7c53bf3758c72da9b6231610"
+      "bytes": 1028,
+      "sha256": "ecec0b09187d09ea5d5d53c6848a527a34d3fb2e54c946b03f7f2b6a02de796e"
     }
   }
 }

@@ -9,7 +9,7 @@ import { IMMUTABLE_BINDING_INTEGRITY_WASM_PIN, loadImmutableBindingIntegrityPoli
 import { buildImmutableBindingIntegrity } from "../wasm/build-wasm.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -100,7 +100,7 @@ test("mutable bindings and separate scopes remain valid", async () => {
     const parsed = parse(text);
     assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], text);
     assert.deepEqual(checkImmutableBindings(parsed.ast), [], text);
-    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, text);
+    assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir, text);
     const c = await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat });
     assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics));
     assert.ok(c.gir, text);
@@ -160,7 +160,7 @@ test("documented compute outputs and mutable assignments remain valid", async ()
   for (const text of cases) {
     const parsed = parse(text);
     assert.deepEqual(checkImmutableBindings(parsed.ast), [], text);
-    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, text);
+    assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir, text);
     const c = await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat });
     assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics));
     assert.ok(c.gir, text);
@@ -244,7 +244,7 @@ test("built-ins, parameters, patterns, module declarations and compute outputs r
     const parsed = parse(text);
     assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], text + "\n" + JSON.stringify(parsed.diagnostics));
     assert.deepEqual(checkImmutableBindings(parsed.ast, "kernel.fungi"), [], text);
-    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, text);
+    assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir, text);
     const c = await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat });
     assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics));
     assert.ok(c.gir, text);

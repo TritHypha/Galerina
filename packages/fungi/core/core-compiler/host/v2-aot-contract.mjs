@@ -7,7 +7,7 @@
 // and guaranteed linear-memory zero-scrubbing in finally via withStagedPairBytes.
 import { createHash } from "node:crypto";
 import { v2AotPolicy, withStagedPairBytes } from "./_k3.mjs";
-import { validatePostOptGirV2Rewrite, verifyBackendGirV2Unit } from "./gir-v2.mjs";
+import { validateGirV2ProgramInvariantsK3, admitBoundBackendGirV2, verifyReleasedBackendGirV2 } from "./gir-v2.mjs";
 
 export const CLIF_LOWERING_PLAN_SCHEMA = "galerina.k3.clif-lowering-plan.v1";
 export const SLSA_AOT_PROVENANCE_SCHEMA = "galerina.k3.aot-provenance.v1";
@@ -180,13 +180,13 @@ export function buildClifLoweringPlan({
   nanCanonicalization = true,
   guardPagesEnabled = true,
   explicitBoundsChecks = true,
+  girV2 = undefined,
   girV2Hash = "",
   girV2Valid = 1,
   functions = [],
   hasUnloweredOpcode = false,
   verifiedUnit = undefined,
   postOptRewrite = undefined,
-  requireVerifiedUnit = false,
 } = {}) {
   const targetVerdict = validateTargetProfileK3({ targetTriple, callConv });
   const codegenVerdict = craneliftCodegenSafetyGateK3({
@@ -215,29 +215,25 @@ export function buildClifLoweringPlan({
 
   let effectiveGirV2Valid = toIntOrSentinel(girV2Valid, -2);
   let effectiveGirV2Hash = typeof girV2Hash === "string" ? girV2Hash : "";
-  let activeUnit = verifiedUnit;
-  if (postOptRewrite !== undefined) {
-    const postOpt = validatePostOptGirV2Rewrite(
-      postOptRewrite?.before,
-      postOptRewrite?.after,
-      postOptRewrite?.witnesses,
-      { backendTarget: "cranelift-aot" },
-    );
-    if (!postOpt.ok) {
-      effectiveGirV2Valid = postOpt.verdict === -1 ? -1 : 0;
-      activeUnit = null;
+  const bound = admitBoundBackendGirV2({
+    canonicalGirV2: girV2,
+    postOptRewrite,
+    verifiedUnit,
+    backendTarget: "cranelift-aot",
+    declaredHashes: [effectiveGirV2Hash],
+    allowFreshIdentity: false,
+    reverifyGirV2: validateGirV2ProgramInvariantsK3,
+  });
+  let releasedUnit = null;
+  if (!bound.ok || !bound.verifiedUnit) {
+    effectiveGirV2Valid = bound.verdict === -1 || effectiveGirV2Valid === -1 ? -1 : 0;
+  } else {
+    const relCheck = verifyReleasedBackendGirV2(bound.verifiedUnit, bound.girV2, "cranelift-aot");
+    if (!relCheck.ok) {
+      effectiveGirV2Valid = relCheck.verdict === -1 || effectiveGirV2Valid === -1 ? -1 : 0;
     } else {
-      if (effectiveGirV2Hash.length === 0) effectiveGirV2Hash = postOpt.afterHash;
-      if (activeUnit === undefined) activeUnit = postOpt.verifiedUnit;
-    }
-  }
-  if (requireVerifiedUnit === true || activeUnit !== undefined) {
-    const unitCheck = verifyBackendGirV2Unit(activeUnit, {
-      expectedAfterHash: effectiveGirV2Hash,
-      expectedBackendTarget: "cranelift-aot",
-    });
-    if (!unitCheck.ok) {
-      effectiveGirV2Valid = unitCheck.verdict === -1 || effectiveGirV2Valid === -1 ? -1 : 0;
+      effectiveGirV2Hash = bound.afterHash;
+      releasedUnit = bound.verifiedUnit;
     }
   }
   const planVerdict = v2AotPolicy.clifLoweringPlanGateK3(
@@ -260,7 +256,7 @@ export function buildClifLoweringPlan({
       guardPagesEnabled: guardPagesEnabled === true || guardPagesEnabled === 1,
       explicitBoundsChecks: explicitBoundsChecks === true || explicitBoundsChecks === 1,
     }),
-    girV2Hash: typeof girV2Hash === "string" ? girV2Hash : "",
+    girV2Hash: effectiveGirV2Hash,
     functions: Object.freeze(normalizedFns),
   });
   const canonical = canonicalJson(manifest);
@@ -271,6 +267,7 @@ export function buildClifLoweringPlan({
     admit: planVerdict === 1,
     targetVerdict,
     codegenVerdict,
+    verifiedUnit: planVerdict === 1 ? releasedUnit : null,
     manifest,
     canonicalJson: canonical,
     digest,
@@ -412,7 +409,7 @@ export function combineAotAdmissionVerdictsK3({
 }
 
 export function buildVerifiedClifLoweringPlan(opts = {}) {
-  return buildClifLoweringPlan({ ...opts, requireVerifiedUnit: true });
+  return buildClifLoweringPlan(opts);
 }
 
 export function evaluateNativeAotAdmission({
@@ -421,41 +418,32 @@ export function evaluateNativeAotAdmission({
   trampoline = {},
   provenance = {},
   differential = {},
+  girV2 = undefined,
   verifiedUnit = undefined,
   postOptRewrite = undefined,
   expectedGirV2Hash = undefined,
-  requireVerifiedUnit = false,
 } = {}) {
   const targetV = validateTargetProfileK3(target);
   const codegenV = craneliftCodegenSafetyGateK3(codegen);
   const trampolineV = verusTrampolineGateK3(trampoline);
   const provenanceV = provenanceAttestationGateK3(provenance);
   const diffParityV = differentialEquivalenceGateK3(differential);
-  let postOptV = 1;
-  let activeUnit = verifiedUnit;
-  let expectedHash = expectedGirV2Hash ?? provenance?.expectedGirV2Hash ?? provenance?.girV2Hash ?? "";
-  if (postOptRewrite !== undefined) {
-    const postOpt = validatePostOptGirV2Rewrite(
-      postOptRewrite?.before,
-      postOptRewrite?.after,
-      postOptRewrite?.witnesses,
-      { backendTarget: "cranelift-aot" },
-    );
-    postOptV = postOpt.verdict;
-    if (postOpt.ok) {
-      if (expectedHash.length === 0) expectedHash = postOpt.afterHash;
-      if (activeUnit === undefined) activeUnit = postOpt.verifiedUnit;
-    } else {
-      activeUnit = null;
-    }
-  }
-  let unitV = 1;
-  if (requireVerifiedUnit === true || activeUnit !== undefined) {
-    const unitCheck = verifyBackendGirV2Unit(activeUnit, {
-      expectedAfterHash: expectedHash,
-      expectedBackendTarget: "cranelift-aot",
-    });
-    unitV = unitCheck.verdict;
+  const bound = admitBoundBackendGirV2({
+    canonicalGirV2: girV2,
+    postOptRewrite,
+    verifiedUnit,
+    backendTarget: "cranelift-aot",
+    declaredHashes: [expectedGirV2Hash, provenance?.expectedGirV2Hash, provenance?.girV2Hash],
+    allowFreshIdentity: false,
+    reverifyGirV2: validateGirV2ProgramInvariantsK3,
+  });
+  let postOptV = bound.verdict;
+  let unitV = bound.verdict;
+  let releasedUnit = null;
+  if (bound.ok && bound.verifiedUnit) {
+    const relCheck = verifyReleasedBackendGirV2(bound.verifiedUnit, bound.girV2, "cranelift-aot");
+    unitV = relCheck.verdict;
+    if (relCheck.ok) releasedUnit = bound.verifiedUnit;
   }
   const baseVerdict = combineAotAdmissionVerdictsK3({
     targetV,
@@ -470,6 +458,7 @@ export function evaluateNativeAotAdmission({
   return Object.freeze({
     verdict,
     admit: verdict === 1,
+    verifiedUnit: verdict === 1 ? releasedUnit : null,
     gates: Object.freeze({
       targetV,
       codegenV,
@@ -483,5 +472,5 @@ export function evaluateNativeAotAdmission({
 }
 
 export function evaluateVerifiedNativeAotAdmission(opts = {}) {
-  return evaluateNativeAotAdmission({ ...opts, requireVerifiedUnit: true });
+  return evaluateNativeAotAdmission(opts);
 }

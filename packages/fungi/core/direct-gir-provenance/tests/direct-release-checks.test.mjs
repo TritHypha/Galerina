@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { checkFlowSignatures, checkEffectResults, checkGovernanceMode } from "../host/index.mjs";
 
@@ -70,11 +70,11 @@ test("caller options cannot bypass governance or effect checks", () => {
 test("every emission rechecks governance without reusing an earlier decision", () => {
   const p = parse();
   const mode = { projectDefault: "full", flowRequest: "full" };
-  assert.ok(emitGIR(p.ast, p.flows, [], { governanceMode: mode }).gir);
+  assert.ok(emitVerifiedUnoptimizedGIR(p.ast, p.flows, [], { governanceMode: mode }).gir);
   mode.flowRequest = "lean";
   refused(() => emitGIR(p.ast, p.flows, [], { governanceMode: mode }), "FUNGI-CONFIG-GOV-001");
   mode.flowRequest = "full";
-  assert.ok(emitGIR(p.ast, p.flows, [], { governanceMode: mode }).gir);
+  assert.ok(emitVerifiedUnoptimizedGIR(p.ast, p.flows, [], { governanceMode: mode }).gir);
 
   const unreadable = { get projectDefault() { throw new Error("unreadable"); } };
   refused(() => emitGIR(p.ast, p.flows, [], { governanceMode: unreadable }), "FUNGI-CONFIG-GOV-001");
@@ -100,7 +100,7 @@ test("declared effects, default governance and valid type signatures still emit 
   const text = source("audit.write");
   const p = parse(text);
   for (const opts of [{}, { governanceMode: "production" }, { governanceMode: { projectDefault: "full", flowRequest: "full" } }]) {
-    const e = emitGIR(p.ast, p.flows, [{ flowName: "kernel", observedEffects: ["audit.write"] }], opts);
+    const e = emitVerifiedUnoptimizedGIR(p.ast, p.flows, [{ flowName: "kernel", observedEffects: ["audit.write"] }], opts);
     assert.equal(e.gir.flows[0].effects.status, "compliant");
   }
   assert.deepEqual(checkFlowSignatures(p.flows), []);

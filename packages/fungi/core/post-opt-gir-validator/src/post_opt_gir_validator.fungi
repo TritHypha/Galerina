@@ -198,3 +198,28 @@ contract {
   let ab: Int = pogvAndK3(a, b)
   return pogvAndK3(ab, postOptVerdictK3)
 }
+
+/// Slice 87: mandatory binding of every backend release to the exact program.
+/// cachedAuthorization: -1 cached authorization present, 0 UNKNOWN, +1 fresh verification only.
+pure flow pogvBoundBackendGateK3(
+  sourceMatchK3: Int,
+  unitAdmissionK3: Int,
+  emittedMatchK3: Int,
+  rewriteMatchK3: Int,
+  freshVerificationK3: Int
+) -> Int
+contract {
+  intent { "Require fresh verification and bind the VerifiedUnit to the canonical source program, the rewrite, and the exact emitted program." }
+  effects {}
+}
+{
+  let sourceAndUnit: Int = pogvAndK3(sourceMatchK3, unitAdmissionK3)
+  let outputAndRewrite: Int = pogvAndK3(emittedMatchK3, rewriteMatchK3)
+  let bound: Int = pogvAndK3(sourceAndUnit, outputAndRewrite)
+  let verdict: Int = pogvAndK3(bound, freshVerificationK3)
+  match verdict {
+      1 => return 1
+      0 => return 0
+      _ => return -1
+  }
+}

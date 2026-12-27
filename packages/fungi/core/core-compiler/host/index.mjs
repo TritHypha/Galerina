@@ -356,7 +356,9 @@ export {
   isFlowDeclNamed,
   declaredFlowName,
   emitExpr,
+  UNOPTIMIZED_IDENTITY_REWRITE,
   emitGIR,
+  emitVerifiedUnoptimizedGIR,
   findNodes,
   computeGIRHash,
 } from "./gir.mjs";
@@ -601,6 +603,8 @@ export {
   validatePostOptGirV2Rewrite,
   verifyBackendGirV2Unit,
   checkPostOptGirV2,
+  admitBoundBackendGirV2,
+  verifyReleasedBackendGirV2,
 } from "./gir-v2.mjs";
 
 // Slice V2-2 — FUNGI-INT-OVF-002 v2, Hygienic Locals, BitOps32/Slice.equals & Structured Loop Continue (WASM-backed)

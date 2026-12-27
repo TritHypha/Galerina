@@ -2,7 +2,20 @@
 // schemaVersion BK-4/A4 gate, flow-posture decoder, fault-handler matrix, and IR validation
 // host adapter (Stage 2 Slice 5).
 // Pure zero-trust host adapter: no regexes, no internal Set/Map, no legacy TS imports.
-import { createHash } from "node:crypto";
+import {
+  GIR_SCHEMA_VERSION,
+  validateGirSchemaVersionK3,
+  assertGirSchemaVersion,
+  validateGirProgramInvariantsK3,
+  computeGIRHash,
+} from "../../post-opt-gir-validator/host/gir-v1-base.mjs";
+export {
+  GIR_SCHEMA_VERSION,
+  validateGirSchemaVersionK3,
+  assertGirSchemaVersion,
+  validateGirProgramInvariantsK3,
+  computeGIRHash,
+};
 import { girPolicy, withStagedUtf16, mapSnapshot, isMapSnapshot, b } from "./_k3.mjs";
 import { NodeFlags, parseProgram } from "./parser.mjs";
 import { verifyDirectEmission, assertGirStructure, deriveProgramEffects, recordedEffectCovered } from "../../direct-gir-provenance/host/index.mjs";
@@ -17,8 +30,6 @@ import { copyModuleTypeDeclarations, validModuleTypeDeclarations } from "../../r
 import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
 import { copyPolicyDeclarations, validPolicyDeclarations, refusePolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
 import { refuseParseErrors } from "../../diagnostic-emission-gate/host/index.mjs";
-
-export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
 const CAPABILITY_BY_ID = Object.freeze([
   "",
@@ -69,24 +80,6 @@ const POSTURE_BY_ID = Object.freeze(["", "flow", "secure", "pure", "guarded"]);
 
 // --- 1. BK-4/A4 GIR Schema Version & IR Validation Kernels ---
 
-export function validateGirSchemaVersionK3(schemaVersion) {
-  if (typeof schemaVersion !== "string") return 0;
-  if (schemaVersion.length === 0) return 0;
-  if (schemaVersion.length > 128) return -1;
-  return withStagedUtf16(girPolicy, schemaVersion, (len) => girPolicy.girSchemaVersionK3(0, len));
-}
-
-export function assertGirSchemaVersion(schemaVersion, caller = "validateGIR") {
-  const verdict = validateGirSchemaVersionK3(schemaVersion);
-  if (verdict !== 1) {
-    throw new Error(
-      caller + ": " + (schemaVersion === undefined ? "MISSING" : "unsupported") +
-      " GIR schemaVersion " + JSON.stringify(schemaVersion) +
-      ' — expected "fungi.gir.v1" (BK-4/A4 fail-closed)',
-    );
-  }
-}
-
 export function classifyLoweringSchemaVersion(schemaVersion) {
   if (typeof schemaVersion !== "string" || schemaVersion.length === 0 || schemaVersion.length > 128) return 0;
   return withStagedUtf16(girPolicy, schemaVersion, (len) => girPolicy.loweringSchemaVersionId(0, len));
@@ -98,27 +91,6 @@ export function girEffectEnvelopeK3(observedCount, uncoveredCount) {
 
 export function girProofVerdictK3(obliged, objectionCount) {
   return girPolicy.girProofVerdictK3(b(Boolean(obliged)), objectionCount);
-}
-
-export function validateGirProgramInvariantsK3(gir) {
-  if (!gir || typeof gir !== "object") return 0;
-  if (!validModuleTypeDeclarations(gir)) return -1;
-  if (!validApiDeclarations(gir)) return -1;
-  if (!validPolicyDeclarations(gir)) return -1;
-  const schemaK3 = validateGirSchemaVersionK3(gir.schemaVersion);
-  const hasFlows = Array.isArray(gir.flows);
-  const hasEntryPoints = Array.isArray(gir.entryPoints);
-  let invalidFlowCount = 0;
-  if (hasFlows) {
-    for (const f of gir.flows) {
-      if (!f || typeof f !== "object" || typeof f.name !== "string" || f.name.length === 0) {
-        invalidFlowCount += 1;
-      } else if (!f.effects || (f.effects.status !== "compliant" && f.effects.status !== "violation")) {
-        invalidFlowCount += 1;
-      }
-    }
-  }
-  return girPolicy.validateGirProgramInvariantsK3(schemaK3, b(hasFlows), b(hasEntryPoints), invalidFlowCount);
 }
 
 export function validateWasmImportStringK3(wasmImport) {
@@ -764,8 +736,24 @@ function accessContent(node) {
   };
 }
 
+export const UNOPTIMIZED_IDENTITY_REWRITE = Object.freeze({
+  witnesses: Object.freeze([Object.freeze({ kind: "identity" })]),
+});
+
 export function emitGIR(ast, flows, effectResults, opts = {}) {
   return lowerGIR(ast, flows, effectResults, opts, true);
+}
+
+// Proper verified path for legitimate unoptimized programs: runs fresh identity
+// GIR v2 validation and mints a bound VerifiedUnit without any bypass.
+export function emitVerifiedUnoptimizedGIR(ast, flows, effectResults, opts = {}) {
+  if (!opts || typeof opts !== "object") {
+    return lowerGIR(ast, flows, effectResults, { postOptRewrite: UNOPTIMIZED_IDENTITY_REWRITE }, true);
+  }
+  return lowerGIR(ast, flows, effectResults, {
+    ...opts,
+    postOptRewrite: opts.postOptRewrite !== undefined ? opts.postOptRewrite : UNOPTIMIZED_IDENTITY_REWRITE,
+  }, true);
 }
 
 // Termination analysis checks lowering coverage only and never releases GIR.
@@ -954,57 +942,29 @@ function lowerGIR(ast, flows, effectResults, opts, release) {
 
   // Preserve the more specific refusals above; refuse every other parse error here.
   refuseParseErrors(ast);
-  if (release !== false) verifyDirectEmission(ast, flows, opts, parseProgram, effectResults);
+  const candidateGir = {
+    schemaVersion: GIR_SCHEMA_VERSION,
+    generatedAt: new Date().toISOString(),
+    flows: girFlows,
+    entryPoints,
+    ...(typeDeclarations.length > 0 ? { typeDeclarations } : {}),
+    ...(apiDeclarations.length > 0 ? { apiDeclarations } : {}),
+    ...(policyDeclarations.length > 0 ? { policyDeclarations } : {}),
+    ...(opts.sourceHash !== undefined ? { sourceHash: opts.sourceHash } : {}),
+  };
+  let emittedGir = candidateGir;
+  let verifiedUnit = null;
+  if (release !== false) {
+    const releaseResult = verifyDirectEmission(ast, flows, opts, parseProgram, effectResults, candidateGir);
+    if (releaseResult && typeof releaseResult === "object" && releaseResult.gir) {
+      emittedGir = releaseResult.gir;
+      verifiedUnit = releaseResult.verifiedUnit ?? null;
+    }
+  }
 
   return {
-    gir: {
-      schemaVersion: GIR_SCHEMA_VERSION,
-      generatedAt: new Date().toISOString(),
-      flows: girFlows,
-      entryPoints,
-      ...(typeDeclarations.length > 0 ? { typeDeclarations } : {}),
-      ...(apiDeclarations.length > 0 ? { apiDeclarations } : {}),
-      ...(policyDeclarations.length > 0 ? { policyDeclarations } : {}),
-      ...(opts.sourceHash !== undefined ? { sourceHash: opts.sourceHash } : {}),
-    },
+    gir: emittedGir,
+    ...(verifiedUnit !== null ? { verifiedUnit } : {}),
     diagnostics: [],
   };
-}
-
-// --- 5. Canonical GIR Hash ---
-
-function replacer(_key, value) {
-  if (value === undefined) return undefined;
-  if (value instanceof Map || isMapSnapshot(value)) {
-    const plain = {};
-    for (const [k, v] of value) {
-      plain[String(k)] = v;
-    }
-    return plain;
-  }
-  return value;
-}
-
-function sortKeys(value) {
-  if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map(sortKeys);
-  const keys = Object.keys(value)
-    .filter((k) => value[k] !== undefined)
-    .sort();
-  const out = {};
-  for (const k of keys) out[k] = sortKeys(value[k]);
-  return out;
-}
-
-function canonicaliseGIR(gir) {
-  const obj = JSON.parse(JSON.stringify(gir, replacer));
-  delete obj.generatedAt;
-  delete obj.girHash;
-  return sortKeys(obj);
-}
-
-export function computeGIRHash(gir) {
-  const canonical = canonicaliseGIR(gir);
-  const json = JSON.stringify(canonical);
-  return "sha256:" + createHash("sha256").update(json, "utf8").digest("hex");
 }

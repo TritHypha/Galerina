@@ -9,7 +9,7 @@ import { DIRECT_GIR_PROVENANCE_WASM_PIN, loadDirectGirProvenancePolicy, verifyDi
 import { buildDirectGirProvenance } from "../wasm/build-wasm.mjs";
 import { compileSource } from "../../core-compiler/host/pipeline.mjs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR, analyzeGirLowering } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR, analyzeGirLowering } from "../../core-compiler/host/gir.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -66,9 +66,9 @@ const provenance = { code: "FUNGI-GIR-PROVENANCE" };
 test("unchanged parsed programs emit GIR, including programs with warnings", async () => {
   for (const text of [source(), body("return left - 1"), source().replaceAll("\n", "\r\n")]) {
     const parsed = parse(text);
-    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir);
+    assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir);
     const rebuilt = JSON.parse(JSON.stringify(parsed.ast));
-    assert.ok(emitGIR(rebuilt, structuredClone(parsed.flows), [], {
+    assert.ok(emitVerifiedUnoptimizedGIR(rebuilt, structuredClone(parsed.flows), [], {
       source: text, file: "kernel.fungi", requireVersionHeader: true,
     }).gir);
     await compile(text);
@@ -165,7 +165,7 @@ test("direct emission applies syntax-safety and range checks", async () => {
   assert.throws(() => emitGIR(overflow.ast, overflow.flows, []), { code: "FUNGI-INT-OVF-001" });
   const unknown = body("return left - 1");
   const parsed = parse(unknown);
-  assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir);
+  assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir);
   assert.throws(() => emitGIR(parsed.ast, parsed.flows, [], { strictUnknownAsError: true }), { code: "FUNGI-INT-OVF-002" });
   withheld(await compileSource(unknown, { ...options, strictUnknownAsError: true }), unknown);
 });

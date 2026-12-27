@@ -11,6 +11,8 @@ import {
   validatePostOptGirV2Rewrite as validatePostOptGirV2RewriteCore,
   verifyBackendGirV2Unit,
   checkPostOptGirV2 as checkPostOptGirV2Core,
+  admitBoundBackendGirV2 as admitBoundBackendGirV2Core,
+  verifyReleasedBackendGirV2,
 } from "../../post-opt-gir-validator/host/index.mjs";
 import { assertNoModuleAccessInGir, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations as copyTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
@@ -22,7 +24,7 @@ import {
   validateGirSchemaVersionK3,
   validateGirProgramInvariantsK3,
   computeGIRHash,
-} from "./gir.mjs";
+} from "../../post-opt-gir-validator/host/gir-v1-base.mjs";
 
 export const GIR_V2_SCHEMA_VERSION = "fungi.gir.v2";
 
@@ -498,7 +500,15 @@ export {
   VERIFIED_UNIT_BACKEND,
   VERIFIED_UNIT_SCHEMA,
   verifyBackendGirV2Unit,
+  verifyReleasedBackendGirV2,
 };
+
+export function admitBoundBackendGirV2(options = {}) {
+  return admitBoundBackendGirV2Core({
+    ...options,
+    reverifyGirV2: options?.reverifyGirV2 ?? validateGirV2ProgramInvariantsK3,
+  });
+}
 
 export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, options = {}) {
   return validatePostOptGirV2RewriteCore(beforeGirV2, afterGirV2, witnesses, {

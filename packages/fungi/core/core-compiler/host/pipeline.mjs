@@ -19,8 +19,8 @@ import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host
 import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/index.mjs";
 import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
-import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
-import { upgradeGirV1ToV2, validateGirV2ProgramInvariantsK3, validatePostOptGirV2Rewrite, verifyBackendGirV2Unit } from "./gir-v2.mjs";
+import { emitVerifiedUnoptimizedGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
+import { upgradeGirV1ToV2, downgradeGirV2ToV1, validateGirV2ProgramInvariantsK3, admitBoundBackendGirV2, verifyReleasedBackendGirV2 } from "./gir-v2.mjs";
 import { INCREMENTAL_CACHE_SCHEMA, computeCompilerDigest, computePolicyDigest, computeIncrementalCacheKey, computeArtifactDigest, verifyIncrementalArtifactReuse } from "../../incremental-compile/host/index.mjs";
 import { girStructureDiagnostic, checkReturnTypes, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
@@ -433,8 +433,8 @@ export async function runCompilerPipeline(source, options = {}) {
       girResult = { gir: incCachedEntry.gir, diagnostics: [] };
       incReusedGir = true;
     } else {
-      // emitGIR derives observed effects itself; no caller-supplied effect results are needed.
-      girResult = emitGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode });
+      // emitVerifiedUnoptimizedGIR derives observed effects itself and runs fresh identity GIR v2 verification.
+      girResult = emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode, backendTarget: target });
     }
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
@@ -471,27 +471,59 @@ export async function runCompilerPipeline(source, options = {}) {
     try {
       const canonicalGirV2 = upgradeGirV1ToV2(girResult.gir);
       const optSpec = options?.postOptRewrite;
-      const beforeV2 = optSpec && optSpec.before !== undefined ? optSpec.before : canonicalGirV2;
-      const afterV2 = optSpec && optSpec.after !== undefined ? optSpec.after : canonicalGirV2;
-      const witnesses = optSpec ? optSpec.witnesses : [{ kind: "identity" }];
-      const postOpt = validatePostOptGirV2Rewrite(beforeV2, afterV2, witnesses, {
+      const suppliedUnit = options?.verifiedUnit;
+      const bound = admitBoundBackendGirV2({
+        canonicalGirV2,
+        postOptRewrite: optSpec,
+        verifiedUnit: suppliedUnit,
         backendTarget: target,
         file,
+        allowFreshIdentity: optSpec === undefined && suppliedUnit === undefined,
+        requestOptions: options,
         reverifyGirV2: validateGirV2ProgramInvariantsK3,
       });
-      const unitCheck = verifyBackendGirV2Unit(postOpt.verifiedUnit, {
-        expectedAfterHash: postOpt.afterHash,
-        expectedBackendTarget: target,
-        file,
-      });
-      if (!postOpt.ok || !unitCheck.ok) {
-        postOptVerdict = postOpt.verdict === -1 || unitCheck.verdict === -1 ? -1 : 0;
-        girDiagnostics.push(...postOpt.diagnostics, ...unitCheck.diagnostics);
+      if (!bound.ok || !bound.verifiedUnit) {
+        postOptVerdict = bound.verdict === -1 ? -1 : 0;
+        girDiagnostics.push(...bound.diagnostics);
         girOk = false;
         verifiedUnit = null;
       } else {
-        postOptVerdict = 1;
-        verifiedUnit = postOpt.verifiedUnit;
+        let emittedGir = girResult.gir;
+        let emissionConsistent = true;
+        if (bound.changed) {
+          try {
+            emittedGir = downgradeGirV2ToV1(bound.girV2);
+          } catch {
+            emissionConsistent = false;
+            postOptVerdict = -1;
+            girDiagnostics.push(Object.freeze({
+              code: "FUNGI-OPT-004",
+              severity: "error",
+              message: "Backend emission withheld: verified GIR v2 rewrite cannot be emitted consistently as GIR v1.",
+              file,
+            }));
+            girOk = false;
+            verifiedUnit = null;
+          }
+        }
+        if (emissionConsistent) {
+          const reupgraded = upgradeGirV1ToV2(emittedGir);
+          const releasedV2 = bound.changed ? { ...reupgraded, sourceV1Hash: canonicalGirV2.sourceV1Hash } : reupgraded;
+          const relCheck = verifyReleasedBackendGirV2(bound.verifiedUnit, releasedV2, target, file);
+          if (!relCheck.ok) {
+            postOptVerdict = relCheck.verdict === -1 ? -1 : 0;
+            girDiagnostics.push(...relCheck.diagnostics);
+            girOk = false;
+            verifiedUnit = null;
+          } else {
+            girResult = { gir: emittedGir, diagnostics: [] };
+            girHash = computeGIRHash(emittedGir);
+            girValid = validateGirProgramInvariantsK3(emittedGir);
+            girOk = girValid === 1 && (girHash.length === 64 || (girHash.startsWith("sha256:") && girHash.length === 71));
+            postOptVerdict = girOk ? 1 : -1;
+            verifiedUnit = girOk ? bound.verifiedUnit : null;
+          }
+        }
       }
     } catch {
       postOptVerdict = -1;

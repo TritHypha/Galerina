@@ -9,7 +9,7 @@ import { DIAGNOSTIC_EMISSION_GATE_WASM_PIN, loadDiagnosticEmissionGatePolicy, di
 import { buildDiagnosticEmissionGate } from "../wasm/build-wasm.mjs";
 import { compileSource, checkSource, runCompilerPipeline } from "../../core-compiler/host/pipeline.mjs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { checkGirKernelExtract, verifyGirKernelExtractCertificate } from "../../gir-kernel-extract/host/index.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
@@ -142,7 +142,7 @@ test("warnings and valid programs still emit GIR and WASM", async () => {
     }
   }
   const parsed = parseProgram(body("return left - 1"), "kernel.fungi", { requireVersionHeader: true });
-  assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir);
+  assert.ok(emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []).gir);
 });
 
 test("rejected governance and malformed AST markers withhold output", async () => {

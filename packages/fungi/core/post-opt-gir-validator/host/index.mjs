@@ -6,14 +6,14 @@ import fs from "node:fs";
 import { isProxy } from "node:util/types";
 
 export const POST_OPT_GIR_VALIDATOR_WASM_PIN = Object.freeze({
-  bytes: 937,
-  sha256: "e996a6645171bee0bfca24947d5e91bb93ef60be7c53bf3758c72da9b6231610",
+  bytes: 1028,
+  sha256: "ecec0b09187d09ea5d5d53c6848a527a34d3fb2e54c946b03f7f2b6a02de796e",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/post_opt_gir_validator.fungi": "a2efa635009fb47d86965e2e35e04141c60b1b199a27e38610d10db842f1c3e2",
-  "wasm/post_opt_gir_validator.wat": "dcfffbf0a5d47c5170980ad36bcb9e972e0ec6654d7b9524354c9cbfda245d21",
+  "src/post_opt_gir_validator.fungi": "436c7b8dccbed83cbf5af4c809e9df740830c5de2d6a02d01041b08950fe2fac",
+  "wasm/post_opt_gir_validator.wat": "94fd251b3cfca0673c2cd1bb9b409508d54de19262ed0b65ae85fd14017b5b98",
   "wasm/post_opt_gir_validator.wasm": POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256,
 });
 
@@ -150,6 +150,7 @@ export function loadPostOptGirValidatorPolicy() {
     "pogvPostOptPairGateK3",
     "pogvVerifiedUnitMintK3",
     "pogvBackendAdmissionGateK3",
+    "pogvBoundBackendGateK3",
   ];
   for (let i = 0; i < required.length; i++) {
     if (typeof exp[required[i]] !== "function") {
@@ -166,6 +167,7 @@ export function loadPostOptGirValidatorPolicy() {
     pogvPostOptPairGateK3: exp.pogvPostOptPairGateK3,
     pogvVerifiedUnitMintK3: exp.pogvVerifiedUnitMintK3,
     pogvBackendAdmissionGateK3: exp.pogvBackendAdmissionGateK3,
+    pogvBoundBackendGateK3: exp.pogvBoundBackendGateK3,
   });
 }
 
@@ -949,4 +951,209 @@ export function checkPostOptGirV2(pair, file = "input.fungi", options = {}) {
     verifiedUnit: result.verifiedUnit,
     result,
   });
+}
+
+// --- Slice 87: mandatory backend admission bound to the exact program ---
+
+const CACHED_BACKEND_AUTH_FIELDS = Object.freeze([
+  "authorized",
+  "authDecision",
+  "cachedAuth",
+  "cachedAuthorization",
+  "cachedAuthorisation",
+  "cachedVerifiedUnit",
+  "allowToken",
+  "verdictToken",
+  "permissionToken",
+  "skipVerification",
+  "skipPostOptVerification",
+]);
+
+export function checkFreshBackendAuthorizationK3(...records) {
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i];
+    if (record === undefined || record === null) continue;
+    if (typeof record !== "object" || isProxy(record)) return -1;
+    for (let j = 0; j < CACHED_BACKEND_AUTH_FIELDS.length; j++) {
+      if (Object.prototype.hasOwnProperty.call(record, CACHED_BACKEND_AUTH_FIELDS[j])) return -1;
+    }
+  }
+  return 1;
+}
+
+function compareBoundDigests(actual, expected) {
+  if (actual === undefined || actual === null || actual === "" || expected === undefined || expected === null || expected === "") return 0;
+  if (!isValidSha256Prefixed(actual) || !isValidSha256Prefixed(expected)) return -1;
+  return actual === expected ? 1 : -1;
+}
+
+function normalizeDeclaredDigest(value) {
+  if (typeof value !== "string") return "invalid";
+  const hex = value.startsWith("sha256:") ? value.slice(7) : value;
+  return "sha256:" + hex.toLowerCase();
+}
+
+export function admitBoundBackendGirV2(input = {}) {
+  const diagnostics = [];
+  let file = "input.fungi";
+  const result = (verdict, unit = null, girV2 = null, changed = false) => Object.freeze({
+    ok: verdict === 1,
+    verdict,
+    diagnostics: Object.freeze(diagnostics),
+    verifiedUnit: verdict === 1 ? unit : null,
+    afterHash: verdict === 1 && unit ? unit.afterHash : "",
+    girV2: verdict === 1 ? girV2 : null,
+    changed: verdict === 1 && changed,
+    rewritten: verdict === 1 && changed,
+  });
+  const deny = (verdict, code, message) => {
+    diagnostics.push(makeDiagnostic(code, message, file));
+    return result(verdict === -1 ? -1 : 0);
+  };
+  try {
+    if (!isPlainRecord(input)) return deny(-1, "FUNGI-OPT-004", "Backend emission refused: invalid admission input.");
+    if (typeof input.file === "string" && input.file.length > 0) file = input.file;
+    const {
+      canonicalGirV2,
+      postOptRewrite,
+      verifiedUnit,
+      backendTarget,
+      declaredHashes = [],
+      reverifyGirV2,
+      allowFreshIdentity = false,
+      requestOptions,
+    } = input;
+
+    const freshVerificationK3 = input.cachedAuthorization ? -1 : checkFreshBackendAuthorizationK3(requestOptions, postOptRewrite);
+    if (freshVerificationK3 !== 1) {
+      return deny(-1, "FUNGI-OPT-004", "Backend emission refused: cached authorization or verification bypass is forbidden.");
+    }
+    if (canonicalGirV2 === undefined || canonicalGirV2 === null) {
+      return deny(0, "FUNGI-OPT-004", "Backend emission withheld: the actual GIR v2 program is required.");
+    }
+    const basic = validateGirV2BasicK3(canonicalGirV2);
+    if (basic !== 1) return deny(basic, "FUNGI-OPT-001", "Backend emission refused: the actual GIR v2 program is invalid.");
+    if (typeof backendTarget !== "string" || !Object.prototype.hasOwnProperty.call(BACKEND_BY_NAME, backendTarget)) {
+      return deny(-1, "FUNGI-OPT-004", "Backend emission refused: unsupported backend target.");
+    }
+    if (postOptRewrite === undefined && verifiedUnit === undefined && allowFreshIdentity !== true) {
+      return deny(0, "FUNGI-OPT-004", "Backend emission withheld: VerifiedUnit or a verified rewrite is required.");
+    }
+    if (postOptRewrite !== undefined && !isPlainRecord(postOptRewrite)) {
+      return deny(-1, "FUNGI-OPT-001", "Backend emission refused: post-optimization rewrite descriptor is invalid.");
+    }
+
+    const canonicalHash = computeCanonicalGirV2Digest(canonicalGirV2);
+    const before = postOptRewrite !== undefined && postOptRewrite.before !== undefined ? postOptRewrite.before : canonicalGirV2;
+    const after = postOptRewrite !== undefined && postOptRewrite.after !== undefined ? postOptRewrite.after : canonicalGirV2;
+    const witnesses = postOptRewrite !== undefined ? postOptRewrite.witnesses : [{ kind: "identity" }];
+    const beforeHash = computeCanonicalGirV2Digest(before);
+    const sourceMatchK3 = compareBoundDigests(canonicalHash, beforeHash);
+    if (sourceMatchK3 !== 1) {
+      return deny(sourceMatchK3, "FUNGI-OPT-004", "Backend emission refused: rewrite does not start from the actual compiled program.");
+    }
+
+    const validationOptions = { backendTarget, file };
+    if (typeof reverifyGirV2 === "function") validationOptions.reverifyGirV2 = reverifyGirV2;
+    const fresh = validatePostOptGirV2Rewrite(canonicalGirV2, after, witnesses, validationOptions);
+    if (!fresh.ok) {
+      diagnostics.push(...fresh.diagnostics);
+      return result(fresh.verdict === -1 ? -1 : 0);
+    }
+
+    let rewriteMatchK3 = 1;
+    if (postOptRewrite !== undefined) {
+      const lineageFields = ["upgradedFrom", "sourceV1Hash", "sourceHash", "typeDeclarations", "apiDeclarations", "policyDeclarations"];
+      for (let i = 0; i < lineageFields.length; i++) {
+        const key = lineageFields[i];
+        if (!sameCanonical(canonicalGirV2[key], after[key])) rewriteMatchK3 = -1;
+      }
+      if (postOptRewrite.backendTarget !== undefined && postOptRewrite.backendTarget !== backendTarget) rewriteMatchK3 = -1;
+    }
+    if (fresh.beforeHash !== canonicalHash) rewriteMatchK3 = -1;
+
+    const emittedHash = computeCanonicalGirV2Digest(after);
+    let emittedMatchK3 = compareBoundDigests(emittedHash, fresh.afterHash);
+    if (!Array.isArray(declaredHashes)) return deny(-1, "FUNGI-OPT-004", "Backend emission refused: invalid declared digest list.");
+    for (let i = 0; i < declaredHashes.length; i++) {
+      const declared = declaredHashes[i];
+      if (declared === undefined || declared === "") continue;
+      if (normalizeDeclaredDigest(declared) !== emittedHash) emittedMatchK3 = -1;
+    }
+
+    const freshCheck = verifyBackendGirV2Unit(fresh.verifiedUnit, {
+      expectedAfterHash: emittedHash,
+      expectedBackendTarget: backendTarget,
+      file,
+    });
+    let unitAdmissionK3 = freshCheck.ok ? 1 : freshCheck.verdict;
+    if (!freshCheck.ok) diagnostics.push(...freshCheck.diagnostics);
+
+    if (verifiedUnit !== undefined) {
+      const suppliedCheck = verifyBackendGirV2Unit(verifiedUnit, {
+        expectedAfterHash: emittedHash,
+        expectedBackendTarget: backendTarget,
+        file,
+      });
+      if (!suppliedCheck.ok) {
+        diagnostics.push(...suppliedCheck.diagnostics);
+        unitAdmissionK3 = suppliedCheck.verdict === -1 || unitAdmissionK3 === -1 ? -1 : 0;
+      }
+      if (suppliedCheck.ok && postOptRewrite !== undefined) {
+        if (
+          verifiedUnit.beforeHash !== canonicalHash ||
+          verifiedUnit.witnessDigest !== fresh.witnessDigest
+        ) rewriteMatchK3 = -1;
+      }
+      if (suppliedCheck.ok && postOptRewrite === undefined && verifiedUnit.beforeHash !== canonicalHash) {
+        // A unit for a rewritten program is acceptable only when the actual program is its verified output.
+        if (verifiedUnit.afterHash !== canonicalHash) rewriteMatchK3 = -1;
+      }
+    }
+
+    const policy = loadPostOptGirValidatorPolicy();
+    const verdict = policy.pogvBoundBackendGateK3(
+      sourceMatchK3,
+      unitAdmissionK3,
+      emittedMatchK3,
+      rewriteMatchK3,
+      freshVerificationK3,
+    );
+    if (verdict !== 1) {
+      if (diagnostics.length === 0) {
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission refused: VerifiedUnit is not bound to the exact emitted program.", file));
+      }
+      return result(verdict === 0 ? 0 : -1);
+    }
+    // Always release a unit minted by this invocation; never propagate cached authorization.
+    return result(1, fresh.verifiedUnit, after, emittedHash !== canonicalHash);
+  } catch {
+    return deny(-1, "FUNGI-OPT-004", "Backend emission refused: bound GIR v2 verification failed.");
+  }
+}
+
+// Final release check over the program that will actually be returned.
+export function verifyReleasedBackendGirV2(unit, releasedGirV2, backendTarget, file = "input.fungi") {
+  try {
+    const policy = loadPostOptGirValidatorPolicy();
+    const digest = computeCanonicalGirV2Digest(releasedGirV2);
+    const check = verifyBackendGirV2Unit(unit, {
+      expectedAfterHash: digest,
+      expectedBackendTarget: backendTarget,
+      file,
+    });
+    const match = compareBoundDigests(digest, isPlainRecord(unit) ? unit.afterHash : "");
+    const verdict = policy.pogvBoundBackendGateK3(match, check.ok ? 1 : check.verdict, match, 1, 1);
+    return Object.freeze({
+      ok: verdict === 1,
+      verdict: verdict === 1 || verdict === 0 ? verdict : -1,
+      diagnostics: check.diagnostics,
+    });
+  } catch {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      diagnostics: Object.freeze([makeDiagnostic("FUNGI-OPT-004", "Backend release refused: emitted program verification failed.", file)]),
+    });
+  }
 }

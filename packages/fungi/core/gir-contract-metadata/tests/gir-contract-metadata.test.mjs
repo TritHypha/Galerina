@@ -13,7 +13,7 @@ import {
 } from "../host/index.mjs";
 import { buildGirContractMetadata } from "../wasm/build-wasm.mjs";
 import { compileSource } from "../../core-compiler/host/pipeline.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
 import { upgradeGirV1ToV2, computeGIRV2Hash } from "../../core-compiler/host/gir-v2.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
@@ -183,7 +183,7 @@ test("emitter uses the corrected metadata for supplied syntax trees", () => {
     { name: "kernel", qualifier: "pure", declaredEffects: [] },
   ], []), { code: "FUNGI-GIR-PROVENANCE" });
   const parsed = parseProgram(source(["privacy { secret }", "effects { database.write }"], "secure"), "kernel.fungi", { requireVersionHeader: true });
-  const { gir } = emitGIR(parsed.ast, parsed.flows, []);
+  const { gir } = emitVerifiedUnoptimizedGIR(parsed.ast, parsed.flows, []);
   assert.equal(gir.flows[0].contract.hasPrivacy, true);
   assert.equal(gir.flows[0].contract.effectCount, 1);
 });

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
-import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { buildEffectSummaries, deriveProgramEffects, loadDirectGirProvenancePolicy } from "../host/index.mjs";
 
@@ -48,7 +48,7 @@ async function refused(text, code) {
 
 async function accepted(text) {
   const p = parse(text);
-  const direct = emitGIR(p.ast, p.flows, []);
+  const direct = emitVerifiedUnoptimizedGIR(p.ast, p.flows, []);
   assert.ok(direct.gir, text);
   const c = await compileSource(text, options);
   assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
@@ -170,7 +170,7 @@ test("the documented patient example declares personal data access explicitly", 
   const file = new URL("../../../../../examples/healthcare/getPatient.fungi", import.meta.url);
   const text = fs.readFileSync(file, "utf8");
   const p = parseProgram(text, "getPatient.fungi", { requireVersionHeader: false });
-  const r = emitGIR(p.ast, p.flows, []);
+  const r = emitVerifiedUnoptimizedGIR(p.ast, p.flows, []);
   assert.deepEqual(effectsOf(r.gir, "getPatient").observed, ["database.read", "pii.read", "audit.write"]);
   const c = await compileSource(text, { file: "getPatient.fungi", requireVersionHeader: false });
   assert.equal(c.ok, true, JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));

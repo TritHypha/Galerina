@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { isProxy } from "node:util/types";
 import { lex } from "./lexer.mjs";
 import { parseProgram } from "./parser.mjs";
-import { emitGIR, computeGIRHash } from "./gir.mjs";
+import { emitVerifiedUnoptimizedGIR, computeGIRHash } from "./gir.mjs";
 import { upgradeGirV1ToV2 } from "./gir-v2.mjs";
 import { loadBranchExitPolicy } from "./termination-branch-proof.mjs";
 
@@ -1604,7 +1604,7 @@ function plainGir(gir) {
   return JSON.parse(JSON.stringify(gir));
 }
 function makeGir(source, analysis) {
-  const emitted = emitGIR(analysis.parsed.ast, analysis.parsed.flows, []);
+  const emitted = emitVerifiedUnoptimizedGIR(analysis.parsed.ast, analysis.parsed.flows, []);
   if ((emitted.diagnostics ?? []).some((d) => d.severity === "error")) deny("gir_emission_error");
   const gir = plainGir(emitted.gir);
   // Compiler GIR v1 carries flow metadata. Attach the control-flow IR used by this proof.

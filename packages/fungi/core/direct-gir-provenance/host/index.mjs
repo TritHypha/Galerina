@@ -8,7 +8,13 @@ import { checkImmutableBindings } from "../../immutable-binding-integrity/host/i
 import { checkVerifiedImports } from "../../verified-import-resolution/host/index.mjs";
 import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host/index.mjs";
 import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/index.mjs";
-import { checkPostOptGirV2, verifyBackendGirV2Unit } from "../../post-opt-gir-validator/host/index.mjs";
+import {
+  upgradeGirV1ToV2,
+  downgradeGirV2ToV1,
+  validateGirV2ProgramInvariantsK3,
+  admitBoundBackendGirV2,
+  verifyReleasedBackendGirV2,
+} from "../../core-compiler/host/gir-v2.mjs";
 import { verifyIncrementalArtifactReuse } from "../../incremental-compile/host/index.mjs";
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
@@ -359,7 +365,7 @@ export function checkEffectResults(flows, effectResults, file = "input.fungi") {
   return diagnostics;
 }
 
-export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = []) {
+export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = [], candidateGir = undefined) {
   let record = ast && typeof ast === "object" ? records.get(ast) : undefined;
   let originalErrors = [];
   if (opts && Object.hasOwn(opts, "source")) {
@@ -403,22 +409,6 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   const callAbiDiagnostics = checkMethodResolutionAndCallAbi(ast, record.file ?? "input.fungi", opts?.callAbiPolicy ?? {});
   if (!Array.isArray(callAbiDiagnostics)) refuse("GIR withheld because method resolution and call ABI diagnostics are missing.");
   const postOptDiagnostics = [];
-  if (opts?.postOptRewrite !== undefined) {
-    const postOpt = checkPostOptGirV2(opts.postOptRewrite, record.file ?? "input.fungi", { backendTarget: opts?.backendTarget ?? "gir" });
-    if (!postOpt || !postOpt.ok) {
-      postOptDiagnostics.push(...(postOpt?.diagnostics ?? [{ code: "FUNGI-OPT-001", severity: "error", message: "GIR withheld because post-optimization GIR v2 validation failed." }]));
-    }
-  }
-  if (opts?.verifiedUnit !== undefined) {
-    const unitCheck = verifyBackendGirV2Unit(opts.verifiedUnit, {
-      expectedAfterHash: opts?.expectedAfterHash,
-      expectedBackendTarget: opts?.backendTarget ?? "gir",
-      file: record.file ?? "input.fungi",
-    });
-    if (!unitCheck || !unitCheck.ok) {
-      postOptDiagnostics.push(...(unitCheck?.diagnostics ?? [{ code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because VerifiedUnit backend verification failed." }]));
-    }
-  }
   const incrementalDiagnostics = [];
   if (opts?.incrementalCacheEntry !== undefined) {
     const incReuse = verifyIncrementalArtifactReuse(opts.incrementalCacheEntry, opts?.incrementalExpected ?? {}, {
@@ -475,5 +465,64 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   if (check(true, true, valid ? 1 : 0) !== 1) {
     refuse("GIR withheld because syntax-safety or range validation failed.", diagnostics.filter(d => diagnosticEmissionK3([d]) !== 1));
   }
-  return 1;
+
+  // Slice 87: mandatory bound VerifiedUnit gate on every direct GIR release.
+  const backendTarget = typeof opts?.backendTarget === "string" ? opts.backendTarget : "gir";
+  if (!candidateGir || typeof candidateGir !== "object") {
+    refuse("GIR withheld because the canonical candidate GIR is missing.", [
+      { code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because the canonical candidate GIR is missing.", file },
+    ]);
+  }
+  let canonicalGirV2;
+  try {
+    canonicalGirV2 = upgradeGirV1ToV2(candidateGir);
+  } catch {
+    refuse("GIR withheld because canonical GIR v2 upgrade failed.", [
+      { code: "FUNGI-OPT-001", severity: "error", message: "GIR withheld because canonical GIR v2 upgrade failed.", file },
+    ]);
+  }
+  const bound = admitBoundBackendGirV2({
+    canonicalGirV2,
+    postOptRewrite: opts?.postOptRewrite,
+    verifiedUnit: opts?.verifiedUnit,
+    backendTarget,
+    file,
+    declaredHashes: [opts?.expectedAfterHash],
+    allowFreshIdentity: false,
+    requestOptions: opts,
+    reverifyGirV2: validateGirV2ProgramInvariantsK3,
+  });
+  if (!bound || !bound.ok || !bound.verifiedUnit) {
+    const diags = Array.isArray(bound?.diagnostics) && bound.diagnostics.length > 0
+      ? bound.diagnostics
+      : [{ code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because VerifiedUnit binding failed.", file }];
+    refuse("GIR withheld because post-optimization VerifiedUnit binding failed.", diags);
+  }
+  let emittedGir = candidateGir;
+  if (bound.changed) {
+    try {
+      emittedGir = downgradeGirV2ToV1(bound.girV2);
+    } catch {
+      refuse("GIR withheld because the verified GIR v2 rewrite cannot be emitted consistently as GIR v1.", [
+        { code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because the verified GIR v2 rewrite cannot be emitted consistently as GIR v1.", file },
+      ]);
+    }
+  }
+  let releasedGirV2;
+  try {
+    const reupgraded = upgradeGirV1ToV2(emittedGir);
+    releasedGirV2 = bound.changed ? { ...reupgraded, sourceV1Hash: canonicalGirV2.sourceV1Hash } : reupgraded;
+  } catch {
+    refuse("GIR withheld because released GIR could not be reverified as GIR v2.", [
+      { code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because released GIR could not be reverified as GIR v2.", file },
+    ]);
+  }
+  const releaseCheck = verifyReleasedBackendGirV2(bound.verifiedUnit, releasedGirV2, backendTarget, file);
+  if (!releaseCheck || !releaseCheck.ok) {
+    const diags = Array.isArray(releaseCheck?.diagnostics) && releaseCheck.diagnostics.length > 0
+      ? releaseCheck.diagnostics
+      : [{ code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because emitted GIR does not match the VerifiedUnit.", file }];
+    refuse("GIR withheld because emitted GIR does not match the VerifiedUnit.", diags);
+  }
+  return Object.freeze({ ok: true, gir: emittedGir, verifiedUnit: bound.verifiedUnit });
 }

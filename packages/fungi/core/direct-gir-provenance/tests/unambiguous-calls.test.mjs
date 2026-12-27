@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseProgram } from "../../core-compiler/host/parser.mjs";
 import { createHash } from "node:crypto";
-import { emitExpr, emitGIR } from "../../core-compiler/host/gir.mjs";
+import { emitExpr, emitGIR, emitVerifiedUnoptimizedGIR } from "../../core-compiler/host/gir.mjs";
 import { proveBranchExitLowering, verifyBranchExitGir, verifyBranchExitWat, verifyBranchExitWasm } from "../../core-compiler/host/branch-exit-lowering.mjs";
 import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
 import { checkReturnTypes, loadDirectGirProvenancePolicy } from "../host/index.mjs";
@@ -56,7 +56,7 @@ async function refused(text, code = "FUNGI-TYPE-002") {
 async function accepted(text) {
   const p = parse(text);
   assert.deepEqual(checkReturnTypes(p.ast, p.flows), [], text);
-  assert.ok(emitGIR(p.ast, p.flows, []).gir, text);
+  assert.ok(emitVerifiedUnoptimizedGIR(p.ast, p.flows, []).gir, text);
   const c = await compileSource(text, options);
   assert.equal(c.ok, true, text + "\n" + show(c.diagnostics));
   assert.ok(c.gir);
